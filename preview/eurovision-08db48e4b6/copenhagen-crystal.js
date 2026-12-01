@@ -1,0 +1,106 @@
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory();
+  else root.ESCCrystal2014=factory();
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  const duration=760;
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const round=x=>Math.round(x*10000)/10000;
+  const corners=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const faces=[
+    {name:'back',indices:[0,1,2,3],color:'#1642b4',alpha:.1},
+    {name:'left',indices:[0,3,7,4],color:'#5442e9',alpha:.18},
+    {name:'bottom',indices:[3,2,6,7],color:'#7bfff0',alpha:.13},
+    {name:'right',indices:[1,5,6,2],color:'#27e8f6',alpha:.12},
+    {name:'top',indices:[0,4,5,1],color:'#8efff5',alpha:.13},
+    {name:'front',indices:[4,7,6,5],color:'#0872b4',alpha:.04}
+  ];
+  const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  // Source 11082.78–11083.54: 120ms acceleration, 520ms constant
+  // velocity, 120ms braking. The centre follows a straight flight path.
+  function progress(t){
+    const ms=clamp(t)*duration,accel=120,cruise=duration-accel;
+    if(ms<accel)return ms*ms/(2*accel*cruise);
+    if(ms>cruise)return 1-(duration-ms)**2/(2*accel*cruise);
+    return (ms-accel/2)/cruise;
+  }
+  function flightFrames(start,end){
+    const dx=(start.left+start.width/2-end.left-end.width/2)/end.width*100;
+    const dy=(start.top+start.height/2-end.top-end.height/2)/end.height*100;
+    return [
+      {transform:`translate3d(${dx}%,${dy}%,0)`,offset:0,easing:'cubic-bezier(.333333,0,.666667,.333333)'},
+      {transform:`translate3d(${dx*(1-3/32)}%,${dy*(1-3/32)}%,0)`,offset:3/19,easing:'linear'},
+      {transform:`translate3d(${dx*3/32}%,${dy*3/32}%,0)`,offset:16/19,easing:'cubic-bezier(.333333,.666667,.666667,1)'},
+      {transform:'translate3d(0,0,0)',offset:1}
+    ];
+  }
+  function shape(t,dimensions){
+    const {startHeight,endHeight,endWidth}=dimensions;
+    const rise=smooth((t-.14)/.38),fall=1-smooth((t-.59)/.41),turn=rise*fall;
+    const yaw=turn*Math.PI/4,pitch=-turn*Math.PI/4;
+    // The original grows into a clear cube; it does not spin the number
+    // edge-on. Its numerals stay readable on a separately facing glass plane.
+    const unit=lerp(startHeight,endHeight,t)+startHeight*.47*Math.sin(Math.PI*t)**1.4;
+    const aspect=lerp(1,endWidth/endHeight,smooth((t-.7)/.3));
+    const depth=lerp(.035,1,turn),cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+    const vertices=corners.map(([a,b,c])=>{
+      const x=a*unit*aspect/2,y=b*unit/2,z=c*unit*depth/2;
+      const rx=x*cy+z*sy,rz=-x*sy+z*cy;
+      const ry=y*cx-rz*sx,zz=y*sx+rz*cx;
+      const perspective=1/(1-zz/(startHeight*12));
+      return [rx*perspective,ry*perspective];
+    });
+    const tilt=t<.5?16*Math.sin(Math.PI*t/.5):0;
+    return {vertices,unit,aspect,turn,tilt};
+  }
+  function tracks(dimensions){
+    for(const key of ['startHeight','endHeight','endWidth'])if(!Number.isFinite(dimensions[key])||dimensions[key]<=0)throw new RangeError('Crystal dimensions must be positive.');
+    const {endWidth,endHeight}=dimensions;
+    // An oversized canvas keeps every bevel and glow inside its paint box;
+    // projected polygons never rely on painting outside a clipped element.
+    const polygon=points=>'polygon('+points.map(([x,y])=>`${round(50+x/endWidth*25)}% ${round(50+y/endHeight*25)}%`).join(',')+')';
+    const layers=faces.map(f=>({name:f.name,color:f.color,frames:[]}));
+    const bevelStart=layers.length;
+    faces.forEach((f,i)=>{for(let edge=0;edge<4;edge++)layers.push({name:'bevel',color:['#1644cf','#41fff5','#201ca9','#22d8ef'][(edge+i)%4],frames:[]});});
+    const glintStart=layers.length;
+    for(let i=0;i<3;i++)layers.push({name:'glint',color:i===1?'#44e8ff':'#9affef',frames:[]});
+    const edgeStart=layers.length;
+    for(let i=0;i<edges.length;i++)layers.push({name:'edge',color:i<4?'#638dff':'#80fff9',frames:[]});
+    const rotation=[],number=[],window=[],flare=[];
+    for(let frame=0;frame<=38;frame++){
+      const t=frame/38,offset=t,{vertices,unit,aspect,turn,tilt}=shape(t,dimensions);
+      faces.forEach((f,i)=>layers[i].frames.push({clipPath:polygon(f.indices.map(index=>vertices[index])),opacity:f.alpha*(.35+.65*turn),offset}));
+      faces.forEach((f,i)=>{
+        const quad=f.indices.map(index=>vertices[index]);
+        const center=quad.reduce((p,q)=>[p[0]+q[0]/4,p[1]+q[1]/4],[0,0]);
+        const inner=quad.map(p=>[lerp(center[0],p[0],.86),lerp(center[1],p[1],.86)]);
+        for(let edge=0;edge<4;edge++){
+          const next=(edge+1)%4;
+          layers[bevelStart+i*4+edge].frames.push({clipPath:polygon([quad[edge],quad[next],inner[next],inner[edge]]),opacity:turn*[.28,.82,.24,.65][(edge+i)%4],offset});
+        }
+      });
+      [4,3,2].forEach((faceIndex,i)=>{
+        const quad=faces[faceIndex].indices.map(index=>vertices[index]);
+        const center=quad.reduce((p,q)=>[p[0]+q[0]/4,p[1]+q[1]/4],[0,0]);
+        const a=quad[i],b=quad[(i+1)%4],c=quad[(i+3)%4];
+        layers[glintStart+i].frames.push({clipPath:polygon([a,[lerp(a[0],b[0],.55),lerp(a[1],b[1],.55)],center,[lerp(a[0],c[0],.48),lerp(a[1],c[1],.48)]]),opacity:turn*.68,offset});
+      });
+      edges.forEach(([a,b],i)=>{
+        const p=vertices[a],q=vertices[b],dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy)||1;
+        const thickness=unit*.009,nx=-dy/length*thickness,ny=dx/length*thickness;
+        layers[edgeStart+i].frames.push({clipPath:polygon([[p[0]+nx,p[1]+ny],[q[0]+nx,q[1]+ny],[q[0]-nx,q[1]-ny],[p[0]-nx,p[1]-ny]]),opacity:.2+.3*turn,offset});
+      });
+      rotation.push({transform:`rotate(${round(tilt)}deg)`,offset});
+      number.push({transform:`scale(${round(unit/endHeight*(1-.04*turn))})`,offset});
+      window.push({transform:`scale(${round(unit*aspect/endWidth*(1+.02*turn))},${round(unit/endHeight*(1+.02*turn))})`,opacity:1,offset});
+      // A broad specular face rolls across the glass early in the flight,
+      // then clears before the fully opened crystal approaches the recipient.
+      const shine=smooth((t-.08)/.12)*(1-smooth((t-.35)/.2));
+      flare.push({transform:`scale(${round(unit*aspect/endWidth)},${round(unit/endHeight)})`,opacity:shine*.84,offset});
+    }
+    return {layers,rotation,number,window,flare};
+  }
+  return Object.freeze({duration,progress,flightFrames,shape,tracks});
+});

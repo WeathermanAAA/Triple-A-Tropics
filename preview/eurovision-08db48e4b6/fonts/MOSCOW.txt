@@ -1,0 +1,33 @@
+Moscow 2009 typography
+
+The broadcast uses mixed-case humanist lettering consistent with Myriad Pro.
+Reference: https://www.youtube.com/watch?v=SbSa8qIXK1g&t=9332
+The app uses a free approximation, not the original broadcast font.
+No Myriad font software is copied, required, or redistributed.
+
+Source Sans 3 by Paul D. Hunt / Adobe, SIL Open Font License 1.1.
+Unmodified upright variable WOFF2 from Adobe's official release branch:
+https://github.com/adobe-fonts/source-sans
+https://raw.githubusercontent.com/adobe-fonts/source-sans/release/WOFF2/VF/SourceSans3VF-Upright.ttf.woff2
+Stored as SourceSans3-Variable.woff2 (170188 bytes), retrieved 2026-11-26.
+License: SOURCE-SANS-LICENSE.txt. No external font service is used.
+The previous static Regular/Bold files are retained but are no longer loaded.
+
+Free-font comparison: Source Sans 3, Open Sans, Cabin, Carlito, Lato and PT Sans
+were compared with the official Switzerland ballot and Spain caption.
+Source Sans 3 provides a consistent humanist family across the theme, including
+a close caption shape. Individual alternatives fit some words more closely;
+none is claimed to duplicate Myriad or every broadcast glyph.
+
+Native 1920px metrics:
+- Country names: 43px / 400 weight / -1px tracking / 1.03 horizontal scale.
+- Totals: 46px / 450 weight / -.5px tracking / .97 horizontal scale.
+- Seven-recipient names: 71px / 400 weight / -1px tracking / .94 scale.
+- Country caption: 54px / 650 weight / .35px tracking.
+- Voting progress: 38px / 650 weight / .5px tracking.
+Mobile uses separate readable sizes. The variable face is preloaded to avoid
+switching between separately downloaded regular and bold fonts during reveals.
+
+The ten point-badge numerals use separately reconstructed SVG contours from
+the broadcast. They are artwork, not a font subset; see ../badges-2009/CREDITS.txt.
+Other score totals and names remain ordinary accessible text.

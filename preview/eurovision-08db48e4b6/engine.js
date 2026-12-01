@@ -1,0 +1,250 @@
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ESC2016Engine = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const POINTS = Object.freeze([12, 10, 8, 7, 6, 5, 4, 3, 2, 1]);
+  const copy = value => JSON.parse(JSON.stringify(value));
+
+  function countryRegistry(data) {
+    const original = new Map([...data.voters, ...data.contestants].map(country => [country.id, country]));
+    const catalog = data.catalog === undefined ? [...original.values()] : data.catalog;
+    if (!Array.isArray(catalog) || !catalog.length) throw new Error('A nonempty country catalog is required.');
+    const registry = new Map();
+    for (const country of catalog) {
+      if (!country || !/^[a-z]{2}(?:-[a-z0-9]+)?$/.test(country.id) || typeof country.name !== 'string' || !country.name.trim()) {
+        throw new Error('Invalid country catalog record.');
+      }
+      if (registry.has(country.id)) throw new Error('Duplicate country catalog ID: ' + country.id);
+      registry.set(country.id, {...country, ...original.get(country.id)});
+    }
+    return registry;
+  }
+
+  function selectCountries(data, ids, label, minimum) {
+    if (!Array.isArray(ids)) throw new Error(label + ' IDs must be an array.');
+    const registry = countryRegistry(data);
+    if (ids.length < minimum) throw new Error('At least ' + minimum + ' ' + label.toLowerCase() + (minimum === 1 ? ' is' : 's are') + ' required.');
+    if (ids.length > registry.size) throw new Error('Too many ' + label.toLowerCase() + 's for this country catalog.');
+    const seen = new Set();
+    return ids.map(id => {
+      if (!registry.has(id)) throw new Error('Unknown ' + label.toLowerCase() + ' country: ' + id);
+      if (seen.has(id)) throw new Error('Duplicate ' + label.toLowerCase() + ' country: ' + id);
+      seen.add(id);
+      return copy(registry.get(id));
+    });
+  }
+
+  function seededRandom(seed) {
+    let state = 2166136261;
+    for (const character of String(seed)) {
+      state ^= character.charCodeAt(0);
+      state = Math.imul(state, 16777619);
+    }
+    return function () {
+      state = (state + 0x6D2B79F5) | 0;
+      let value = Math.imul(state ^ state >>> 15, 1 | state);
+      value ^= value + Math.imul(value ^ value >>> 7, 61 | value);
+      return ((value ^ value >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function contestPool(data, pool = 'eurovision') {
+    const registry=countryRegistry(data);
+    if(pool==='world')return [...registry.keys()];
+    if(pool!=='eurovision')throw new Error('Unknown country pool: '+pool);
+    return [...new Set([...data.voters.map(c=>c.id),'ad','lu','mc','ma','ro','sk','tr'])].filter(id=>registry.has(id));
+  }
+  function drawLineup(data, {pool='eurovision',count=26,seed='new-contest'}={}) {
+    const ids=contestPool(data,pool),random=seededRandom(JSON.stringify([seed,'lineup']));
+    if(!Number.isInteger(count)||count<11||count>ids.length)throw new Error('Choose between 11 and '+ids.length+' finalists for this pool.');
+    for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+    const finalistIds=ids.slice(0,count);
+    return {finalistIds,voterIds:pool==='world'?[...finalistIds]:contestPool(data,pool)};
+  }
+  const TIERS=Object.freeze([
+    Object.freeze({id:'favourite',label:'Favourite',factor:.2,max:.5}),
+    Object.freeze({id:'contender',label:'Contender',factor:.65,max:.85}),
+    Object.freeze({id:'mix',label:'In the mix',factor:1.75,max:2.8}),
+    Object.freeze({id:'outsider',label:'Outsider',factor:5,max:8}),
+    Object.freeze({id:'longshot',label:'Long shot',factor:15,max:Infinity})
+  ]);
+  function oddsTier(odds,count){return TIERS.find(t=>Number(odds)/Math.max(1,count)<=t.max).id;}
+  function tierOdds(tier,count){const item=TIERS.find(t=>t.id===tier);if(!item)throw new Error('Unknown favourite level');return Math.max(1.01,Math.round(item.factor*Math.max(1,count)*100)/100);}
+  function oddsShares(odds,ids=Object.keys(odds)){
+    const weights=ids.map(id=>Number.isFinite(Number(odds[id]))&&Number(odds[id])>=1.01?1/Number(odds[id]):0),sum=weights.reduce((a,b)=>a+b,0);
+    return Object.fromEntries(ids.map((id,i)=>[id,sum?weights[i]/sum:0]));
+  }
+
+  // These are simulation weights written as decimal odds, not a calibrated
+  // forecast. The historical preset uses final points, never bookmaker data.
+  function getOddsPreset(data, key, seed = 'Stockholm odds', finalistIds) {
+    const countries = finalistIds === undefined ? data.contestants : selectCountries(data, finalistIds, 'Finalist', 0);
+    if (!countries.length) return {};
+    if (key === 'even') return Object.fromEntries(countries.map(country => [country.id, Math.max(1.01, countries.length)]));
+    if (!['2016-inspired', 'reverse', 'random', 'open', 'frontrunner'].includes(key)) throw new Error('Unknown odds preset: ' + key);
+    const knownTotals = data.contestants.map(country => country.total).filter(Number.isFinite).sort((a, b) => a - b);
+    const middle = Math.floor(knownTotals.length / 2);
+    // New countries have no 2016 result. Give them a neutral historical-median
+    // weight, without inventing a score or treating missing history as failure.
+    const neutral = knownTotals.length ? (knownTotals[middle] + knownTotals[Math.max(0, Math.ceil(knownTotals.length / 2) - 1)]) / 2 : 100;
+    const draw=countries.map(country=>({id:country.id,value:seededRandom(JSON.stringify([seed,'odds',country.id]))()})).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id));
+    const weights = countries.map(country => ['random','open','frontrunner'].includes(key) ?
+      (key==='frontrunner'&&country.id===draw[0].id?countries.length*.65:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
+      Math.pow(Math.max(0, Number.isFinite(country.total) ? country.total : neutral) + 20, 1.75));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const decimalOdds = weights.map(weight => Math.max(1.01, Math.round(sum / weight * 100) / 100));
+    if (key === 'reverse') {
+      const historicalOrder = countries.map((country, index) => index)
+        .sort((a, b) => decimalOdds[a] - decimalOdds[b] || a - b);
+      const reversedOdds = historicalOrder.map(index => decimalOdds[index]).reverse();
+      return Object.fromEntries(historicalOrder.map((index, rank) => [countries[index].id, reversedOdds[rank]]));
+    }
+    return Object.fromEntries(countries.map((country, index) => [country.id, decimalOdds[index]]));
+  }
+
+  function normalizedSettings(contestants, voters, options, mode, seed) {
+    const clampPercent = (value, fallback) => value === undefined || value === null || !Number.isFinite(Number(value)) ?
+      fallback : Math.min(100, Math.max(0, Number(value)));
+    const odds = Object.fromEntries(contestants.map(country => {
+      const supplied = Number(options.odds && options.odds[country.id]);
+      return [country.id, Number.isFinite(supplied) && supplied >= 1.01 ? supplied : contestants.length];
+    }));
+    const appeal=Object.fromEntries(contestants.map(country=>{const value=Number(options.appeal?.[country.id]);return [country.id,Number.isFinite(value)?Math.min(100,Math.max(-100,value)):0];}));
+    return {mode, seed, odds, appeal, surprise: clampPercent(options.surprise, 45), split: clampPercent(options.split, 35),
+      finalistIds: contestants.map(country => country.id), voterIds: voters.map(country => country.id)};
+  }
+
+  function totals(contestants, ballots) {
+    const scores = Object.fromEntries(contestants.map(country => [country.id, 0]));
+    for (const ballot of Object.values(ballots)) {
+      for (const [id, points] of Object.entries(ballot)) {
+        if (!Object.prototype.hasOwnProperty.call(scores, id)) throw new Error('Unknown recipient: ' + id);
+        scores[id] += points;
+      }
+    }
+    return scores;
+  }
+
+  function awards(order) {
+    return Object.fromEntries(order.slice(0, 10).map((id, index) => [id, POINTS[index]]));
+  }
+
+  function compareCountback(ballots, a, b) {
+    const votes = Object.values(ballots);
+    const support = id => votes.reduce((sum, ballot) => sum + Number((ballot[id] || 0) > 0), 0);
+    const countries = support(b) - support(a);
+    if (countries) return countries;
+    for (const points of POINTS) {
+      const count = id => votes.reduce((sum, ballot) => sum + Number(ballot[id] === points), 0);
+      const difference = count(b) - count(a);
+      if (difference) return difference;
+    }
+    return 0;
+  }
+
+  function createContest(data, options = {}) {
+    const mode = options.mode || 'historical';
+    if (!['historical', 'random'].includes(mode)) throw new Error('Unknown contest mode: ' + mode);
+    const contestants = mode === 'historical' ? copy(data.contestants) :
+      selectCountries(data, options.finalistIds === undefined ? data.contestants.map(country => country.id) : options.finalistIds, 'Finalist', 11)
+        .map((country, index) => ({...country, artist: country.artist || '', song: country.song || '', runningOrder: index + 1}));
+    const voters = mode === 'historical' ? copy(data.voters) :
+      selectCountries(data, options.voterIds === undefined ? data.voters.map(country => country.id) : options.voterIds, 'Voter', 1)
+        .map(country => ({id: country.id, name: country.name}));
+    if (contestants.length < 11) throw new Error('At least eleven finalists are required.');
+    let juryVotes;
+    let televoteVotes;
+    let combinedVotes = null;
+    const seed = String(options.seed === undefined ? 'Stockholm 2016' : options.seed);
+    const settings = normalizedSettings(contestants, voters, options, mode, seed);
+
+    if (mode === 'historical') {
+      juryVotes = copy(data.juryVotes);
+      televoteVotes = copy(data.televoteVotes);
+    } else {
+      // Separate streams keep existing voters/countries stable when the user
+      // reorders a lineup or adds a voter. Editing odds never rerolls the draw.
+      const stream=(...parts)=>seededRandom(JSON.stringify([seed,...parts]));
+      const normal = random => Math.sqrt(-2 * Math.log(Math.max(1e-9, random()))) * Math.cos(2 * Math.PI * random());
+      const surprise = settings.surprise / 100, split = settings.split / 100;
+      const juryStrength = {}, publicStrength = {};
+      const oddsInfluence = 1.3 - 0.35 * surprise;
+      const breakthroughScale = 0.04 + 3 * Math.pow(surprise, 1.6);
+      const ballotNoise = 0.65 + surprise;
+      for (const country of contestants) {
+        // A contest-wide shock persists across the voters: a surprise song
+        // can break through instead of independent ballot noise averaging out.
+        const common = -Math.log(settings.odds[country.id]) * oddsInfluence + normal(stream('song',country.id)) * breakthroughScale;
+        const taste = normal(stream('taste',country.id)) * split * 1.8 + settings.appeal[country.id]/100*1.5;
+        juryStrength[country.id] = common + taste;
+        publicStrength[country.id] = common - taste;
+      }
+      juryVotes = {};
+      televoteVotes = {};
+      combinedVotes = {};
+      const orderFor = (voter, strength, stage) => contestants
+        .filter(country => country.id !== voter.id)
+        .map(country => ({id: country.id, score: strength[country.id] - Math.log(-Math.log(Math.max(1e-9, stream(stage,voter.id,country.id)()))) * ballotNoise}))
+        .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+        .map(country => country.id);
+
+      for (const voter of voters) {
+        const juryOrder = orderFor(voter, juryStrength, 'jury');
+        const publicOrder = orderFor(voter, publicStrength, 'public');
+        juryVotes[voter.id] = awards(juryOrder);
+        televoteVotes[voter.id] = awards(publicOrder);
+        // Simulation countback follows the contemporaneous combined-national
+        // principle. Full generated rankings allow a national 50/50 ranking;
+        // public preference resolves equal combined ranks.
+        const juryRanks = new Map(juryOrder.map((id, index) => [id, index]));
+        const publicRanks = new Map(publicOrder.map((id, index) => [id, index]));
+        const combinedOrder = [...juryOrder].sort((a, b) =>
+          (juryRanks.get(a) + publicRanks.get(a)) - (juryRanks.get(b) + publicRanks.get(b)) ||
+          publicRanks.get(a) - publicRanks.get(b));
+        combinedVotes[voter.id] = awards(combinedOrder);
+      }
+    }
+
+    const juryTotals = totals(contestants, juryVotes);
+    const televoteTotals = totals(contestants, televoteVotes);
+    const contest = {mode, seed, settings, contestants, voters, juryVotes, televoteVotes, combinedVotes, juryTotals, televoteTotals};
+    contest.televoteOrder = mode === 'historical' ? [...data.televoteOrder] : [...contestants]
+      .sort((a, b) => televoteTotals[a.id] - televoteTotals[b.id] ||
+        -compareCountback(televoteVotes, a.id, b.id) || b.runningOrder - a.runningOrder)
+      .map(country => country.id);
+    return contest;
+  }
+
+  // Returns a sorted array of contestant objects; never mutates the input.
+  // previousOrder may be country IDs or contestant objects. Incomplete stages
+  // use that order for ties and cannot leak any unannounced ballot or total.
+  function rank(contest, scores, options = {}) {
+    const phase = options.phase || 'jury';
+    const score = id => Number(scores instanceof Map ? scores.get(id) || 0 : scores[id] || 0);
+    const previous = options.previousOrder || contest.contestants;
+    const positions = new Map(previous.map((country, index) => [typeof country === 'string' ? country : country.id, index]));
+    const complete = contest.contestants.every(country => score(country.id) ===
+      contest.juryTotals[country.id] + (phase === 'final' ? contest.televoteTotals[country.id] : 0));
+    const juryComplete = phase === 'jury' && complete &&
+      (options.juryCount === undefined || options.juryCount >= contest.voters.length);
+    const finalComplete = phase === 'final' && complete;
+    return [...contest.contestants].sort((a, b) => {
+      const difference = score(b.id) - score(a.id);
+      if (difference) return difference;
+      if (juryComplete || finalComplete) {
+        if (contest.mode === 'historical') {
+          const key = finalComplete ? 'finalPlace' : 'juryPlace';
+          return a[key] - b[key];
+        }
+        const tie = compareCountback(finalComplete ? contest.combinedVotes : contest.juryVotes, a.id, b.id);
+        if (tie) return tie;
+        return a.runningOrder - b.runningOrder;
+      }
+      return (positions.get(a.id) ?? a.runningOrder) - (positions.get(b.id) ?? b.runningOrder);
+    });
+  }
+
+  return Object.freeze({POINTS, TIERS, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+});

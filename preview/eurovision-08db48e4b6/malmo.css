@@ -1,0 +1,213 @@
+/* Malmö 2013: dimensions measured in the 1280×720 SVT broadcast. */
+.malmo-background,.malmo-hosts,.malmo-host-label,.malmo-inset{display:none}
+[data-theme="2013"] .broadcast{background:#0c3948 url('backgrounds/malmo-2013-loop.jpg') center/100% 100%;font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;font-synthesis:none}
+[data-theme="2013"] .malmo-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2013"] :is(.sky-lines,.broadcast-top,.detail-card,.entry-card,.caption-flag,.row-shine){display:none}
+[data-theme="2013"] .broadcast-panel{display:block;left:12.34375%;top:7.777778%;right:12.109375%;bottom:6.805556%;border:0;border-radius:0;box-shadow:none;background:linear-gradient(115deg,#001820,#00151a 70%,#001116)}
+[data-theme="2013"] .broadcast-content{inset:0;display:block}
+[data-theme="2013"] .scoreboard{position:absolute;left:14.453125%;top:11.666667%;width:46.5625%;height:66.805556%;overflow:clip;background:none;border:0;border-radius:0}
+[data-theme="2013"] .score-row{border:0;border-radius:0;background:none;box-shadow:none;color:#efffff}
+[data-theme="2013"] .row-body{inset:0;box-shadow:none;overflow:hidden}
+[data-theme="2013"] .row-body::after{content:"";position:absolute;inset:auto 0 0;height:.08cqw;background:linear-gradient(90deg,#7db3bd44,transparent 87%);pointer-events:none}
+[data-theme="2013"] .row-body .country-name{left:18.7%;padding:0;font-size:1.40625cqw;font-weight:500;letter-spacing:-.015cqw;line-height:1;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2013"] .score-row[data-country="ba"] .country-name{font-size:1.15cqw}
+[data-theme="2013"] .row-body .score-total{right:2%;width:12%;padding:0;font:400 1.40625cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+[data-theme="2013"] .flag-slot{width:15.306122%;height:100%;background:none;box-shadow:none;overflow:hidden}
+[data-theme="2013"] .flag-slot .flag-image{border:0;border-radius:0}
+[data-theme="2013"] .flag-slot::after{content:"";position:absolute;pointer-events:none}
+[data-theme="2013"] .score-row .award-tile{inset:0;z-index:3;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;color:#e9ffff;font:500 1.875cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;transition:none}
+
+[data-theme="2013"] .score-row .award-fill{box-shadow:none}
+
+[data-theme="2013"] .score-row.public-done .flag-slot{background:none}
+[data-theme="2013"] .malmo-shimmer{position:absolute;inset:0;transform:translateX(-100%);pointer-events:none;z-index:4}
+[data-theme="2013"] .on-air{position:absolute;left:62.5%;top:12.5%;width:22.65625%;height:65.555556%;display:block;z-index:6;overflow:hidden;background:none}
+[data-theme="2013"] .country-card{position:absolute;inset:0 0 auto;padding:0;border:0;border-radius:0;background:#00141a}
+[data-theme="2013"] .country-caption{position:absolute;display:flex;align-items:center;justify-content:center;padding:0 .4cqw;background:linear-gradient(90deg,transparent,#25536599 30%,#31627499 65%,transparent);line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2013"] .archive-label{font-size:.42cqw;letter-spacing:.02cqw}
+[data-theme="2013"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
+[data-theme="2013"] .points-tray{position:absolute;left:14.453125%;top:82.222222%;width:46.5625%;height:5.555556%;display:flex;padding:0;border:0;border-radius:0;background:none;overflow:visible}
+[data-theme="2013"] .point-chip{width:8.791946%;height:100%;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;font:500 2.1875cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;color:#e8ffff;background:var(--malmo-tile);box-shadow:inset 0 0 .12cqw #b2efff44;transition:none}
+
+[data-theme="2013"] .point-chip.used{opacity:.10}
+
+[data-theme="2013"] .broadcast-progress{position:absolute;left:65.3125%;top:82.777778%;width:16.875%;height:5.555556%;display:flex;flex-direction:column;gap:.65cqw;color:#d5e9ee;font:400 1.25cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;white-space:nowrap}
+[data-theme="2013"] .progress-track{display:block;position:relative;order:-1;width:100%;border:0;border-radius:0;background:#14333c;box-shadow:inset 0 .06cqw #000a}
+[data-theme="2013"] .progress-track i{display:block;height:100%;background:#44b7c8;box-shadow:0 0 .3cqw #89eaff}
+[data-theme="2013"] .malmo-hosts{position:absolute;left:14.53125%;top:12.5%;height:60.277778%;object-fit:fill;z-index:3}
+[data-theme="2013"] .malmo-host-label{position:absolute;left:14.53125%;top:72.777778%;width:47.1875%;height:5.277778%;align-items:center;justify-content:center;z-index:3;background:linear-gradient(90deg,transparent,#20465488,transparent)}
+[data-theme="2013"] .malmo-inset{position:absolute;left:14.453125%;top:11.666667%;width:46.5625%;height:66.805556%;z-index:5;overflow:hidden;pointer-events:none}
+[data-theme="2013"] .malmo-list{position:absolute;inset:.831601% 0 auto;height:78.170478%;display:flex;flex-direction:column;gap:4.255319%}
+[data-theme="2013"] .malmo-list-row{position:relative;height:10.638298%;flex:none}
+[data-theme="2013"] .malmo-list-row::after{content:"";position:absolute;left:15%;right:5%;bottom:0;height:.07cqw;background:linear-gradient(90deg,#7db3bd55,transparent)}
+[data-theme="2013"] .malmo-list-badge{position:absolute;left:0;top:0;width:8.791946%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--malmo-tile);color:#eaffff;font-size:2.1875cqw;font-weight:500;line-height:1}
+[data-theme="2013"] .malmo-list-content{position:absolute;display:flex}
+[data-theme="2013"] .malmo-list-flag{display:block;flex:none;overflow:hidden}
+[data-theme="2013"] .malmo-list-flag img{width:100%;height:100%;object-fit:fill}
+[data-theme="2013"] .malmo-list-name{font-size:1.5625cqw;line-height:1;font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2013"] .malmo-crystal{position:absolute;z-index:7;pointer-events:none}
+[data-theme="2013"] .broadcast[data-malmo-view="intro"] :is(.malmo-hosts,.malmo-host-label){display:flex}
+[data-theme="2013"] .broadcast:is([data-malmo-view="intro"],[data-malmo-view="list"],[data-malmo-view="expanding"]) .malmo-inset{display:block}
+[data-theme="2013"] .broadcast:is([data-malmo-view="intro"],[data-malmo-view="list"]) .scoreboard{visibility:hidden}
+.flying-tile.malmo-flying{z-index:40;display:flex;align-items:center;justify-content:center;transform-origin:0 0;border:0;border-radius:0;font:500 1.875cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;color:#edffff}
+
+[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .on-air{display:none}
+[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:26.71875%;width:46.5625%;align-items:center}
+[data-theme="2013"] .winner-banner{background:#0d303b;color:#eaffff;border:1px solid #5d9da8;border-radius:0}
+[data-theme="2013"] .winner-banner :is(span,strong){color:#eaffff}
+[data-theme="2013"] .award-tile[data-point-digits="3"]{font-size:1.5cqw}
+[data-theme="2013"] .award-tile[data-point-digits="4"]{font-size:1.15cqw}
+@media(max-width:650px){
+ [data-theme="2013"] .broadcast{padding:22px 14px 68px}
+ [data-theme="2013"] :is(.malmo-background,.malmo-hosts,.malmo-host-label,.malmo-inset,.points-tray){display:none!important}
+ [data-theme="2013"] .broadcast-panel{inset:12px 6px;background:#00151cde}
+ [data-theme="2013"] .broadcast .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2013"] .broadcast .scoreboard,[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important}
+ [data-theme="2013"] .score-row{width:100%;height:31px}
+ [data-theme="2013"] .flag-slot{width:43px}
+
+
+ [data-theme="2013"] .row-body .country-name,[data-theme="2013"] .score-row[data-country="ba"] .country-name{left:51px;right:46px;font-size:13px;letter-spacing:0}
+ [data-theme="2013"] .row-body .score-total{right:5px;width:40px;font-size:16px}
+ [data-theme="2013"] .score-row .award-tile{font-size:22px}
+ [data-theme="2013"] .award-tile[data-point-digits="3"]{font-size:19px}
+ [data-theme="2013"] .award-tile[data-point-digits="4"]{font-size:15px}
+ [data-theme="2013"] .on-air{position:relative;inset:auto;width:100%;height:160px;margin-top:12px}
+ [data-theme="2013"] .country-card{inset:0 auto 0 0;width:50%}
+ [data-theme="2013"] .country-caption{white-space:normal}
+ [data-theme="2013"] .broadcast .broadcast-progress,[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{inset:auto 14px 18px;left:14px;width:auto;height:32px;font-size:13px;align-items:center;gap:8px}
+
+}
+@media(prefers-reduced-motion:reduce){[data-theme="2013"] .malmo-background{display:none}}
+
+/* The source point plates carry a folded diagonal face and a hairline rim. */
+[data-theme="2013"] :is(.malmo-list-badge,.award-tile,.point-chip)::after{content:"";position:absolute;inset:0;pointer-events:none}
+[data-theme="2013"] .point-chip{position:relative}
+[data-theme="2013"] .score-total[data-digits="4"]{font-size:1.12cqw}
+@media(max-width:650px){[data-theme="2013"] .score-total[data-digits="4"]{font-size:14px}}
+@media(max-width:650px){
+ /* The broadcast poster contains a landscape panel; it must not create a
+    horizontal band across the tall phone layout. */
+ [data-theme="2013"] .broadcast{background-image:radial-gradient(ellipse at 0 0,#3c6979,#103442 24%,#001820 70%);background-size:100% 100%}
+}
+
+/* SVT refinement: thin flag plates, diagonal bevels, dense crystalline wipes. */
+[data-theme="2013"] .flag-slot .flag-image{box-shadow:0 0 .12cqw #000c}
+[data-theme="2013"] .flag-slot::after{background:linear-gradient(32deg,transparent 49.5%,#ffffff20 50%,#fff0 79%),linear-gradient(90deg,#0005,transparent 7%,transparent 92%,#0005),linear-gradient(#0006,transparent 14%,transparent 84%,#0007);box-shadow:inset 0 .05cqw #c9faff55,inset 0 -.05cqw #0009}
+[data-theme="2013"] .malmo-list-flag{position:relative;box-shadow:0 .06cqw .16cqw #000b}
+[data-theme="2013"] .malmo-list-flag::after{content:"";position:absolute;inset:0;background:linear-gradient(32deg,transparent 49.5%,#ffffff24 50%,#fff0 82%),linear-gradient(90deg,#0005,transparent 6%,transparent 93%,#0005),linear-gradient(#0005,transparent 15%,transparent 82%,#0006);box-shadow:inset 0 .08cqw #b3dfe955,inset 0 -.06cqw #000b;pointer-events:none}
+
+[data-theme="2013"] :is(.malmo-list-badge,.award-tile,.point-chip)::after{clip-path:none;background:linear-gradient(90deg,#001b2977,transparent 7%,transparent 92%,#05283588);box-shadow:inset .09cqw 0 #7caebc66,inset 0 .06cqw #8bbcc155,inset -.08cqw 0 #001e2888,inset 0 -.08cqw #001e2866}
+[data-theme="2013"] .score-row .award-fill{background:linear-gradient(90deg,#417b8b 0%,#417b8b 68%,transparent 95%)}
+[data-theme="2013"] .malmo-crystal{transform:none;filter:none;will-change:auto}
+[data-theme="2013"] .broadcast[data-malmo-view="crystal"] :is(.malmo-hosts,.malmo-host-label){display:flex}
+[data-theme="2013"] .broadcast[data-malmo-view="crystal"] .malmo-inset{display:block}
+[data-theme="2013"] .broadcast[data-malmo-view="crystal"] .scoreboard{visibility:hidden}
+[data-theme="2013"] .malmo-row-crystal{position:absolute;left:0;top:0;z-index:10;pointer-events:none}
+.flying-tile.malmo-flying{background:linear-gradient(34deg,#06414b,#0a5761 48.8%,#246875 49.2%,#124d58 91%);box-shadow:inset .09cqw 0 #9dccd066,inset 0 .08cqw #a1e1e455,inset -.08cqw 0 #001e2888,inset 0 -.08cqw #001e2866;text-shadow:0 .06cqw .1cqw #001924aa}
+
+@media(max-width:650px){
+
+
+}
+
+[data-theme="2013"] .score-row{overflow:hidden}
+
+/* Point numerals retain Book weight; rims carry the glass detail. */
+[data-theme="2013"] .row-body .country-name,[data-theme="2013"] .malmo-list-name{letter-spacing:0}
+[data-theme="2013"] :is(.point-chip,.malmo-list-badge),[data-theme="2013"] .score-row .award-tile,.flying-tile.malmo-flying{font-weight:400;text-shadow:0 .04cqw .06cqw #001a25aa}
+.flying-tile.malmo-flying{overflow:hidden}
+.malmo-plate-glint{position:absolute;inset:0;pointer-events:none;transform:translateX(-110%)}
+[data-theme="2013"] .malmo-shimmer{background:linear-gradient(115deg,transparent 25%,#a6e3ea66 37%,#c8f5ff88 40%,transparent 52%)}
+[data-theme="2013"] .malmo-hosts{width:46.875%}
+[data-theme="2013"] .malmo-crystal{inset:1.247401% auto auto .167785%;width:100.671141%;height:90.22869%}
+
+[data-theme="2013"] .malmo-row-crystal{inset:0;width:100%;height:100%;background:none;clip-path:none;will-change:auto}
+
+/* A landed plate stays opaque while its separate name/flag layer dissolves in. */
+[data-theme="2013"] .malmo-list-row{background:none}
+[data-theme="2013"] .malmo-list-row::after{display:none}
+[data-theme="2013"] .malmo-list-content{background:linear-gradient(90deg,transparent,#16343e44 24%,transparent 94%)}
+[data-theme="2013"] .malmo-list-content::after{content:"";position:absolute;left:0;right:5%;bottom:0}
+[data-theme="2013"] .malmo-list-badge{overflow:hidden;z-index:9}
+
+/* SVT registration: compact flags sit on the bottom of the point plate;
+   scoreboard flags sit four source pixels below the bar's top edge. */
+[data-theme="2013"] .malmo-list-row{overflow:visible}
+[data-theme="2013"] .malmo-list-content{inset:20% 0 auto 15.100671%;height:100%;align-items:flex-start;gap:2.766798%}
+[data-theme="2013"] .malmo-list-flag{width:11.857708%;height:80%}
+[data-theme="2013"] .malmo-list-name{display:flex;align-items:center;height:80%}
+[data-theme="2013"] .malmo-list-content::after{height:.078125cqw;background:linear-gradient(90deg,#a7d7dd66,transparent 90%)}
+[data-theme="2013"] .flag-slot .flag-image{position:absolute;left:0;top:11.111111%;width:100%;height:66.666667%;object-fit:fill}
+[data-theme="2013"] .flag-slot::after{inset:11.111111% 0 22.222222%}
+/* A missing portrait uses a centred flag, never a stretched portrait rectangle. */
+[data-theme="2013"] .main-flag{left:14%;top:50%;width:72%;height:auto;aspect-ratio:15/8;transform:translateY(-50%)}
+[data-theme="2013"] .main-flag .flag-image{object-fit:contain}
+
+/* Public/final framing is relative to the whole stage. The shared Stockholm
+   wrapper must not narrow this theme's already-sized board a second time. */
+[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) :is(.broadcast-content,.broadcast-bottom){inset:0;display:block}
+[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{left:26.71875%;top:11.666667%;width:46.5625%;height:66.805556%}
+[data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{font-size:1.25cqw;color:#d5e9ee}
+@media(max-width:650px){
+ [data-theme="2013"] .flag-slot .flag-image{left:3.5px;top:4px;width:36px;height:19.2px}
+ [data-theme="2013"] .flag-slot::after{inset:4px 3.5px 7.8px}
+ [data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto}
+ [data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px)}
+ [data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{font-size:13px}
+}
+
+/* The score total has its own source-timed dissolve, outside the glass mask. */
+[data-theme="2013"] .row-body.malmo-score-live{background:none;z-index:11;pointer-events:none}
+[data-theme="2013"] .row-body.malmo-score-live::after{display:none}
+
+/* Delayed reflections follow the landed plates7→1, independently of the
+   earlier label dissolve; high awards retain a separate live-numeral material. */
+[data-theme="2013"] .malmo-plate-crystal{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+
+/* Source glass is separate from every live point plate and country label.
+   Its registered canvas bounds are retained through the complete sweep. */
+[data-theme="2013"] .broadcast[data-malmo-view="crystal"] .malmo-inset{overflow:visible}
+[data-theme="2013"] .malmo-crystal[data-composite="true"]{inset:0 auto auto 0;width:101.006711%;height:114.345114%}
+
+/* Register native faces with the 52x40 broadcast plates inside the composite.
+   The tray uses 60.2px pitch; space-between used to stretch that pitch and
+   slightly resize every moving face at the recorded/live handoff. */
+[data-theme="2013"] .points-tray{justify-content:flex-start;gap:1.375839%}
+[data-theme="2013"] :is(.point-chip,.malmo-list-badge){width:8.724832%;flex-shrink:0}
+
+/* Whole-theme registration. Shared theme margins must not move broadcast
+   components; use the same glass surface before and after every flight. */
+[data-theme="2013"] .broadcast{--malmo-tile:url('backgrounds/malmo-2013-plate-low.svg');--malmo-bright:url('backgrounds/malmo-2013-plate-high.svg');color:#edf5f5}
+[data-theme="2013"] .row-body .country-name,[data-theme="2013"] .malmo-list-name{font-weight:500;color:#edf5f5}
+[data-theme="2013"] .row-body .country-name{right:13%}
+[data-theme="2013"] .row-body .score-total{color:#edf5f5}
+[data-theme="2013"] .score-row .award-tile{background:var(--malmo-tile) center/100% 100% no-repeat;box-shadow:none;text-shadow:0 .03cqw .06cqw #001a2577}
+[data-theme="2013"] .score-row .award-tile[data-malmo-high="true"],[data-theme="2013"] .score-row.public-active .award-tile{background:var(--malmo-bright) center/100% 100% no-repeat}
+[data-theme="2013"] .point-chip:nth-child(n+8){background:var(--malmo-bright) center/100% 100% no-repeat;box-shadow:none}
+[data-theme="2013"] :is(.point-chip,.malmo-list-badge,.award-tile)::after{display:none}
+[data-theme="2013"] .point-chip.malmo-next{box-shadow:none}
+.flying-tile.malmo-flying[data-high="true"]{background:var(--malmo-bright) center/100% 100% no-repeat;box-shadow:none}
+.malmo-plate-glint{background:linear-gradient(130deg,transparent 20%,#e6ffff66 47%,#e8ffffaa 49%,#bcf5ff55 51%,transparent 78%)}
+[data-theme="2013"] .flag-slot::after,[data-theme="2013"] .malmo-list-flag::after{background:linear-gradient(32deg,transparent 49.5%,#ffffff12 50%,transparent 82%),linear-gradient(90deg,#0006,transparent 7%,transparent 93%,#0005),linear-gradient(#0005,transparent 16%,transparent 82%,#0007);box-shadow:inset 0 .055cqw #b4dce844,inset 0 -.055cqw #0008}
+[data-theme="2013"] .country-card{height:91.525424%;margin:0}
+[data-theme="2013"] .country-caption{inset:91.525424% 0 0;margin:0;min-height:0;font-size:1.40625cqw;font-weight:500}
+[data-theme="2013"] .malmo-host-label{font-size:1.40625cqw;font-weight:500}
+[data-theme="2013"] .progress-track{margin:0;height:.3125cqw}
+[data-theme="2013"] .row-body{background:linear-gradient(90deg,#09252d88,transparent 94%)}
+[data-theme="2013"] .score-row.public-done .row-body{background:linear-gradient(90deg,#163b46aa,transparent 94%)}
+@media(max-width:650px){
+ [data-theme="2013"] .country-card{height:100%}
+ [data-theme="2013"] .country-caption{inset:0 4% 0 53%;font-size:21px}
+ [data-theme="2013"] .progress-track{height:3px}
+}
+
+/* Point ink is always live, including the optical sweep and reflection.
+   Glass-only textures may be source resolution; lettering never is. */
+[data-theme="2013"] .malmo-list{z-index:2}
+[data-theme="2013"] .malmo-crystal{z-index:1}
+[data-theme="2013"] :is(.point-chip:nth-child(-n+7),.malmo-list-badge),.flying-tile.malmo-flying[data-high="false"]{background:var(--malmo-tile) center/100% 100% no-repeat;color:#e9ffff}
+[data-theme="2013"] :is(.point-chip,.malmo-list-badge,.award-tile),.flying-tile.malmo-flying{text-shadow:none}
+/* Release resting text from persistent GPU textures; active WAAPI motion
+   promotes only the surfaces it needs. This also avoids fractional resampling. */
+[data-theme="2013"] .score-row,[data-theme="2013"] .score-row:is(.awarded,.twelve,.public-active) :is(.row-body,.award-fill){will-change:auto}

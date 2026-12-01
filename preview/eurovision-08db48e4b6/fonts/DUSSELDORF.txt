@@ -1,0 +1,11 @@
+Düsseldorf 2011 lettering
+
+TeX Gyre Adventor 2.501, regular and bold.
+Authors: Bogusław Jackowski, Janusz M. Nowacki, Piotr Pianowski and Piotr Strzelczyk, on behalf of the TeX Users Groups.
+Official source: https://www.gust.org.pl/projects/e-foundry/tex-gyre/adventor
+Original OTF package: https://www.gust.org.pl/projects/e-foundry/tex-gyre/adventor/qag2_501otf.zip
+Distributed under the GUST Font License / LPPL 1.3c or later; see GUST-FONT-LICENSE.txt, LPPL-1.3c.txt and README-TeX-Gyre-Adventor.txt.
+The files are losslessly compressed into WOFF; outlines, metrics and names are unchanged. Original files remain available from the publisher above.
+
+Adventor is a free URW Gothic-based replacement for ITC Avant Garde Gothic, chosen by visual comparison with the official 2011 final. It is an approximation, not a recovered original broadcast font. Names use the regular face; the caption uses bold. The point badges and narrow totals use bundled Adobe Source Sans 3, whose SIL OFL license is in SOURCE-SANS-LICENSE.txt.
+Reference: https://www.youtube.com/watch?v=7GELpb-1JtU, 2:29:40.

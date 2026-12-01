@@ -1,0 +1,21 @@
+Moscow 2009 square flag icons
+
+National artwork: flag-icons 7.6.0, dedicated flags/1x1 SVGs.
+Copyright (c) 2013 Panayiotis Lipiridis. MIT license; see LICENSE.txt.
+https://github.com/lipis/flag-icons/tree/v7.6.0/flags/1x1
+Package source: https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz
+Retrieved 2026-11-26; all 250 catalog countries are stored locally.
+
+Square artwork is composed for a square viewport; rectangular native flags
+are not stretched by the browser. New rounded corners, bevel, edge shading
+and top gloss reproduce the surface treatment visible in the official final:
+https://www.youtube.com/watch?v=SbSa8qIXK1g&t=9324
+France's blue/red are adapted to the brighter on-air icon palette.
+Measured at 1920x1080: scoreboard icons approximately 30x30px, seven-recipient
+list icons 54x54px, spokesperson-caption icon 40x40px; corner radius about 11%.
+
+These are local SVG reconstructions, not original broadcaster master icons.
+No verified original square pack was located. IconDrawer, GoSquared and
+Nordic Factory previews were compared but do not match the on-air treatment;
+none of those packs is included in the application.
+Other themes retain their separate flag assets and existing credits.

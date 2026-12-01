@@ -1,0 +1,10 @@
+OSLO 2010 POINT DISC RECONSTRUCTIONS
+pink.svg / gold.svg
+Original vector gradient surfaces recreated for this simulator from the
+2010 final reference; not the original broadcast graphic assets.
+Reference: Eurovision Song Contest 2010 - Grand Final - Full Show,
+official Eurovision Song Contest channel, NRK / EBU.
+https://www.youtube.com/watch?v=R8wtwJYwNUw
+Turkey ballot around 9035–9053 seconds. The 2010 visual identity belongs
+to its original designers and rights holders. No font is embedded in the
+disc artwork; digits are rendered separately by the app.

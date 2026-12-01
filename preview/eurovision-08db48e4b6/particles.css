@@ -1,0 +1,16 @@
+/* Fine, independently moving broadcast grains in one canvas per emitter. */
+.esc-particle-field{display:block;position:absolute;pointer-events:none;backface-visibility:hidden;contain:strict}
+[data-theme="2016"] .spark-field{background:none;mask-image:none;overflow:visible;transform:none}
+[data-theme="2018"] :is(.lisbon-list-trail,.lisbon-flight-trail,.lisbon-yellow-sparks,.public-sweep){background:none;mask-image:none;overflow:visible}
+[data-theme="2018"] .lisbon-list-trail{opacity:1}
+@media(prefers-reduced-motion:reduce){.esc-particle-field{display:none}}
+
+/* Keep public colour changes on the compositor. Avoid inherited clip-path
+   promotion competing with the full-row transform during the rank glide. */
+:is([data-theme="2017"],[data-theme="2018"]) .score-row.public-active .award-fill{will-change:transform}
+:is([data-theme="2017"],[data-theme="2018"]) .score-row.public-active .row-body{will-change:auto}
+:is([data-theme="2017"],[data-theme="2018"]) .score-row.public-active .award-tile{will-change:transform,opacity}
+
+/* Totals use a narrow right-alignment box. Paint containment would cut the
+   leading digit off wider scores; keep layout/style isolation without clipping. */
+:is([data-theme="2017"],[data-theme="2018"]) .broadcast[data-phase="public"] .score-total{contain:layout style}

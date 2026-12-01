@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="round"><circle cx="50" cy="50" r="49"/></clipPath><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs><g clip-path="url(#round)"><svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-to" viewBox="0 0 512 512" x="0" y="0" width="100" height="100">
+  <g fill-rule="evenodd" stroke-width="1pt">
+    <path fill="#c10000" d="M0 0h512v512H0z"/>
+    <path fill="#fff" d="M0 0h218.3v175H0z"/>
+    <g fill="#c10000">
+      <path d="M89.8 27.3h34.8v121.9H89.8z"/>
+      <path d="M168.2 70.8v34.8H46.3V70.8z"/>
+    </g>
+  </g>
+</svg>
+<circle cx="50" cy="50" r="49" fill="url(#glass)"/></g><circle cx="50" cy="50" r="49" fill="none" stroke="#e6eaf1" stroke-opacity=".6" stroke-width="1"/></svg>

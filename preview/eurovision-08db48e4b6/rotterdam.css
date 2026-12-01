@@ -1,0 +1,121 @@
+/* Rotterdam 2021 — measured against the NPO/EBU Israel jury ballot. */
+@font-face{font-family:RotterdamGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500 600}
+.rotterdam-background,.rotterdam-host-window,.rotterdam-reaction{display:none}
+[data-theme="2021"] .broadcast{--rt-navy:#080628;--rt-white:#f3f0ff;--rt-pink:#de62c7;background:var(--rt-navy);font-family:RotterdamGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:white}
+[data-theme="2021"] .rotterdam-background{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+[data-theme="2021"] .rotterdam-background svg{width:100%;height:100%;display:block}
+[data-theme="2021"] .rotterdam-planes{transform-origin:50% 50%;animation:rotterdam-planes 22s ease-in-out infinite alternate}
+[data-theme="2021"] .rotterdam-lines{transform-origin:78% 80%;animation:rotterdam-lines 16s ease-in-out infinite alternate}
+@keyframes rotterdam-planes{from{transform:translate(-.5%,.2%) rotate(-.3deg)}to{transform:translate(.6%,-.2%) rotate(.3deg)}}
+@keyframes rotterdam-lines{from{transform:translate(-.8%,0);opacity:.6}to{transform:translate(.8%,.4%);opacity:1}}
+[data-theme="2021"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
+[data-theme="2021"] .broadcast .broadcast-content,[data-theme="2021"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
+[data-theme="2021"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;background:none;overflow:visible}
+[data-theme="2021"] .score-row{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;color:#080809;will-change:transform}
+[data-theme="2021"] .rotterdam-card{position:absolute;inset:0;isolation:isolate;transform-origin:left top;will-change:transform}
+[data-theme="2021"] .row-body{background:var(--rt-white);border:0;border-radius:0;box-shadow:none;overflow:hidden}
+[data-theme="2021"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;background:none;box-shadow:none;overflow:hidden;z-index:2}
+[data-theme="2021"] .flag-slot .flag-image{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none}
+[data-theme="2021"] .row-body .country-name{left:15%;right:16%;padding:0;font-size:1.666667cqw;font-weight:500;line-height:1;letter-spacing:0;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#080809}
+[data-theme="2021"] .score-row:is(.awarded,.twelve,.public-active) .country-name{right:29%}
+[data-theme="2021"] .row-body .score-total{position:absolute;inset:0 0 0 auto;width:15.833333%;padding:0 1.5%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1;letter-spacing:0;color:#080809;overflow:visible;font-variant-numeric:tabular-nums;background:none;clip-path:none;contain:layout style}
+[data-theme="2021"] .score-total[data-digits="4"]{font-size:1.38cqw}
+[data-theme="2021"] .award-tile,[data-theme="2021"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;height:100%;padding:0;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;box-shadow:none;border:0;border-radius:0;font:500 1.666667cqw/1 RotterdamGotham,LisbonMontserrat,Arial,sans-serif;z-index:3;transition:none;transform-origin:right center;backface-visibility:hidden}
+[data-theme="2021"] .award-tile[data-point-digits="3"]{font-size:1.38cqw}
+[data-theme="2021"] .award-tile[data-point-digits="4"]{font-size:1.1cqw}
+[data-theme="2021"] .award-fill{display:none}
+[data-theme="2021"] .rotterdam-depth{position:absolute;inset:-60% -20% -20%;z-index:0;clip-path:polygon(0 100%,100% 100%,100% 0,100% 0,100% 100%,0 100%);background:linear-gradient(0deg,#0004,transparent 65%),var(--rt-country-a);pointer-events:none}
+[data-theme="2021"] .rotterdam-card{z-index:1}
+[data-theme="2021"] .rotterdam-badge-ink{display:block;width:100%;text-align:center;will-change:transform}
+[data-theme="2021"] .award-tile{overflow:hidden}
+[data-theme="2021"] .row-body .score-total{z-index:2}
+
+[data-theme="2021"] .rotterdam-completion{position:absolute;inset:0;background:#737e9d;z-index:4;pointer-events:none}
+[data-theme="2021"] .rotterdam-completion .country-name,[data-theme="2021"] .rotterdam-completion .score-total{color:#fff}
+[data-theme="2021"] .rotterdam-completion~.flag-slot{z-index:5}
+[data-theme="2021"] .score-row.public-done .row-body{background:#737e9d}
+[data-theme="2021"] .score-row.public-done :is(.country-name,.score-total){color:#fff}
+[data-theme="2021"] .broadcast .on-air{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:74.444444%;z-index:2}
+[data-theme="2021"] .country-card{position:absolute;inset:0 0 auto;height:88.432836%;padding:0;background:var(--rt-navy);border:0;border-radius:0;overflow:hidden}
+[data-theme="2021"] .country-card:before{display:none}
+[data-theme="2021"] .country-card .entry-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-theme="2021"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.567164%;display:flex;align-items:flex-start;justify-content:flex-start;background:var(--rt-navy);font-size:1.666667cqw;font-weight:500;line-height:1;text-transform:none;padding:.8cqw 1cqw;margin:0;color:#fff}
+[data-theme="2021"] .main-flag{width:75%;height:auto;aspect-ratio:5/3;margin:auto;box-shadow:none}
+[data-theme="2021"] .main-flag img{width:100%;height:100%;object-fit:contain}
+[data-theme="2021"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
+[data-theme="2021"] .points-tray{position:absolute;left:63.333333%;top:84.722222%;width:30.208333%;height:5.555556%;display:flex;flex-direction:row-reverse;gap:0}
+[data-theme="2021"] .point-chip{flex:1;position:relative;width:auto;height:100%;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font:500 1.666667cqw/1 RotterdamGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;border:0;border-radius:0;opacity:1;transition:none}
+[data-theme="2021"] .point-chip.used{background:#670077;color:#ba7fbc;opacity:1}
+[data-theme="2021"] .broadcast .broadcast-progress{position:absolute;left:64.333333%;top:81.296296%;width:28%;font-size:1.041667cqw;font-weight:500;line-height:1.2;text-transform:none;text-align:left;color:white}
+[data-theme="2021"] .broadcast-inset{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;z-index:5;pointer-events:none}
+[data-theme="2021"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+[data-theme="2021"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+[data-theme="2021"] .rotterdam-host-window{display:block;position:absolute;left:0;top:0;width:100%;height:59.471872%;overflow:hidden}
+[data-theme="2021"] .rotterdam-host-window video{display:block;width:100%;height:100%;object-fit:fill}
+[data-theme="2021"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
+[data-theme="2021"] .broadcast-small-row{position:absolute;width:49.180328%;height:17.910448%;background:var(--rt-white);color:#080809;overflow:hidden}
+[data-theme="2021"] .broadcast-small-flag{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;display:block}
+[data-theme="2021"] .broadcast-small-flag img{width:100%;height:100%;object-fit:contain}
+[data-theme="2021"] .broadcast-small-name{position:absolute;left:15%;right:29%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:500;line-height:1;text-overflow:ellipsis}
+[data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1}
+[data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.666667cqw;font-weight:500;line-height:1}
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-card{height:53%}
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-caption{bottom:-7%;height:7%;padding:.4cqw 0;font-size:1.1cqw}
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{display:block;position:absolute;left:0;right:0;top:54%;height:46%;overflow:hidden;background:var(--rt-navy)}
+[data-theme="2021"] .rotterdam-reaction img{width:100%;height:100%;object-fit:cover}
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .points-tray{visibility:hidden!important}
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .broadcast-progress{left:80%;top:90%;width:14%;font-size:.8cqw;text-align:right}
+[data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-public-hosts{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:80.648148%;object-fit:cover}
+[data-theme="2021"] .broadcast[data-phase="public"] .on-air{display:none}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-public-hosts{clip-path:inset(0 0 46.68% 0)}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air{display:block;top:54%;height:36.5%}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air .country-card{display:none}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-reaction{top:0;height:91%}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .country-caption{bottom:0;height:9%}
+[data-theme="2021"] .broadcast[data-phase="public"] .broadcast-progress{top:91%;left:63.333333%;width:30.208333%;text-align:right}
+[data-theme="2021"] .broadcast[data-phase="final"] .scoreboard{left:24.583333%}
+[data-theme="2021"] .broadcast[data-phase="final"] :is(.on-air,.broadcast-progress){display:none}
+[data-theme="2021"] .winner-banner{background:var(--rt-white);color:#080809;border:0;border-radius:0}
+[data-theme="2021"] .winner-banner :is(span,strong){color:inherit}
+@media(max-width:650px){
+ [data-theme="2021"] .broadcast{padding:22px 10px 28px}
+ [data-theme="2021"] :is(.broadcast-inset,.rotterdam-public-hosts){display:none!important}
+ [data-theme="2021"] .broadcast .broadcast-content,[data-theme="2021"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2021"] .broadcast .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important}
+ [data-theme="2021"] .score-row{height:31px;width:100%}
+ [data-theme="2021"] .flag-slot{width:31px}
+ [data-theme="2021"] .row-body .country-name{left:38px;right:44px;font-size:13px}
+ [data-theme="2021"] .score-row:is(.awarded,.twelve,.public-active) .country-name{right:80px}
+ [data-theme="2021"] .row-body .score-total{width:44px;font-size:14px;padding:0 4px}
+ [data-theme="2021"] .award-tile,[data-theme="2021"] .score-row:is(.twelve,.public-active) .award-tile{right:44px;width:34px;font-size:17px}
+ [data-theme="2021"] .award-tile[data-point-digits="3"]{font-size:15px}
+ [data-theme="2021"] .award-tile[data-point-digits="4"]{font-size:12px}
+ [data-theme="2021"] .score-total[data-digits="4"]{font-size:12px}
+ [data-theme="2021"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:12px}
+ [data-theme="2021"] .country-card{height:85%}
+ [data-theme="2021"] .country-caption{height:15%;font-size:17px;padding:8px}
+ [data-theme="2021"] .broadcast .broadcast-bottom{position:relative;inset:auto;margin-top:16px}
+ [data-theme="2021"] .points-tray{display:none}
+ [data-theme="2021"] .broadcast .broadcast-progress{position:relative;inset:auto!important;width:100%!important;font-size:11px!important;text-align:left!important}
+ [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-caption{bottom:0;height:12%;font-size:14px;padding:6px}
+ [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-card{display:none}
+ [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{top:0;height:85%}
+ [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air{position:relative;inset:auto;height:230px}
+}
+[data-theme="2021"] .broadcast .broadcast-bottom{z-index:4}
+[data-theme="2021"] .broadcast-small-name{justify-content:flex-start;text-align:left;padding:0}
+
+[data-theme="2021"] .rotterdam-reaction .archive-label{position:absolute;right:1cqw;bottom:.5cqw;color:#fff;font:500 .55cqw/1 Arial,sans-serif;letter-spacing:.06em;text-shadow:0 1px 2px #000}
+@media(max-width:650px){[data-theme="2021"] .rotterdam-reaction .archive-label{font-size:7px;right:8px;bottom:6px}}
+
+[data-theme="2021"].reduced-motion :is(.rotterdam-planes,.rotterdam-lines){animation:none}
+@media(prefers-reduced-motion:reduce){[data-theme="2021"] :is(.rotterdam-planes,.rotterdam-lines){animation:none}}
+
+@media(max-width:650px){[data-theme="2021"] .rotterdam-depth{display:none}}
+
+@media(min-width:651px){
+ [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .on-air{height:80.648148%;overflow:hidden}
+ [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .country-card{height:53.703704%}
+ [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .rotterdam-reaction{top:54.398148%;height:45.601852%}
+ [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] :is(.country-caption,.broadcast-progress){display:none}
+}

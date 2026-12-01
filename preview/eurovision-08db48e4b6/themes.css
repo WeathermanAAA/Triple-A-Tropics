@@ -1,0 +1,268 @@
+/* Gotham is already installed on the development Mac. Resolve its exact
+   PostScript names; other themes retain their existing Montserrat face. */
+@font-face{font-family:ESC2014Gotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400;font-style:normal}
+@font-face{font-family:ESC2014Gotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500;font-style:normal}
+/* Vienna 2015 graphics, adapted to the existing 26-country contest.
+   The shared row boxes also support Vienna's independent full-row glides. */
+[data-theme="2015"] .broadcast {
+  background:#050101 url('backgrounds/vienna-2015-europe.jpg') center bottom/100% auto no-repeat;
+}
+[data-theme="2015"] .broadcast-panel {
+  background:linear-gradient(110deg,#031329b8 0%,#101027b0 47%,#321222a8 76%,#252327a3);
+  border:1px solid #e6edf28c;
+  border-radius:1.7cqw;
+  box-shadow:0 0 .35cqw #d8effa50,inset 0 0 .2cqw #dce9f21c;
+}
+[data-theme="2015"] .wordmark {color:#dce7ed80;letter-spacing:.025cqw}
+[data-theme="2015"] .score-row,
+[data-theme="2015"] .score-row .row-body,
+[data-theme="2015"] .score-row .flag-slot {
+  background:transparent;
+  box-shadow:none;
+}
+[data-theme="2015"] .score-row .row-body,
+[data-theme="2015"] .score-row .award-fill {border-radius:999px}
+[data-theme="2015"] .score-row .award-fill,
+[data-theme="2015"] .score-row.public-done .row-body {
+  background:linear-gradient(90deg,#95a8c04d,#818da44d);
+}
+[data-theme="2015"] .flag-slot {overflow:visible}
+[data-theme="2015"] .flag-slot img {display:none}
+[data-theme="2015"] .row-flag {
+  display:block;
+  position:absolute;
+  left:30%;
+  top:9%;
+  width:auto;
+  height:82%;
+  aspect-ratio:1;
+  border-radius:50%;
+  object-fit:cover;
+  transform:translateX(-50%);
+  box-shadow:0 0 0 1px #f1f4f357;
+}
+[data-theme="2015"] .score-row .row-body .country-name {
+  left:39%;
+  right:.7%;
+  padding-left:0;
+  font-size:1.08cqw;
+  font-weight:500;
+  letter-spacing:.012cqw;
+  transform:none;
+  color:#f0f1f4;
+}
+[data-theme="2015"] .score-row .row-body .score-total {
+  left:7.5%;
+  right:auto;
+  width:13.8%;
+  padding-right:0;
+  font-size:1cqw;
+  font-weight:500;
+  color:#d9dee8;
+}
+[data-theme="2015"] .score-row .award-tile,
+[data-theme="2015"] .flying-tile {
+  background:radial-gradient(circle closest-side at 32% 50%,#f5f7f4 94%,#f5f7f400 99%);
+  color:#15222a;
+  font-size:1.18cqw;
+  font-weight:500;
+  text-align:center;
+  display:grid;
+  grid-template-columns:64% 36%;
+  place-items:center;
+  padding:0;
+  justify-content:normal;
+  border-radius:0;
+  text-shadow:none;
+}
+[data-theme="2015"] .row-shine {background:linear-gradient(90deg,transparent,#e8f1ff30,transparent);box-shadow:none}
+[data-theme="2015"] .spark-field {background:none}
+[data-theme="2015"] .point-chip,
+[data-theme="2015"] .point-chip:last-child {
+  background:radial-gradient(circle closest-side,#edf2f0 93%,#edf2f000 99%);
+  color:#536275;
+  font-size:1.2cqw;
+  font-weight:500;
+}
+[data-theme="2015"] .point-chip.used {opacity:.42}
+[data-theme="2015"] .points-tray {justify-content:flex-start;gap:.1cqw}
+[data-theme="2015"] .point-chip {width:6.2%;height:2.5cqw}
+[data-theme="2015"] .score-row .award-fill {background:#9496aa}
+[data-theme="2015"] .score-row{overflow:visible}
+[data-theme="2015"] .scoreboard{overflow:clip;overflow-clip-margin:12px}
+[data-theme="2015"] .score-row.vienna-focus .flag-slot {filter:drop-shadow(0 0 .28cqw #ffe7a3)}
+[data-theme="2015"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+[data-theme="2015"] .broadcast.roster-scroll .row-flag{left:74px;top:3px;width:24px;height:24px}
+[data-theme="2015"] .broadcast.roster-scroll .row-body .country-name{left:94px;right:6px;font-size:12px}
+[data-theme="2015"] .broadcast.roster-scroll .row-body .score-total{left:29px;width:30px;font-size:13px}
+[data-theme="2015"] .broadcast.roster-scroll .score-row .award-tile{font-size:14px}
+.flying-tile.vienna-flying {
+  display:grid;grid-template-columns:1fr;place-items:center;
+  background:#f5f7f4;color:#15222a;border-radius:50%;
+  font-size:1.18cqw;font-weight:500;padding:0;
+  box-shadow:0 0 .32cqw .04cqw #ffe7a3a6;
+  transform-origin:center;
+}
+[data-theme="2015"] .on-air {grid-template-columns:1fr;grid-template-rows:100%;row-gap:0}
+[data-theme="2015"] .country-card {border-radius:0 1.2cqw 1.2cqw 0;background:#08101a}
+[data-theme="2015"] .entry-card {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  height:24%;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:flex-start;
+  padding:2.1cqw 1.15cqw 1cqw;
+  background:linear-gradient(transparent,#04070ad9);
+  border-radius:0 0 1.2cqw 0;
+}
+[data-theme="2015"] .entry-flag {display:none}
+[data-theme="2015"] .entry-card .card-eyebrow {left:1.15cqw;top:.45cqw;font-size:.6cqw;color:#dbe2e7}
+[data-theme="2015"] .entry-card h2 {font-size:1.45cqw;font-weight:500;margin:0 0 .3cqw}
+[data-theme="2015"] .entry-card>p:last-child {font-size:.77cqw;color:#e0e3e8}
+[data-theme="2015"] .archive-label {top:.5cqw;bottom:auto;right:.55cqw;font-size:.5cqw}
+[data-theme="2015"] .country-caption {
+  display:block;
+  position:absolute;
+  top:100%;
+  left:0;
+  right:0;
+  margin:.7cqw 0 0;
+  padding:0;
+  min-height:0;
+  background:none;
+  text-align:left;
+  text-transform:uppercase;
+  font-size:1.55cqw;
+  font-weight:500;
+  line-height:1;
+}
+[data-theme="2015"] .broadcast-progress {text-align:left;font-size:.85cqw;text-transform:uppercase;color:#eee6e5}
+[data-theme="2015"] .broadcast[data-phase="public"] .broadcast-progress {text-align:center;color:#e3dce5}
+[data-theme="2015"] .winner-banner {background:#10132bea;border:1px solid #e9eaf27a;border-radius:1cqw}
+[data-theme="2015"] .winner-banner strong {color:#fff}
+@media(max-width:650px) {
+  [data-theme="2015"] .broadcast {background-size:auto 100%;background-position:center bottom}
+  [data-theme="2015"] .broadcast-panel {border-radius:14px}
+  [data-theme="2015"] .row-flag {left:74px;top:3px;width:24px;height:24px}
+  [data-theme="2015"] .score-row .row-body .country-name {left:94px;right:6px;font-size:12px;letter-spacing:0}
+  [data-theme="2015"] .score-row .row-body .score-total {left:29px;width:30px;font-size:13px}
+  [data-theme="2015"] .score-row .award-tile,[data-theme="2015"] .flying-tile {font-size:14px}
+  .flying-tile.vienna-flying {font-size:14px}
+  [data-theme="2015"] .country-card {border-radius:0 10px 10px 0}
+  [data-theme="2015"] .entry-card {height:34%;padding:25px 14px 12px}
+  [data-theme="2015"] .entry-card .card-eyebrow {left:14px;top:8px;font-size:8px}
+  [data-theme="2015"] .entry-card h2 {font-size:19px;margin-bottom:4px}
+  [data-theme="2015"] .entry-card>p:last-child {font-size:11px}
+  [data-theme="2015"] .archive-label {font-size:7px;top:6px;right:7px}
+  [data-theme="2015"] .country-caption {font-size:15px;margin-top:12px}
+  [data-theme="2015"] .broadcast-progress {font-size:9px}
+}
+
+/* Native flag artwork keeps the complete emblems in Stockholm's wide slots. */
+[data-theme="2016"] .flag-slot img {width:81%;height:auto;max-height:80%;object-fit:contain}
+
+/* Copenhagen 2014. Dimensions measured from the original 1920 x 1080 feed.
+   The masked video exposes only the original backdrop and, in the inset,
+   hosts. Every country, score and award is drawn by the simulator. */
+.copenhagen-background,.copenhagen-inset{display:none}
+[data-theme="2014"] .broadcast{font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;font-synthesis:none;background:#030b25 url('backgrounds/copenhagen-2014-rays.jpg') center/cover}
+[data-theme="2014"] .copenhagen-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;mask-image:url('backgrounds/copenhagen-full-mask.svg');mask-mode:luminance;mask-size:100% 100%}
+[data-theme="2014"] .wordmark{display:none}
+[data-theme="2014"] .broadcast-panel{left:8.072917%;right:auto;top:10.925926%;bottom:auto;width:47.03125%;height:68.055556%;background:#030e28;border:0;border-radius:0;box-shadow:inset 1px 0 #18a1d3,inset 0 1px #6688e3,0 -1px #664ac666}
+[data-theme="2014"] .broadcast-content{inset:0;display:block}
+[data-theme="2014"] .scoreboard{position:absolute;left:9.114583%;top:12.592593%;width:45.208333%;height:63.888889%;background:none;outline:0;box-shadow:none;overflow:clip;overflow-clip-margin:12px}
+[data-theme="2014"] .score-row{overflow:visible;color:#c7dff6}
+[data-theme="2014"] .row-body{bottom:0;background:linear-gradient(#142347,#0e1d3d) right/18.1% 100% no-repeat,linear-gradient(#0a183c,#000a2c);box-shadow:inset 0 1px #4977a22e}
+[data-theme="2014"] .flag-slot{width:16.24%;height:100%;justify-content:flex-end;background:linear-gradient(120deg,#071b36,#06132c);box-shadow:none}
+[data-theme="2014"] .flag-slot img{width:88.5%;height:70%;max-height:none;object-fit:fill;filter:none}
+[data-theme="2014"] .flag-slot::after,[data-theme="2014"] .inset-flag::after{content:"";position:absolute;inset:15% 0 15% 11.5%;pointer-events:none;background:linear-gradient(150deg,#ffffff20 0 25%,transparent 25% 72%,#010b3a55 72%),linear-gradient(25deg,transparent 48%,#ffffff1c 49% 72%,#010b361c 73%);mix-blend-mode:soft-light}
+[data-theme="2014"] .row-body .country-name{left:20%;right:18.1%;padding:0;font-size:1.276cqw;font-weight:500;letter-spacing:.026cqw;transform:none;color:#c7dff6;overflow:hidden}
+[data-theme="2014"] .row-body .score-total{width:18.1%;font-size:1.35cqw;font-weight:500;padding-right:3%;color:#c7dff6;background:transparent;box-shadow:inset 1px 0 #00051f40}
+[data-theme="2014"] .award-fill,
+[data-theme="2014"] .score-row.twelve .award-fill,
+[data-theme="2014"] .score-row.public-active .award-fill,
+[data-theme="2014"] .score-row.public-done .row-body{background:linear-gradient(#164bb6,#041b74) right/18.1% 100% no-repeat,linear-gradient(#22448e,#10245f);box-shadow:inset 0 1px #86c2ff55}
+[data-theme="2014"] .score-row.public-done .flag-slot{background:#173b78}
+[data-theme="2014"] .score-row .award-tile,
+[data-theme="2014"] .inset-badge{z-index:2;color:#26ddff;background:linear-gradient(#0e388c,#0f2d76 50%,#011951);text-shadow:0 0 .35cqw #0087f49c;box-shadow:inset 0 .08cqw #3ce8ff9e,inset 0 -.05cqw #18b7e7b3,inset .06cqw 0 #2b7bad66;font-size:1.58cqw;font-weight:500;line-height:1}
+[data-theme="2014"] .score-row .award-tile{left:6.5%;right:-1px}
+[data-theme="2014"] .row-shine{height:100%;bottom:auto;background:linear-gradient(90deg,transparent,#a6ecff70,transparent);box-shadow:none}
+[data-theme="2014"] .spark-field{display:none}
+[data-theme="2014"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
+[data-theme="2014"] .points-tray{position:absolute;left:8.072917%;top:79.074074%;width:47.03125%;height:9.351852%;padding:.83cqw 1.1cqw .73cqw;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.99cqw;align-items:center;background:linear-gradient(#071c3c,#030d2a);box-shadow:inset 0 1px #1c3d6570}
+[data-theme="2014"] .point-chip,
+[data-theme="2014"] .point-chip:last-child{width:100%;height:100%;color:#25d4fb;background:linear-gradient(130deg,#092751,#123d75 60%,#071c41);font-size:1.95cqw;font-weight:500;border:1px solid #5697bcb3;box-shadow:inset 0 0 .24cqw #3d80e34d,inset 0 1px #9dd9ff9c;text-shadow:0 0 .3cqw #0094d166}
+[data-theme="2014"] .point-chip.used{opacity:.23}
+[data-theme="2014"] .on-air{display:block;position:absolute;left:56.875%;top:10.925926%;width:35.104167%;height:73.425926%;background:#03102d;box-shadow:0 0 0 .13cqw #648eb2,0 -.13cqw #6f398e}
+[data-theme="2014"] .country-card{height:90.55%;border-radius:0;padding:0}
+[data-theme="2014"] .entry-card{display:none}
+[data-theme="2014"] .country-caption{display:flex;align-items:center;justify-content:center;position:absolute;top:90.55%;bottom:0;left:0;right:0;margin:0;padding:0;min-height:0;background:radial-gradient(ellipse at 50% 0,#0b3265,#030e28 78%);color:#b3daf2;font-size:1.55cqw;font-weight:500;text-transform:uppercase;box-shadow:inset 0 1px #246199b0}
+[data-theme="2014"] .broadcast-progress{position:absolute;left:56.875%;top:84.351852%;width:35.104167%;height:3.981481%;font-size:1.15cqw;font-weight:500;text-transform:uppercase;text-align:left;background:linear-gradient(90deg,#06234c,#07205c);padding:0 .6cqw;color:#aad4ec;display:flex;align-items:center;gap:.75cqw;white-space:nowrap}
+[data-theme="2014"] .progress-track{display:block;flex:1;height:.21cqw;margin:0;background:#000c2e;box-shadow:0 1px #142b65}
+[data-theme="2014"] .progress-track i{height:100%;background:#29e4f2;box-shadow:0 0 .16cqw #00bdf799}
+[data-theme="2014"] .main-flag img{object-fit:contain}
+[data-theme="2014"] .winner-banner{background:#071b48ee;border:1px solid #75caff;color:#b8efff}
+[data-theme="2014"] .winner-banner strong{color:#fff}
+
+/* Seven countries below the hosts: 7–4 on the left, 3–1 on the right.
+   Keep this separate from the canonical score rows, including their labels. */
+[data-theme="2014"] .copenhagen-inset{position:absolute;left:8.072917%;top:56.481481%;width:47.03125%;height:22.592593%;padding:.73cqw 1.04cqw .94cqw;background:#030e28;box-shadow:inset 0 1px #2d558888;z-index:3}
+[data-theme="2014"] .copenhagen-inset::before{content:"";position:absolute;inset:0;border:1.04cqw solid transparent;pointer-events:none}
+[data-theme="2014"] .inset-row{position:absolute;width:46.84%;height:21.72%;background:linear-gradient(#22448e,#10245f);box-shadow:inset 0 1px #86c2ff55;display:flex;align-items:center;transform:translate(0,0)}
+[data-theme="2014"] .inset-badge{display:grid;place-items:center;align-self:stretch;width:16.25%;flex:none}
+[data-theme="2014"] .inset-flag{position:relative;display:grid;place-items:center;height:100%;width:17.2%;flex:none}
+[data-theme="2014"] .inset-flag img{width:93%;height:72%;object-fit:fill}
+[data-theme="2014"] .inset-flag::after{inset:14% 3.5%}
+[data-theme="2014"] .inset-name{font-size:1.276cqw;font-weight:500;letter-spacing:.026cqw;color:#c7dff6;padding-left:1.8%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-background{mask-image:url('backgrounds/copenhagen-compact-mask.svg')}
+[data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-inset{display:block}
+[data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .broadcast-panel{background:transparent;box-shadow:none}
+[data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .scoreboard{opacity:0}
+
+.flying-tile.copenhagen-flying{font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;filter:drop-shadow(0 0 .11cqw #59dfffa6);background:none;overflow:visible;transform-origin:center;box-shadow:none;padding:0;display:block}
+.copenhagen-flying .crystal{position:absolute;inset:-150%;display:block;transform-origin:center;pointer-events:none}
+.crystal-facet{position:absolute;inset:0;will-change:clip-path,opacity}
+.crystal-window,.crystal-number,.crystal-flare{position:absolute;left:37.5%;top:37.5%;width:25%;height:25%;transform-origin:center}
+.crystal-window{background:radial-gradient(ellipse at 20% 95%,#8cfffbb3,transparent 30%),radial-gradient(ellipse at 110% 15%,#44edffa8,transparent 38%),linear-gradient(125deg,#174fabb8,#09266b9e 65%,#184e93ad);border:1px solid #6ac7ff55;box-shadow:inset 0 0 .17cqw #73ebfc99}
+.crystal-window::before{content:"";position:absolute;inset:3% 2%;border-top:2px solid #7bffff70;border-bottom:2px solid #76ffff80;border-radius:50% / 7%;box-shadow:0 2px .08cqw #45daf63d}
+.crystal-window::after{content:"";position:absolute;inset:0;background:linear-gradient(141deg,transparent 43%,#357dd333 44%,#8affff38 45%,transparent 47%);pointer-events:none}
+.crystal-number{display:grid;place-items:center;line-height:1;color:#28e8ff;font-weight:500;letter-spacing:0;text-shadow:0 0 .14cqw #4fdfff80;font-variant-numeric:lining-nums proportional-nums}
+.crystal-flare{background:linear-gradient(150deg,#a6fff9e6,#35e8ffff 48%,#4a9ff733);mix-blend-mode:normal}
+
+/* The 2016 public choreography remains centred, with no recorded programme
+   imagery showing through the newly exposed space. */
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .copenhagen-background{display:none}
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{left:27.7%;right:27.7%;top:12.592593%;bottom:23.518518%}
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{inset:0;width:100%;height:100%}
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-panel{left:26.65%;width:46.7%;right:auto}
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-bottom{inset:0}
+[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:27.7%;width:44.6%}
+[data-theme="2014"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+[data-theme="2014"] .broadcast.roster-scroll .row-body .country-name{left:43px;right:55px;font-size:12px;padding-left:7px}
+[data-theme="2014"] .broadcast.roster-scroll .row-body .score-total{width:55px;font-size:13px}
+[data-theme="2014"] .broadcast.roster-scroll .flag-slot{width:43px}
+[data-theme="2014"] .broadcast.roster-scroll .award-tile{font-size:17px}
+@media(max-width:650px){
+  [data-theme="2016"] .flag-slot img{width:34px;max-height:24px}
+  [data-theme="2014"] .broadcast{background-image:url('backgrounds/copenhagen-2014-map.svg'),url('backgrounds/copenhagen-2014-rays.jpg');background-size:auto 100%,auto 100%;background-position:center bottom,center top}
+  [data-theme="2014"] .copenhagen-background,[data-theme="2014"] .copenhagen-inset{display:none!important}
+  [data-theme="2014"] .broadcast .broadcast-content{position:relative;inset:auto;display:flex;gap:0}
+  [data-theme="2014"] .broadcast .broadcast-panel{left:12px;right:12px;top:44px;bottom:12px;width:auto;height:auto;background:#030e28d9}
+  [data-theme="2014"] .broadcast .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);opacity:1}
+  [data-theme="2014"] .broadcast .broadcast-bottom{left:24px;right:24px;top:auto;bottom:27px;display:block}
+  [data-theme="2014"] .points-tray{display:none}
+  [data-theme="2014"] .flag-slot{width:43px}
+  [data-theme="2014"] .row-body .country-name{left:43px;right:45px;padding-left:5px;font-size:12px;letter-spacing:0}
+  [data-theme="2014"] .row-body .score-total{width:45px;font-size:13px}
+  [data-theme="2014"] .score-row .award-tile{font-size:17px}
+  [data-theme="2014"] .flag-slot img{width:36px;height:23px}
+  [data-theme="2014"] .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:20px}
+  [data-theme="2014"] .country-card{height:84%}
+  [data-theme="2014"] .country-caption{top:84%;font-size:14px}
+  [data-theme="2014"] .broadcast .broadcast-progress{position:relative;inset:auto;width:100%;height:auto;font-size:9px;padding:7px 8px;gap:10px}
+  [data-theme="2014"] .progress-track{height:2px}
+}

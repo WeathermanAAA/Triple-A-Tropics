@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>
+<clipPath id="moscow-bs-clip"><rect width="100" height="100" rx="11"/></clipPath>
+<linearGradient id="moscow-bs-glass" x2="0" y2="1"><stop stop-color="white" stop-opacity=".37"/><stop offset=".17" stop-color="white" stop-opacity=".11"/><stop offset=".45" stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="#112129" stop-opacity=".025"/><stop offset="1" stop-color="#08131d" stop-opacity=".25"/></linearGradient>
+<linearGradient id="moscow-bs-edge" x2="0" y2="1"><stop stop-color="white" stop-opacity=".9"/><stop offset=".55" stop-color="white" stop-opacity=".25"/><stop offset="1" stop-color="#283b45" stop-opacity=".4"/></linearGradient>
+<linearGradient id="moscow-bs-rim"><stop stop-color="white" stop-opacity=".2"/><stop offset=".15" stop-color="white" stop-opacity="0"/><stop offset=".9" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#051424" stop-opacity=".16"/></linearGradient>
+</defs><g clip-path="url(#moscow-bs-clip)"><rect width="100" height="100" fill="#f4f4f2"/><svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-bs" viewBox="0 0 512 512" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <clipPath id="bs-a">
+      <path fill-opacity=".7" d="M56.6 26.4H537v480.3H56.6z" />
+    </clipPath>
+  </defs>
+  <g fill-rule="evenodd" clip-path="url(#bs-a)" transform="matrix(1.066 0 0 1.067 -60.4 -28.1)">
+    <path fill="#fff" d="M990 506.2H9.4V27.6H990z" />
+    <path fill="#ffe900" d="M990 370.6H9.4V169.2H990z" />
+    <path fill="#08ced6" d="M990 506.2H9.4V346.7H990zm0-319H9.4V27.9H990z" />
+    <path fill="#000001" d="M9 25.9c2.1 0 392.3 237 392.3 237L7.8 505.3z" />
+  </g>
+</svg><rect width="100" height="100" fill="url(#moscow-bs-glass)"/><rect width="100" height="100" fill="url(#moscow-bs-rim)"/></g><rect x=".9" y=".9" width="98.2" height="98.2" rx="10.1" fill="none" stroke="url(#moscow-bs-edge)" stroke-width="1.8"/></svg>

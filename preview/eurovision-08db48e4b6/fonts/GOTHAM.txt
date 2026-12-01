@@ -1,0 +1,23 @@
+Copenhagen 2014 / Vienna 2015 / Stockholm 2016 typography
+
+Gotham by Hoefler & Frere-Jones (now Hoefler&Co / Monotype).
+Copyright (C) 2000, 2007 Hoefler & Frere-Jones. http://www.typography.com
+Official family: https://www.typography.com/fonts/gotham/overview
+
+The development Mac already has Gotham Book and Gotham Medium installed.
+CSS resolves these exact local font names:
+400: Gotham-Book / Gotham Book
+500: Gotham-Medium / Gotham Medium
+
+No Gotham font software is bundled, converted or redistributed here.
+On another device, install your licensed Gotham faces to get the same
+lettering; the bundled Montserrat is the portable fallback.
+Vienna and Stockholm now resolve the same installed faces, with their own
+measured metrics. Vienna uses bundled Source Sans 3 for its point circles
+and totals. The fallback fonts are free; Gotham is never redistributed.
+
+Reference match: official 2014 Grand Final, Germany's ten points to Poland.
+https://www.youtube.com/watch?v=m8ACe_PKx14&t=11084
+Country lines fit Gotham Medium at about 24.5px, with 0.5px tracking, in a
+1920x1080 frame. Source numerals are also medium-weight; the point plates
+use approximately 30px lettering. These sizes scale with the broadcast.

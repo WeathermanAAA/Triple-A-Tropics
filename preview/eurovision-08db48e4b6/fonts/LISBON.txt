@@ -1,0 +1,26 @@
+Lisbon 2018 typography
+
+Country names: local Gotham Book if available, otherwise free Montserrat.
+Points, totals and voter labels: local Gotham Bold, otherwise Montserrat 700.
+The source lettering was visually fitted against RTP/EBU Grand Final frames
+10450–10519 in https://www.youtube.com/watch?v=4AXTB-iShio.
+Original broadcast font identification is not independently confirmed.
+No commercial font software is bundled or redistributed.
+
+Portable fallback: Montserrat variable, unmodified TTF from Google Fonts:
+https://github.com/google/fonts/tree/main/ofl/montserrat
+https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf
+SIL Open Font License 1.1, retained in MONTSERRAT-LISBON-OFL.txt.
+The separate family name LisbonMontserrat is shared by the Lisbon and Kyiv themes.
+
+2026-11-27 optical refinement against native 1920x 1080 frames:
+- Country labels: 28.5px Book/400, with normal tracking.
+- Score totals: 32px Bold/700; point boxes: 38px Bold/700.
+- The twelve-point row reveals 32px bold navy country lettering together
+  with the yellow plate; the unrevealed part retains the original light ink.
+- Voter caption remains 50px Bold/700. Mobile sizes stay separately fitted.
+Glyph-size comparisons used France, United Kingdom, The Netherlands,
+Albania and the 1/7/8/10/12 numerals. The locally installed Gotham Book/Bold
+faces closely match these sampled shapes; this does not independently
+confirm the broadcaster's font package. No new font files were installed
+or redistributed. Montserrat remains the portable free fallback.

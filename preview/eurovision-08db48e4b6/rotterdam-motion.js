@@ -1,0 +1,70 @@
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory();else root.ESCRotterdam=factory();
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  // NPO/EBU jury upload pfS6SrGS7Bk: Israel, 73.64–86.00 and
+  // 110.32–113.52. Movement reconstructed from 25fps frames; dialogue cut.
+  const timing=Object.freeze({intro:280,listIn:520,listStagger:80,listRead:900,
+    hostOut:640,boardDelay:240,boardIn:560,boardStagger:60,read:900,
+    move:600,twelveMove:600,lift:800,scoreSwap:560,awardRead:1120,settle:560,hold:560,retire:320,
+    easing:'cubic-bezier(.22,.65,.25,1)'});
+  const publicTiming=Object.freeze({read:560,lift:800,awardRead:1200,move:840,settle:560,hold:640,retire:360});
+  function barFrames(){return [
+    {offset:0,opacity:0,clipPath:'inset(48% 80% 48% 0)'},
+    {offset:.08,opacity:1,clipPath:'inset(46% 65% 46% 0)'},
+    {offset:.46,opacity:1,clipPath:'inset(31% 8% 31% 0)'},
+    {offset:1,opacity:1,clipPath:'inset(0 0 0 0)'}];}
+  // Israel/Switzerland,110.44–111.24: overshoot then a flat16px lift.
+  // The row does not remain enlarged or in perspective after the award.
+  const liftTrack=[[0,0,0,1],[80,0,-2,1],[160,-30,-10,1.035],[240,-58,-24,1.075],[320,-80,-32,1.10],[400,-68,-28,1.09],[560,-39,-20,1.045],[720,-18,-16,1.005],[800,-16,-16,1]];
+  const pose=(x,y,s)=>`translate3d(${x/480*100}%,${y/60*100}%,0) scaleX(${s})`;
+  // Shape-preserving cubic interpolation keeps measured landmarks while
+  // avoiding velocity corners between the source's 40/80ms samples.
+  function poseSamples(track,duration){
+    const slopes=Array.from({length:3},(_,column)=>track.map((p,i)=>{
+      if(!i)return (track[1][column+1]-p[column+1])/(track[1][0]-p[0]);
+      if(i===track.length-1)return (p[column+1]-track[i-1][column+1])/(p[0]-track[i-1][0]);
+      const before=(p[column+1]-track[i-1][column+1])/(p[0]-track[i-1][0]),after=(track[i+1][column+1]-p[column+1])/(track[i+1][0]-p[0]);
+      return before*after<=0?0:2*before*after/(before+after);
+    }));
+    return Array.from({length:duration/10+1},(_,n)=>{
+      const ms=n*10;let i=0;while(i<track.length-2&&track[i+1][0]<ms)i++;
+      const a=track[i],b=track[i+1],h=b[0]-a[0],u=(ms-a[0])/h;
+      return [ms,...[0,1,2].map(c=>(2*u**3-3*u*u+1)*a[c+1]+(u**3-2*u*u+u)*h*slopes[c][i]+(-2*u**3+3*u*u)*b[c+1]+(u**3-u*u)*h*slopes[c][i+1])];
+    });
+  }
+  function liftFrames(mobile=false){return poseSamples(liftTrack,800).map(([ms,x,y,s])=>({offset:ms/800,transform:mobile?pose(0,y/8,1):pose(x,y,s),easing:'linear'}));}
+  // The arrival has a second, smaller forward impulse before the plate docks.
+  // Source 112.88–113.44, sampled every40ms; it is not a straight return.
+  const settleTrack=[[0,-16,-16,1],[40,-16,-16,1],[80,-19,-18,1.005],
+    [120,-24,-18,1.01],[160,-28,-20,1.02],[200,-33,-22,1.025],
+    [240,-43,-24,1.04],[280,-60,-30,1.06],[320,-70,-33,1.075],
+    [360,-60,-29,1.065],[400,-45,-22,1.05],[440,-15,-7,1.015],
+    [480,-4,-1,1],[520,0,0,1],[560,0,0,1]];
+  function settleFrames(mobile=false){return poseSamples(settleTrack,560).map(([ms,x,y,s])=>({offset:ms/560,transform:mobile?pose(0,y/8,1):pose(x,y,s),easing:'linear'}));}
+  function depthFrames(out=false){
+    const shape=(x,y,s)=>`polygon(${[[x,y+60],[x+480*s,y+60],[x+480*s,y],[480,0],[480,60],[0,60]].map(([a,b])=>`${(a+96)/672*100}% ${(b+36)/108*100}%`).join(',')})`;
+    return poseSamples(out?settleTrack:liftTrack,out?560:800).map(([ms,x,y,s])=>({offset:ms/(out?560:800),clipPath:shape(x,y,s),opacity:out?(ms>=520?0:1):(ms?1:0),easing:'linear'}));
+  }
+  // The pink face travels independently of the raised card. Preserve the
+  // measured stops, but interpolate its velocity continuously as for the card.
+  const badgeTrack=[[0,226,0,1],[80,226,0,1],[160,195,0,1],[240,160,0,1],
+    [320,135,0,1],[400,108,0,1],[560,48,0,1],[720,2,0,1],[800,0,0,1]];
+  function badgeFrames(){return poseSamples(badgeTrack,800).map(([ms,x])=>({offset:ms/800,transform:`translate3d(${x}%,0,0)`,opacity:1,easing:'linear'}));}
+  function badgeInkFrames(){return poseSamples([[0,110,0,1],[560,110,0,1],[600,80,0,1],[640,39,0,1],[680,10,0,1],[720,0,0,1],[800,0,0,1]],800).map(([ms,y])=>({offset:ms/800,transform:`translateY(${y}%)`,easing:'linear'}));}
+  function totalOutFrames(){return poseSamples([[0,0,0,1],[240,0,0,1],[320,-8,0,1],[400,-28,0,1],[480,-56,0,1],[560,-75,0,1]],560).map(([ms,y])=>({offset:ms/560,opacity:ms<=240?1:1-(ms-240)/320,transform:`translateY(${y}%)`,easing:'linear'}));}
+  // Flag/name template tracking in both 85.32–85.92 and112.28–112.88
+  // gives the same normalized path on both axes. Preserve the source's
+  // steady middle travel and short braking tail, without a new ease-in.
+  const rankPositions=[0,35,74,115,158,202,246,289,330,369,404,435,460,480,492,496];
+  function rankProgress(t){
+    const v=Math.min(1,Math.max(0,t))*15,i=Math.min(14,Math.floor(v)),u=v-i;
+    const p=rankPositions,m=j=>j===0?rankPositions[1]:j===15?0:(p[j+1]-p[j-1])/2;
+    return ((2*u**3-3*u*u+1)*p[i]+(u**3-2*u*u+u)*m(i)+(-2*u**3+3*u*u)*p[i+1]+(u**3-u*u)*m(i+1))/496;
+  }
+  function rowFrames(track,from,to,mobile){
+    const xy=index=>track.transformAt(index,mobile).match(/[-\d.]+/g).map(Number),a=xy(from),b=xy(to);
+    return Array.from({length:61},(_,i)=>{const t=i/60,p=rankProgress(t);return {offset:t,transform:i===0?track.transformAt(from,mobile):i===60?track.transformAt(to,mobile):`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,opacity:1,easing:'linear'};});
+  }
+  return Object.freeze({timing,publicTiming,barFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
+});

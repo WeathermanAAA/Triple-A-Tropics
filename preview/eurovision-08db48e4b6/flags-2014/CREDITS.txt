@@ -1,0 +1,20 @@
+Copenhagen 2014 rectangular flag plates
+
+Source SVG artwork and rights: ../flags-native/CREDITS.txt
+Each SVG root is adapted to a uniform 5:3 rectangle with preserveAspectRatio="none", matching the 2014 broadcast flag plates. Complete emblems are retained. Stockholm continues to use the separate native-proportion originals.
+
+Düsseldorf 2011 also uses this flat 5:3 artwork with its own dark rectangular frame. The 2014 faceting remains CSS-only and is not applied to the 2011 theme.
+
+Baku 2012 reuses the complete 5:3 artwork, with a CSS glass reflection at the
+upper 42%, a shaded lower edge and a fine bevel. The overlay never recolours
+the underlying SVG. Board/list proportions and inset spacing were compared
+with the official 2012 final, Albania ballot at 2:29:22–2:29:28.
+https://www.youtube.com/watch?v=mG2wrPnD6Oo&t=8962
+
+2026-11-27 flag polish: this normalized rectangular artwork is used by
+Oslo, Düsseldorf, Baku, Copenhagen, Stockholm, Kyiv, Lisbon and Tel Aviv.
+CSS supplies each broadcast's measured rectangle and finish; the artwork
+is a reconstruction, not an extracted television flag pack. Switzerland's
+white cross is now composed square inside a wider red field. Moscow and
+Vienna use separate square-composed and circular artwork respectively.
+The facets.svg overlay is newly drawn from the DR/EBU 2014 reference: four translucent glass faces meet at the centre. It is decorative artwork, not a country flag.

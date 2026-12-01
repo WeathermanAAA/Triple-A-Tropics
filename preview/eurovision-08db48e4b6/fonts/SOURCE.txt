@@ -1,0 +1,8 @@
+Montserrat, bundled from @fontsource/montserrat 5.3.0.
+Source: https://registry.npmjs.org/@fontsource/montserrat/-/montserrat-5.3.0.tgz
+Package SHA-512 integrity verified:
+sha512-iQPDtZOnmM5ih4JBGaMSXisRap0ixb9bAUw2hDtY7EjVfaqiiNlKtVuJl9XclxUwtwMMHNcWXfQR6zI9x05+Tg==
+Unmodified static WOFF2 files: Latin and Latin Extended, normal 400 and 500.
+License: SIL Open Font License 1.1; see OFL.txt.
+Fontsource: https://fontsource.org/fonts/montserrat
+Font project: https://github.com/JulietaUla/Montserrat

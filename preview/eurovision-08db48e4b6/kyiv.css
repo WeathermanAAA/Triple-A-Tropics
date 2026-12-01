@@ -1,0 +1,91 @@
+/* Kyiv 2017 · fitted to the official UA:PBC/EBU broadcast at 1920×1080. */
+@font-face{font-family:KyivGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400;font-style:normal}
+@font-face{font-family:KyivGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500;font-style:normal}
+@font-face{font-family:KyivGotham;src:local('Gotham-Bold'),local('Gotham Bold');font-weight:700;font-style:normal}
+.kyiv-background,.kyiv-hosts,.kyiv-host-window,.public-hosts,.public-sweep{display:none}
+[data-theme="2017"] .broadcast{font-family:KyivGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:#f7f7ff;background:#050333 url('backgrounds/kyiv-2017-broadcast.jpg') center/100% 100% no-repeat}
+[data-theme="2017"] .kyiv-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2017"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.detail-card,.entry-card,.caption-flag,.progress-track,.row-shine){display:none}
+[data-theme="2017"] .broadcast-content{inset:0;display:block}
+[data-theme="2017"] .scoreboard{position:absolute;left:9.791667%;top:11.666667%;width:53.4375%;height:66.203704%;background:none;border:0;overflow:visible}
+[data-theme="2017"] .score-row{border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;will-change:transform;contain:layout style}
+[data-theme="2017"] .row-body{inset:0;background:#03012e;border:0;border-radius:0;box-shadow:none}
+[data-theme="2017"] .flag-slot{width:19.607843%;height:100%;background:transparent;box-shadow:none}
+[data-theme="2017"] .flag-image{width:56%;height:61.538462%;object-fit:fill;border:0;border-radius:0;box-shadow:none}
+[data-theme="2017"] .row-body .country-name{left:24.7%;right:12%;padding:0;font-size:1.458333cqw;font-weight:400;line-height:1;letter-spacing:0;color:#f7f7ff;transform:none}
+[data-theme="2017"] .row-body .score-total{right:0;width:14%;padding-right:2.5%;font-size:1.5625cqw;font-weight:500;line-height:1;color:#f7f7ff;font-variant-numeric:tabular-nums}
+[data-theme="2017"] .award-tile{inset:0;width:100%;height:100%;border:0;border-radius:0;background:#121b79;color:#fff;font:500 1.5625cqw/1 KyivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;text-shadow:none}
+[data-theme="2017"] .award-fill{background:#121b79;box-shadow:none;transform-origin:left center}
+[data-theme="2017"] .score-row.twelve .award-fill,[data-theme="2017"] .score-row.twelve .award-tile{background:#d00043}
+[data-theme="2017"] .score-row.public-active :is(.award-tile,.award-fill){background:#121b79;color:#fff}
+[data-theme="2017"] .score-row.public-done .row-body{background:#121b79}
+[data-theme="2017"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2017"] .on-air{position:absolute;left:63.4375%;top:11.666667%;width:26.666667%;height:61.111111%;display:block;background:#111b78;overflow:hidden}
+[data-theme="2017"] .country-card{position:absolute;inset:0 0 auto;height:66.363636%;padding:0;border:0;border-radius:0;overflow:hidden;background:#111b78}
+[data-theme="2017"] .country-caption{display:block;position:absolute;left:5%;right:2%;bottom:0;margin:0;padding:0 0 .4cqw;font-size:2.552083cqw;font-weight:700;line-height:1.2;text-align:left;color:#fff;background:none}
+[data-theme="2017"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
+[data-theme="2017"] .broadcast-progress{position:absolute;left:63.4375%;top:72.777778%;width:26.666667%;height:4.814815%;padding:0 1.35cqw;display:flex;align-items:center;background:#d00043;color:#fff;font-size:1.197917cqw;font-weight:400;text-transform:uppercase;line-height:1;white-space:nowrap}
+[data-theme="2017"] .points-tray{position:absolute;left:9.791667%;top:82.962963%;width:53.4375%;height:4.814815%;display:block}
+[data-theme="2017"] .point-chip{position:absolute;top:0;width:9.55%;height:100%;padding:0;margin:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#121b79;color:#fff;font-size:1.5625cqw;font-weight:500;line-height:1;box-shadow:inset 0 .15cqw #ffffff12,inset 0 -.15cqw #0002;transition:none}
+[data-theme="2017"] .point-chip:nth-child(1){left:89.473684%}[data-theme="2017"] .point-chip:nth-child(2){left:79.532164%}[data-theme="2017"] .point-chip:nth-child(3){left:69.590644%}[data-theme="2017"] .point-chip:nth-child(4){left:59.649123%}[data-theme="2017"] .point-chip:nth-child(5){left:49.707602%}[data-theme="2017"] .point-chip:nth-child(6){left:39.766082%}[data-theme="2017"] .point-chip:nth-child(7){left:29.824561%}[data-theme="2017"] .point-chip:nth-child(8){left:19.883041%}[data-theme="2017"] .point-chip:nth-child(9){left:9.94152%}
+[data-theme="2017"] .point-chip:last-child{left:0;background:#d00043}
+[data-theme="2017"] .point-chip.used{opacity:0}
+.kyiv-flying{position:absolute;z-index:30;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#121b79;color:#fff;font:500 1.5625cqw/1 KyivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:inset 0 .1cqw #ffffff12;will-change:transform;transform-origin:0 0}
+.kyiv-flying[data-high="true"]{background:#d00043}
+[data-theme="2017"] .broadcast-inset{position:absolute;left:9.791667%;top:11.666667%;width:53.4375%;height:66.203704%;z-index:5;pointer-events:none}
+[data-theme="2017"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+[data-theme="2017"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+[data-theme="2017"] .broadcast[data-broadcast-view="expanding"] .scoreboard{z-index:6}
+[data-theme="2017"] .kyiv-host-window{position:absolute;display:block;inset:0 0 auto;width:100%;height:61.258741%;overflow:hidden}
+[data-theme="2017"] .kyiv-hosts{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:fill}
+[data-theme="2017"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
+[data-theme="2017"] .broadcast-small-row{position:absolute;width:49.707602%;height:18.909091%;background:transparent;overflow:visible;color:#fff}
+[data-theme="2017"] .broadcast-small-badge{position:absolute;inset:0 auto 0 0;width:19.607843%;display:flex;align-items:center;justify-content:center;background:#121b79;color:#fff;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:2}
+[data-theme="2017"] .kyiv-list-face{position:absolute;inset:0 0 0 19.607843%;overflow:hidden}
+[data-theme="2017"] .kyiv-list-face>.lisbon-mask{background:#121b79}
+[data-theme="2017"] .broadcast-small-name{position:absolute;left:6.2%;right:2%;top:0;bottom:0;display:flex;align-items:center;font-size:1.458333cqw;font-weight:400;line-height:1;white-space:nowrap;overflow:hidden;justify-content:flex-start;text-align:left}
+[data-theme="2017"] :is(.broadcast-small-total,.broadcast-small-flag){display:none}
+[data-theme="2017"] .lisbon-mask,[data-theme="2017"] .lisbon-surface{display:block;position:absolute;inset:0;backface-visibility:hidden}
+[data-theme="2017"] .lisbon-mask{overflow:hidden}
+[data-theme="2017"] .broadcast:is([data-phase="public"],[data-phase="final"]) :is(.broadcast-content,.broadcast-bottom){inset:0;display:block}
+[data-theme="2017"] .broadcast:is([data-phase="public"],[data-phase="final"]) .on-air{display:none}
+[data-theme="2017"] .broadcast[data-phase="public"] .scoreboard{left:9.791667%;top:11.666667%;width:53.4375%;height:66.203704%}
+[data-theme="2017"] .broadcast[data-phase="public"] .broadcast-progress{display:none}
+[data-theme="2017"] .broadcast[data-phase="public"] .kyiv-public-hosts{display:block;position:absolute;left:63.4375%;top:11.666667%;width:26.666667%;height:66.111111%;object-fit:fill}
+[data-theme="2017"] .broadcast[data-phase="final"] .scoreboard{left:23.28125%}
+[data-theme="2017"] .broadcast[data-phase="final"] .broadcast-progress{display:none}
+[data-theme="2017"] .winner-banner{background:#d00043;color:#fff;border:0;border-radius:0}
+[data-theme="2017"] .winner-banner :is(span,strong){color:inherit}
+[data-theme="2017"] .award-tile[data-point-digits="4"]{font-size:1.35cqw}
+@media(max-width:650px){
+ [data-theme="2017"] .broadcast{padding:24px 14px 70px;background-size:auto 100%}
+ [data-theme="2017"] :is(.kyiv-background,.broadcast-inset,.points-tray,.public-hosts){display:none!important}
+ [data-theme="2017"] .broadcast .broadcast-content,[data-theme="2017"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2017"] .broadcast .scoreboard,[data-theme="2017"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important;overflow:hidden}
+ [data-theme="2017"] .score-row{width:100%;height:31px}
+ [data-theme="2017"] .flag-slot{width:49px}
+ [data-theme="2017"] .flag-image{width:34px;height:21px}
+ [data-theme="2017"] .row-body .country-name{left:55px;right:44px;font-size:14px;letter-spacing:0}
+ [data-theme="2017"] .row-body .score-total{right:0;width:43px;padding-right:7px;font-size:17px}
+ [data-theme="2017"] .award-tile{font-size:22px}
+ [data-theme="2017"] .award-tile[data-point-digits="3"]{font-size:20px}
+ [data-theme="2017"] .award-tile[data-point-digits="4"]{font-size:16px}
+ [data-theme="2017"] .on-air{position:relative;inset:auto;width:100%;height:150px;margin-top:12px}
+ [data-theme="2017"] .country-card{inset:0 auto 0 0;width:50%;height:100%}
+ [data-theme="2017"] .country-caption{left:55%;bottom:12px;font-size:21px}
+ [data-theme="2017"] .broadcast .broadcast-progress{inset:auto 14px 18px;width:auto;height:32px;padding:0 6px;justify-content:center;font-size:12px}
+}
+@media(min-width:651px){
+ [data-theme="2017"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+ [data-theme="2017"] .broadcast.roster-scroll .score-row{width:calc(100% - 24px);height:31px}
+ [data-theme="2017"] .broadcast.roster-scroll .flag-slot{width:49px}
+ [data-theme="2017"] .broadcast.roster-scroll .flag-image{width:34px;height:21px}
+ [data-theme="2017"] .broadcast.roster-scroll .row-body .country-name{left:55px;right:44px;font-size:14px}
+ [data-theme="2017"] .broadcast.roster-scroll .row-body .score-total{width:43px;padding-right:7px;font-size:17px}
+ [data-theme="2017"] .broadcast.roster-scroll .award-tile{font-size:21px}
+}
+
+/* Source tiles have a fine top/bottom lip, not a glow or rounded badge. */
+[data-theme="2017"] :is(.point-chip,.broadcast-small-badge),.kyiv-flying{background:linear-gradient(#16217f,#111c78);box-shadow:inset 0 .104167cqw #ffffff0d,inset 0 -.104167cqw #00000035}
+[data-theme="2017"] .point-chip:last-child,.kyiv-flying[data-high="true"]{background:linear-gradient(#d20b47,#cd0041);box-shadow:inset 0 .104167cqw #ffffff25,inset 0 -.104167cqw #ffffff22}
+[data-theme="2017"] .kyiv-list-face>.lisbon-mask{box-shadow:inset 0 .052083cqw #ffffff08,inset 0 -.104167cqw #00000030}

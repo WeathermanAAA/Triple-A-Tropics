@@ -1,0 +1,6 @@
+flag-icons 7.6.0
+https://www.npmjs.com/package/flag-icons/v/7.6.0
+https://registry.npmjs.org/flag-icons/-/flag-icons-7.6.0.tgz
+MIT License; see LICENSE.txt.
+250 unmodified 4:3 SVG flags from the package's flags/4x3 directory,
+used by the country roster and scoreboard. Original SVG filenames retained.

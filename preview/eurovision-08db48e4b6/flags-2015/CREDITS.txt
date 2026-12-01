@@ -1,0 +1,6 @@
+Vienna 2015 circular flag recreation
+
+Square-composed artwork from flag-icons 7.6.0 (lipis/flag-icons), MIT license, with a newly coded circular clip, subtle glass shading and silver rim fitted to the official ORF/EBU broadcast. These are not the original broadcast graphics files. The same full canton/emblem composition is used at every size; the source is not a cropped 4:3 flag.
+Source: https://github.com/lipis/flag-icons
+Reference: https://www.youtube.com/watch?v=hQETFB4jV_A
+The existing flag-icons MIT license is retained in ../flags/LICENSE.txt.

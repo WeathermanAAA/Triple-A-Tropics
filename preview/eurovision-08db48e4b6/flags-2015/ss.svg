@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="round"><circle cx="50" cy="50" r="49"/></clipPath><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".16"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs><g clip-path="url(#round)"><svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-ss" viewBox="0 0 512 512" x="0" y="0" width="100" height="100">
+  <path fill="#078930" d="M0 358.4h512V512H0z"/>
+  <path fill="#fff" d="M0 153.6h512v204.8H0z"/>
+  <path fill="#000001" d="M0 0h512v153.6H0z"/>
+  <path fill="#da121a" d="M0 179.2h512v153.6H0z"/>
+  <path fill="#0f47af" d="m0 0 433 256L0 512z"/>
+  <path fill="#fcdd09" d="M209 207.8 64.4 256l144.8 48.1-89.5-126v155.8z"/>
+</svg>
+<circle cx="50" cy="50" r="49" fill="url(#glass)"/></g><circle cx="50" cy="50" r="49" fill="none" stroke="#e6eaf1" stroke-opacity=".6" stroke-width="1"/></svg>

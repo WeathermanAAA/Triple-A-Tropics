@@ -1,0 +1,15 @@
+LIVERPOOL 2023 TYPE
+
+The broadcast identity uses Penny Lane by K-Type:
+https://www.k-type.com/fonts/penny-lane/
+https://www.designbridge.com/news/eurovision-2023-visual-identity
+
+The simulator uses the free Barlow Semi Condensed Regular/Bold by Jeremy Tribby.
+https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed
+The unmodified TTFs are bundled under SIL Open Font License 1.1 (BARLOW-OFL.txt).
+Barlow's wider capitals and straighter terminals are fitted against the source:
+32px country ink, 30px score ink and 36px twelve-point headline at 1920px.
+This is an approximation, not the proprietary Penny Lane typeface.
+
+The earlier Roboto Condensed files and their license remain available in the
+project, but Liverpool now uses Barlow. No purchase or installation is needed.

@@ -1,0 +1,13 @@
+Native-proportion country flag artwork
+
+Source: Flagpedia / FlagCDN, based on Wikimedia Commons vector artwork.
+https://flagpedia.net/download/api
+Files: https://flagcdn.com/{country-code}.svg
+Retrieved: 2026-11-26. Stored locally; no runtime network dependency.
+
+Used for Stockholm 2016 and Copenhagen 2014 rectangular flags. The original
+flag-icons set and MIT license remain in ../flags for Vienna and the editor.
+SVG artwork keeps its native proportions and all emblems remain visible.
+Belgium's simple three-stripe flag is adapted to a wide 5:3 broadcast format.
+The 2014 facet highlights are new CSS overlays, not embedded in these flags.
+No affiliation with or endorsement by Flagpedia, Wikimedia or Eurovision.

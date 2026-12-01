@@ -1,0 +1,17 @@
+OSLO 2010 — LETTERING
+
+Country names: bundled TeX Gyre Adventor Regular, a free geometric substitute
+fitted visually to the circular letters and single-storey a in the official
+2010 voting feed. The original broadcast font has not been conclusively
+identified; this is not a claim that Adventor was NRK's original font.
+The existing Adventor files are shared with the Düsseldorf theme.
+
+Point discs: Helvetica Neue Medium where available, then Helvetica/Arial.
+The glyph heights follow the 2010 feed (about 40px in the 76px pink disc;
+42/45/52px for the gold 8/10/12). This is a visual fit, not a verified font
+identification. Country totals and presenter labels use Helvetica/Arial.
+No commercial font is bundled, downloaded or required.
+
+Font project: https://www.gust.org.pl/projects/e-foundry/tex-gyre/adventor
+License: GUST Font License / LPPL; see GUST-FONT-LICENSE.txt.
+Reference: https://www.youtube.com/watch?v=R8wtwJYwNUw&t=9030

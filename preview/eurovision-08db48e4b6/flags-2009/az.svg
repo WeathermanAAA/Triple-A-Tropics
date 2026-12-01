@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>
+<clipPath id="moscow-az-clip"><rect width="100" height="100" rx="11"/></clipPath>
+<linearGradient id="moscow-az-glass" x2="0" y2="1"><stop stop-color="white" stop-opacity=".37"/><stop offset=".17" stop-color="white" stop-opacity=".11"/><stop offset=".45" stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="#112129" stop-opacity=".025"/><stop offset="1" stop-color="#08131d" stop-opacity=".25"/></linearGradient>
+<linearGradient id="moscow-az-edge" x2="0" y2="1"><stop stop-color="white" stop-opacity=".9"/><stop offset=".55" stop-color="white" stop-opacity=".25"/><stop offset="1" stop-color="#283b45" stop-opacity=".4"/></linearGradient>
+<linearGradient id="moscow-az-rim"><stop stop-color="white" stop-opacity=".2"/><stop offset=".15" stop-color="white" stop-opacity="0"/><stop offset=".9" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#051424" stop-opacity=".16"/></linearGradient>
+</defs><g clip-path="url(#moscow-az-clip)"><rect width="100" height="100" fill="#f4f4f2"/><svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-az" viewBox="0 0 512 512" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet">
+  <path fill="#3f9c35" d="M0 0h512v512H0z" />
+  <path fill="#ed2939" d="M0 0h512v341.3H0z" />
+  <path fill="#00b9e4" d="M0 0h512v170.7H0z" />
+  <circle cx="238.8" cy="256" r="76.8" fill="#fff" />
+  <circle cx="255.9" cy="256" r="64" fill="#ed2939" />
+  <path fill="#fff" d="m324.2 213.3 8.1 23 22-10.5-10.4 22 23 8.2-23 8.2 10.4 22-22-10.5-8.1 23-8.2-23-22 10.5 10.5-22-23-8.2 23-8.2-10.5-22 22 10.5z" />
+</svg><rect width="100" height="100" fill="url(#moscow-az-glass)"/><rect width="100" height="100" fill="url(#moscow-az-rim)"/></g><rect x=".9" y=".9" width="98.2" height="98.2" rx="10.1" fill="none" stroke="url(#moscow-az-edge)" stroke-width="1.8"/></svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 40" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="body" x2=".2" y2="1"><stop stop-color="#123f49"/><stop offset=".5" stop-color="#0d5961"/><stop offset="1" stop-color="#07434d"/></linearGradient>
+  <linearGradient id="facet" x2="1" y2="1"><stop stop-color="#7ec7d1" stop-opacity=".28"/><stop offset=".7" stop-color="#7ec7d1" stop-opacity=".06"/><stop offset="1" stop-color="#000e1a" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#7ec7d1" stop-opacity=".32"/><stop offset=".045" stop-color="#7ec7d1" stop-opacity="0"/><stop offset=".92" stop-color="#001321" stop-opacity="0"/><stop offset="1" stop-color="#001321" stop-opacity=".45"/></linearGradient>
+ </defs>
+ <path fill="url(#body)" d="M0 0h52v40H0z"/>
+ <path fill="url(#facet)" d="M.6 .6h50.8v38.8z"/>
+ <path fill="url(#edge)" d="M0 0h52v40H0z"/>
+ <path fill="none" stroke="#7ec7d1" stroke-opacity=".24" stroke-width=".55" d="M.4 39.4V.4h51.2"/>
+ <path fill="none" stroke="#00111d" stroke-opacity=".55" stroke-width=".65" d="M51.6 .4v39.2H.4"/>
+</svg>

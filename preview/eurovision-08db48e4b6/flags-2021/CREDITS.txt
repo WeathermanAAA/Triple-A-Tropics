@@ -1,0 +1,5 @@
+Rotterdam 2021 square flags
+Flat 1:1 artwork from flag-icons 7.6.0, MIT license.
+https://github.com/lipis/flag-icons/tree/v7.6.0/flags/1x1
+The separate square drawings preserve emblems without stretching a rectangular flag.
+The original broadcast graphic masters are not included.

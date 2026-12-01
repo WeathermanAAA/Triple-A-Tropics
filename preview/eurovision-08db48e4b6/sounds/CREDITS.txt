@@ -1,0 +1,52 @@
+Eurovision broadcast point clips
+
+These files are short excerpts of the actual broadcast mix published by
+Eurovision Song Contest. They are not isolated original effect stems.
+Original broadcast ambience, crowd sound or presenter sound may be audible;
+the clips have not been certified as speech-free or ambience-free.
+
+Official publishing channel: @EurovisionSongContest
+Channel ID: UCRpjHHu8ivVWs73uxHlWwFA
+https://www.youtube.com/channel/UCRpjHHu8ivVWs73uxHlWwFA
+
+2015-points.mp3
+Source: 2015 Eurovision Song Contest: Grand Final
+Host broadcaster: ORF
+https://www.youtube.com/watch?v=hQETFB4jV_A&t=10697
+Source cut: 10697.240 to 10697.840 seconds
+           02:58:17.240 to 02:58:17.840
+Scene: Montenegro's 10-point badge travelling to Albania.
+Decoded duration: 0.600 seconds (28,800 samples per channel at 48 kHz).
+
+2016-points.mp3
+Source: All the Jury votes of the 2016 Eurovision Song Contest
+Host broadcaster: SVT
+https://www.youtube.com/watch?v=398C_2-t4TY&t=49
+Source cut: 49.003 to 49.803 seconds
+           00:00:49.003 to 00:00:49.803
+Scene: Austria's 12-point badge travelling to Australia.
+Decoded duration: 0.800 seconds (38,400 samples per channel at 48 kHz).
+
+2016-public.mp3
+Source: The exciting televoting sequence of the 2016 Eurovision Song Contest
+Host broadcaster: SVT
+https://www.youtube.com/watch?v=O3WUw5WJw18&t=128
+Source cut: 128.977 to 129.497 seconds
+           00:02:08.977 to 00:02:09.497
+Scene: Israel's public points being revealed.
+Decoded duration: 0.520 seconds (24,960 samples per channel at 48 kHz).
+
+Preparation
+- Retrieved on 2026-11-25 by ordinary yt-dlp audio section downloads.
+- No account, cookies or authentication were used.
+- Precise sections used ffmpeg re-encoding to discard seek pre-roll.
+- Applied a 10 ms linear fade at each edge, with no other audio effects.
+- Encoded stereo MP3 at 128 kbps, 48 kHz, retaining gapless timing metadata.
+- Verified decoded sample counts after final MP3 encoding; no seek pre-roll
+  remains in the final files. MP3 container duration may include encoder
+  padding; a decoder reading its gapless metadata returns the lengths above.
+- No synthesized tones, replacement sounds or music were added.
+
+The source recordings remain the work of their respective rights holders.
+This simulator is an unofficial fan recreation; the clips do not imply EBU,
+ORF, SVT or Eurovision endorsement or the release of an official sound pack.

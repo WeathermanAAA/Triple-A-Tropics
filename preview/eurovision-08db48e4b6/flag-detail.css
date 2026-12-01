@@ -1,0 +1,28 @@
+/* Flag dimensions fitted to the official scoreboards, in a 1920px frame.
+   Width/height are paired explicitly; roster size never changes the artwork. */
+[data-theme="2009"] .flag-slot .flag-image{width:1.5625cqw;height:1.5625cqw;object-fit:contain}
+[data-theme="2010"] .flag-slot .flag-image{width:3.125cqw;height:1.875cqw;box-shadow:0 0 .12cqw #08020c80}
+[data-theme="2011"] .flag-slot .flag-image{width:3.541667cqw;height:2.083333cqw;border:.104167cqw solid #697069;box-shadow:0 .052083cqw .052083cqw #0009}
+[data-theme="2014"] .flag-slot .flag-image{width:3.125cqw;height:1.875cqw}
+[data-theme="2015"] .row-flag{object-fit:contain;border-radius:0;box-shadow:none}
+[data-theme="2016"] .flag-slot .flag-image{width:3.125cqw;height:1.666667cqw;box-shadow:0 0 .104167cqw .052083cqw #000b}
+[data-theme="2017"] .flag-slot .flag-image{width:2.916667cqw;height:1.666667cqw;box-shadow:0 .052083cqw .052083cqw #0005}
+[data-theme="2018"] .flag-slot .flag-image{width:2.916667cqw;height:1.979167cqw;box-shadow:0 .052083cqw .052083cqw #001b4944}
+/* Facet/glass overlays stay below opaque point plates, including televoting. */
+:is([data-theme="2011"],[data-theme="2012"],[data-theme="2014"]) .flag-slot .award-tile{z-index:3}
+@media(max-width:650px){
+ [data-theme="2009"] .flag-slot .flag-image{width:22px;height:22px}
+ [data-theme="2010"] .flag-slot .flag-image{width:33px;height:19.8px}
+ [data-theme="2011"] .flag-slot .flag-image{width:34px;height:20px;border-width:1px}
+ [data-theme="2012"] .flag-slot .flag-image{width:34px;height:20.4px}
+ [data-theme="2012"] .flag-slot::after{top:5.3px;height:20.4px}
+ [data-theme="2014"] .flag-slot .flag-image{width:36px;height:21.6px}
+ [data-theme="2016"] .flag-slot .flag-image{width:34px;height:18.133333px}
+ [data-theme="2017"] .flag-slot .flag-image{width:34px;height:19.428571px}
+ [data-theme="2018"] .flag-slot .flag-image{width:34px;height:23.071429px}
+}
+
+[data-theme="2014"] .flag-slot::after{inset:auto 0 auto auto;top:calc(50% - .9375cqw);width:3.125cqw;height:1.875cqw}
+@media(max-width:650px){[data-theme="2014"] .flag-slot::after{top:4.7px;width:36px;height:21.6px}}
+/* DR's flags are faceted glass surfaces, not flat rectangles with a bevel. */
+[data-theme="2014"] .flag-slot::after,[data-theme="2014"] .inset-flag::after{background:url('flags-2014/facets.svg') center/100% 100% no-repeat;mix-blend-mode:normal}

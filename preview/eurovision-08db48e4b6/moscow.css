@@ -1,0 +1,212 @@
+/* Moscow 2009. Source coordinates refer to the 1920x1080 official feed.
+   Bundled OFL Source Sans 3 is the free, broadcast-fitted approximation. */
+@font-face{font-family:ESC2009Source;src:url('fonts/SourceSans3-Variable.woff2') format('woff2');font-weight:200 900;font-style:normal;font-display:swap}
+.moscow-background,.moscow-inset,.moscow-header,.moscow-transition,.caption-flag{display:none}
+[data-theme="2009"] .broadcast{font-family:ESC2009Source,'Trebuchet MS',sans-serif;font-synthesis:none;background:linear-gradient(105deg,#31190c,#210c13 55%,#150319)}
+[data-theme="2009"] .moscow-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;mask-image:url('backgrounds/moscow-2009-mask.svg');mask-mode:luminance;mask-size:100% 100%}
+[data-theme="2009"] .broadcast-top{display:none}
+[data-theme="2009"] .broadcast-panel{left:15.052083%;top:15.555556%;width:46.666667%;height:63.888889%;right:auto;bottom:auto;border:0;border-radius:1.55cqw 0 0 1.55cqw;background:#d8dcd9;box-shadow:none}
+[data-theme="2009"] .broadcast-content{inset:0;display:block}
+[data-theme="2009"] .scoreboard{position:absolute;left:15.052083%;top:15.555556%;width:46.666667%;height:63.888889%;background:#dce0dc;border-radius:1.55cqw 0 0 1.55cqw;overflow:hidden}
+[data-theme="2009"] .score-row,[data-theme="2009"] .score-row.awarded,[data-theme="2009"] .score-row.twelve,[data-theme="2009"] .score-row.public-active{background:transparent;box-shadow:none;color:#333b36;overflow:visible}
+[data-theme="2009"] .row-body{bottom:0;background:linear-gradient(#e9ebe8,#d2d3d2);box-shadow:inset 0 1px #ffffff3b;overflow:hidden}
+[data-theme="2009"] .row-body .country-name{left:14.25%;right:17%;padding:0;font-size:2.33cqw;font-weight:400;letter-spacing:-.045cqw;transform:none;color:#333b36;overflow:hidden;text-overflow:ellipsis;line-height:1}
+[data-theme="2009"] .row-body .score-total{right:0;width:17%;padding-right:2.7%;font-size:2.33cqw;font-weight:400;font-variant-numeric:lining-nums proportional-nums;color:#333b36;line-height:1}
+[data-theme="2009"] .flag-slot{width:14.25%;height:100%;background:transparent;box-shadow:none;overflow:visible}
+[data-theme="2009"] .flag-slot img{width:78%;height:56.6%;object-fit:contain;border-radius:.16cqw;filter:drop-shadow(0 .04cqw .06cqw #ffffffa0)}
+[data-theme="2009"] .flag-slot::after{display:none}
+[data-theme="2009"] .score-row .award-tile{inset:18% 7% 18%;z-index:2;border-radius:999px;color:white;background:linear-gradient(#f1a019,#e96525 40%,#bc1d61);font-size:2.2cqw;font-weight:700;line-height:1;box-shadow:inset 0 .08cqw .12cqw #ffffff60;text-shadow:0 .03cqw .07cqw #ffffff33}
+[data-theme="2009"] .score-row .award-fill,[data-theme="2009"] .score-row.twelve .award-fill,[data-theme="2009"] .score-row.public-active .award-fill{background:#ffffff18;box-shadow:none}
+[data-theme="2009"] .score-row.public-done .row-body{background:linear-gradient(#eeeeeb,#d6d6d5)}
+[data-theme="2009"] .row-shine,[data-theme="2009"] .spark-field{display:none}
+[data-theme="2009"] .on-air{display:block;position:absolute;left:61.71875%;top:15.555556%;width:23.229167%;height:63.888889%;background:#100a22;border-radius:0 1.55cqw 1.55cqw 0;overflow:hidden}
+[data-theme="2009"] .country-card{height:84.35%;border-radius:0;background:#0b1932}
+[data-theme="2009"] .entry-card{display:none}
+[data-theme="2009"] .country-caption{position:absolute;left:0;right:0;top:84.35%;bottom:0;display:flex;align-items:center;margin:0;padding:0 2% 0 13.1%;background:linear-gradient(120deg,transparent 45%,#bd38ff3b 45% 72%,transparent 72%),linear-gradient(105deg,#4022f7,#6e00e3 45%,#aa06ed);color:#fff;font-size:2.7cqw;line-height:1;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2009"] .caption-flag{display:block;position:absolute;left:2.2%;top:89%;width:13%;height:5.8%;z-index:2;border-radius:.3cqw;overflow:hidden}
+[data-theme="2009"] .caption-flag img{display:block;width:100%;height:100%;object-fit:contain}
+[data-theme="2009"] .archive-label{font-size:.45cqw;bottom:.45cqw;right:.4cqw;letter-spacing:0}
+[data-theme="2009"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
+[data-theme="2009"] .broadcast-progress{position:absolute;left:15.052083%;top:81.111111%;width:44.6875%;height:7%;text-align:left;font-weight:700;font-size:1.95cqw;color:#fff;line-height:1}
+[data-theme="2009"] .progress-track{display:block;height:1.25cqw;margin-top:.45cqw;background:#343434;border:1px solid #c7c7c7;border-radius:999px;box-shadow:inset 0 .14cqw .13cqw #0009;overflow:hidden}
+[data-theme="2009"] .progress-track i{border-radius:999px;background:#dc4800;transition:none}
+[data-theme="2009"] .points-tray{position:absolute;left:63.5%;top:81.48%;width:19.4%;height:6.7%;padding:0;display:flex;gap:4%;justify-content:flex-end;align-items:flex-end;background:none}
+[data-theme="2009"] .point-chip{display:none;transition:none}
+[data-theme="2009"] .point-chip:nth-child(n+8){display:grid;flex:none;width:25%;height:72%;border-radius:999px;background:linear-gradient(#00c4e0,#2995ed 36%,#6600e8 83%);color:white;font-size:3.25cqw;font-weight:700;line-height:.85;box-shadow:inset 0 .09cqw .18cqw #ffffff60}
+[data-theme="2009"] .point-chip:nth-child(9){width:29%;height:84%;font-size:3.8cqw}
+[data-theme="2009"] .point-chip:nth-child(10){width:34%;height:100%;font-size:4.6cqw}
+[data-theme="2009"] .point-chip.used{opacity:0}
+.moscow-pill{display:grid;place-items:center;background:linear-gradient(#f3aa18,#ea6824 39%,#c11d60);border-radius:999px;color:#fff;font:700 2.6cqw/1 ESC2009Source,'Trebuchet MS',sans-serif;box-shadow:inset 0 .08cqw .15cqw #ffffff50;text-align:center}
+.flying-tile.moscow-flying{display:grid;position:absolute;transform-origin:center;border-radius:999px;z-index:40;overflow:visible}
+[data-theme="2009"] .moscow-inset,[data-theme="2009"] .moscow-transition{position:absolute;left:15.052083%;top:15.555556%;width:46.666667%;height:63.888889%;z-index:5;pointer-events:none}
+[data-theme="2009"] .moscow-inset{overflow:hidden;border-radius:1.55cqw 0 0 1.55cqw}
+[data-theme="2009"] .moscow-list{position:absolute;inset:0;display:flex;flex-direction:column;background:#d5d7d5}
+[data-theme="2009"] .moscow-list-row{position:relative;flex:1;min-height:0;display:flex;align-items:center;background:linear-gradient(#e7e9e6,#d1d2d1);color:#333b36;overflow:hidden}
+[data-theme="2009"] .moscow-list-flag{flex:none;display:grid;place-items:center;width:12.8%;height:100%}
+[data-theme="2009"] .moscow-list-flag img{width:74%;height:56%;object-fit:contain;border-radius:.25cqw}
+[data-theme="2009"] .moscow-list-name{font-size:3.68cqw;font-weight:400;letter-spacing:-.11cqw;line-height:1;white-space:nowrap;flex:1;overflow:hidden;text-overflow:ellipsis;padding-right:2%}
+[data-theme="2009"] .moscow-list-score{flex:none;width:10.5%;height:67%;margin-right:3%;display:grid;place-items:center;font-size:3.7cqw;font-weight:700;line-height:1}
+[data-theme="2009"] .moscow-header{display:flex;position:absolute;left:15.5%;top:9.1%;width:40.4%;height:6.2%;z-index:7;gap:2%;pointer-events:none}
+[data-theme="2009"] .moscow-header .moscow-pill{width:12.4%;height:100%;font-size:3.9cqw}
+[data-theme="2009"] .broadcast[data-moscow-view="list"] .moscow-inset{display:block}
+[data-theme="2009"] .broadcast[data-moscow-view="list"] .scoreboard{visibility:hidden}
+[data-theme="2009"] .broadcast[data-moscow-view="list"] .points-tray{visibility:hidden}
+[data-theme="2009"] .broadcast[data-moscow-view="fold"] .moscow-transition{display:block}
+[data-theme="2009"] .moscow-slat{position:absolute;top:0;bottom:0;transform-origin:left center;overflow:hidden;backface-visibility:hidden;box-shadow:2px 0 6px #0007}
+[data-theme="2009"] .moscow-slat::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffffff88,#00000020);pointer-events:none}
+[data-theme="2009"] .moscow-slat .moscow-list-score{visibility:hidden}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .moscow-background{display:none}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard,[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-panel{left:26.666667%;border-radius:1.55cqw}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:26.666667%;width:46.666667%}
+[data-theme="2009"] .winner-banner{left:26.666667%;right:26.666667%;bottom:4%;border:0;border-radius:.5cqw;background:linear-gradient(90deg,#4022f7,#9b00e3);color:white}
+[data-theme="2009"] .winner-banner strong{color:#fff}
+[data-theme="2009"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+[data-theme="2009"] .broadcast.roster-scroll .row-body .country-name{left:43px;right:50px;font-size:21px;letter-spacing:-.3px}
+[data-theme="2009"] .broadcast.roster-scroll .row-body .score-total{width:50px;font-size:21px}
+[data-theme="2009"] .broadcast.roster-scroll .flag-slot{width:43px}
+[data-theme="2009"] .broadcast.roster-scroll .score-row .award-tile{font-size:22px}
+@media(max-width:650px){
+ [data-theme="2009"] .moscow-background,[data-theme="2009"] .moscow-inset,[data-theme="2009"] .moscow-header,[data-theme="2009"] .moscow-transition{display:none!important}
+ [data-theme="2009"] .broadcast{background-image:url('backgrounds/moscow-2009-ribbons.svg');padding:24px 18px 76px;background-size:auto 100%}
+ [data-theme="2009"] .broadcast .broadcast-panel{display:none}
+ [data-theme="2009"] .broadcast .broadcast-content{position:relative;inset:auto;display:flex;gap:0}
+ [data-theme="2009"] .broadcast .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);border-radius:8px;visibility:visible}
+ [data-theme="2009"] .score-row{height:36px}
+ [data-theme="2009"] .row-body .country-name{left:43px;right:45px;font-size:21px;letter-spacing:-.4px}
+ [data-theme="2009"] .row-body .score-total{width:45px;font-size:21px}
+ [data-theme="2009"] .flag-slot{width:43px}
+ [data-theme="2009"] .flag-slot img{width:34px;height:22px;border-radius:1px}
+ [data-theme="2009"] .score-row .award-tile{font-size:22px;inset:7px 4px}
+ [data-theme="2009"] .on-air{position:relative;inset:auto;width:100%;height:280px;margin-top:18px;border-radius:10px}
+ [data-theme="2009"] .country-caption{font-size:25px}
+ [data-theme="2009"] .caption-flag{border-radius:1px;width:36px;height:24px;left:10px;top:auto;bottom:10px}
+ [data-theme="2009"] .archive-label{font-size:7px;bottom:5px;right:5px}
+ [data-theme="2009"] .broadcast .broadcast-bottom{left:18px;right:18px;top:auto;bottom:26px;display:block}
+ [data-theme="2009"] .points-tray{display:none}
+ [data-theme="2009"] .broadcast .broadcast-progress{position:relative;inset:auto;width:100%;height:auto;font-size:17px}
+ [data-theme="2009"] .progress-track{height:8px;margin-top:6px}
+ [data-theme="2009"] .winner-banner{left:18px;right:18px;bottom:5px}
+}
+[data-theme="2009"] .broadcast[data-moscow-view="list"] .points-tray{visibility:hidden!important}
+
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]){background-image:url('backgrounds/moscow-2009-ribbons.svg');background-size:cover}
+[data-theme="2009"] .score-row.public-active .award-tile{font-size:1.8cqw}
+@media(max-width:650px){[data-theme="2009"] .score-row.public-active .award-tile{font-size:18px}}
+/* Keep public-stage positioning in broadcast coordinates, not in the base
+   Stockholm footer's narrower containing block. */
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-bottom{inset:0}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{font-size:1.65cqw;color:#fff}
+[data-theme="2009"] .broadcast[data-phase="final"] .winner-banner{left:26.666667%;right:26.666667%;bottom:3%}
+@media(max-width:650px){
+ [data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]){background-size:100% 100%}
+ [data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{left:auto;top:auto;border-radius:8px}
+ [data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-bottom{left:18px;right:18px;top:auto;bottom:26px}
+ [data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:0;width:100%;font-size:17px}
+ [data-theme="2009"] .broadcast[data-phase="final"] .winner-banner{left:18px;right:18px;bottom:5px}
+}
+/* A shared camera and full-depth upper faces reproduce the 2009 pleats. */
+[data-theme="2009"] .moscow-transition{--moscow-face-depth:35.9375cqw;--moscow-half-depth:17.96875cqw;perspective:114.583333cqw;perspective-origin:74.8884% 53.913%;overflow:visible}
+[data-theme="2009"] .moscow-slat{transform-origin:50% 50% calc(-1 * var(--moscow-half-depth));transform-style:preserve-3d;overflow:visible;box-shadow:none;backface-visibility:visible}
+[data-theme="2009"] .moscow-slat::after{display:none}
+[data-theme="2009"] .moscow-fold-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;background:repeating-linear-gradient(to bottom,#eceeea 0%,#d4d6d4 14.2857%);box-shadow:inset 1px 0 1px #fff8}
+[data-theme="2009"] .moscow-fold-front{transform:translateZ(.001px)}
+[data-theme="2009"] .moscow-fold-top{transform-origin:50% 0;transform:rotateX(90deg) translateY(-100%);background:repeating-linear-gradient(to bottom,#f4f7f2 0%,#d6dcd7 7.6923%);box-shadow:inset 0 -2px 1px #2229}
+[data-theme="2009"] .moscow-fold-side{position:absolute;left:0;top:0;width:var(--moscow-face-depth);height:100%;transform-origin:left center;transform:rotateY(90deg);background:linear-gradient(90deg,#5b6862,#b8c3ba 75%,#85928b);backface-visibility:visible}
+[data-theme="2009"] .moscow-fold-shade{position:absolute;inset:0;background:linear-gradient(90deg,#35423c,#718179 65%,#26352e)}
+/* Free variable lettering, fitted separately to names, totals and captions. */
+[data-theme="2009"] .row-body .country-name,[data-theme="2009"] .row-body .score-total{font-size:2.239583cqw;color:#41443f}
+[data-theme="2009"] .row-body .country-name{letter-spacing:-.052083cqw;transform:scaleX(1.03);transform-origin:left center;right:19%}
+[data-theme="2009"] .moscow-list-name{font-size:3.697917cqw;letter-spacing:-.052083cqw;color:#41443f;transform:scaleX(.94);transform-origin:left center}
+/* Traced broadcast numerals keep the badge glyphs independent of font fallback.
+   The underlying numbers remain real DOM text for accessibility. */
+.moscow-pill[data-moscow-points], [data-theme="2009"] .point-chip:nth-child(n+8),
+[data-theme="2009"] .broadcast[data-phase="jury"] .award-tile[data-moscow-points]{position:relative;color:transparent;text-shadow:none}
+.moscow-pill[data-moscow-points]::after, [data-theme="2009"] .point-chip:nth-child(n+8)::after,
+[data-theme="2009"] .broadcast[data-phase="jury"] .award-tile[data-moscow-points]::after{content:"";position:absolute;inset:0;background:#fff;mask-image:var(--moscow-numeral);mask-repeat:no-repeat;mask-position:center;mask-size:auto 100%;pointer-events:none}
+[data-theme="2009"] .broadcast[data-phase="jury"] .award-tile[data-moscow-points]{position:absolute}
+.flying-tile.moscow-flying[data-moscow-points]{position:absolute}
+[data-theme="2009"] .moscow-header{left:15.520833%;top:9.259259%;width:40.208333%;height:5.925926%;gap:1.81347%}
+[data-theme="2009"] .moscow-header .moscow-pill{flex:none;width:12.6943%}
+[data-theme="2009"] .moscow-list-score{width:10.94%;height:64.9%;margin-right:4.13%}
+.moscow-pill,[data-theme="2009"] .score-row .award-tile{background:linear-gradient(#e89817 0%,#e56d2b 34%,#d4454f 64%,#b91c61 100%);box-shadow:inset 0 1px 1px #ffd17d66}
+@media(max-width:650px){
+ [data-theme="2009"] .row-body .country-name,[data-theme="2009"] .row-body .score-total{font-size:21px}
+ [data-theme="2009"] .row-body .country-name{letter-spacing:-.25px}
+}
+[data-theme="2009"] .broadcast.roster-scroll .row-body .country-name,[data-theme="2009"] .broadcast.roster-scroll .row-body .score-total{font-size:21px}
+[data-moscow-points="1"],[data-theme="2009"] .point-chip:nth-child(1){--moscow-numeral:url("badges-2009/1.svg")}
+[data-moscow-points="2"],[data-theme="2009"] .point-chip:nth-child(2){--moscow-numeral:url("badges-2009/2.svg")}
+[data-moscow-points="3"],[data-theme="2009"] .point-chip:nth-child(3){--moscow-numeral:url("badges-2009/3.svg")}
+[data-moscow-points="4"],[data-theme="2009"] .point-chip:nth-child(4){--moscow-numeral:url("badges-2009/4.svg")}
+[data-moscow-points="5"],[data-theme="2009"] .point-chip:nth-child(5){--moscow-numeral:url("badges-2009/5.svg")}
+[data-moscow-points="6"],[data-theme="2009"] .point-chip:nth-child(6){--moscow-numeral:url("badges-2009/6.svg")}
+[data-moscow-points="7"],[data-theme="2009"] .point-chip:nth-child(7){--moscow-numeral:url("badges-2009/7.svg")}
+[data-moscow-points="8"],[data-theme="2009"] .point-chip:nth-child(8){--moscow-numeral:url("badges-2009/8.svg")}
+[data-moscow-points="10"],[data-theme="2009"] .point-chip:nth-child(9){--moscow-numeral:url("badges-2009/10.svg")}
+[data-moscow-points="12"],[data-theme="2009"] .point-chip:nth-child(10){--moscow-numeral:url("badges-2009/12.svg")}
+
+[data-theme="2009"] .moscow-transition{transform-style:preserve-3d}
+[data-theme="2009"] .moscow-fold-side{left:100%;backface-visibility:hidden}
+[data-theme="2009"] .moscow-fold-left{left:0;transform:rotateY(-90deg) translateX(-100%)}
+[data-theme="2009"] .moscow-fold-top{background:repeating-linear-gradient(to bottom,#fcfdf9 0%,#e4e8e3 7.6923%)}
+[data-theme="2009"] .broadcast-progress{z-index:8}
+[data-theme="2009"] .country-caption{padding-left:17%;font-size:2.8125cqw;font-weight:650;letter-spacing:.018229cqw}
+[data-theme="2009"] .row-body .score-total{font-size:2.395833cqw;font-weight:450;letter-spacing:-.026042cqw;transform:scaleX(.97);transform-origin:right center}
+[data-theme="2009"] .broadcast-progress{font-size:1.979167cqw;font-weight:650;letter-spacing:.026042cqw}
+[data-theme="2009"] .moscow-slat,.flying-tile.moscow-flying{will-change:transform}
+[data-theme="2009"] .broadcast.roster-scroll .score-row{height:36px}
+[data-theme="2009"] .broadcast.roster-scroll .row-body .country-name{right:55px;letter-spacing:-.5px}
+[data-theme="2009"] .broadcast.roster-scroll .row-body .score-total{font-size:22px;letter-spacing:-.25px}
+@media(max-width:650px){
+ [data-theme="2009"] .row-body .country-name{right:45px;letter-spacing:-.5px}
+ [data-theme="2009"] .row-body .score-total{font-size:22px;letter-spacing:-.25px}
+ [data-theme="2009"] .country-caption{padding-left:55px;font-size:26px;letter-spacing:.2px}
+ [data-theme="2009"] .broadcast .broadcast-progress{font-size:17px;letter-spacing:.2px}
+}
+
+[data-theme="2009"] .moscow-list-score[data-moscow-points]{position:relative;color:transparent}
+[data-theme="2009"] .moscow-list-score[data-moscow-points]::after{content:"";position:absolute;inset:0;background:#41443f;mask:var(--moscow-numeral) center / auto 100% no-repeat}
+[data-theme="2009"] .moscow-list-score.moscow-pill[data-moscow-points]::after{background:#fff}
+
+/* Prepare the folding geometry behind the reading list before flights begin. */
+[data-theme="2009"] .broadcast[data-moscow-view="list"] .moscow-transition{display:block;visibility:hidden;z-index:4}
+[data-theme="2009"] .main-flag img,[data-theme="2009"] .entry-flag img{object-fit:contain}
+[data-theme="2009"] .moscow-chip-tint{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#e89817 0%,#e56d2b 34%,#d4454f 64%,#b91c61 100%);pointer-events:none}
+
+/* 2009 surface study: compact bevelled flags and flatter-ended badges. */
+[data-theme="2009"] .broadcast,.moscow-pill{--moscow-award-gradient:linear-gradient(#e7820d 0%,#df6920 25%,#d75133 50%,#d03a45 75%,#c72451 94%,#ac234b 100%);--moscow-waiting-gradient:linear-gradient(#42bcef 0%,#4aa5f3 25%,#6175f3 50%,#7a37ef 80%,#920cf1 96%,#7c12c9 100%)}
+.moscow-pill,[data-theme="2009"] .score-row .award-tile,[data-theme="2009"] .moscow-chip-tint{border-radius:27.3% / 47.5%;background:var(--moscow-award-gradient);box-shadow:inset 0 .035cqw .065cqw #fff3,inset 0 -.03cqw .06cqw #640e4a33}
+[data-theme="2009"] .point-chip:nth-child(n+8){border-radius:27.3% / 47.5%;background:var(--moscow-waiting-gradient);box-shadow:inset 0 .035cqw .06cqw #9fffff66,inset 0 -.03cqw .055cqw #29026d55}
+[data-theme="2009"] .flag-slot img{width:1.5625cqw;height:1.5625cqw;aspect-ratio:1;transform:translateX(.104167cqw);border-radius:0;filter:none}
+[data-theme="2009"] .moscow-list-flag img{width:2.8125cqw;height:2.8125cqw;aspect-ratio:1;transform:translateX(-.104167cqw);border-radius:0}
+[data-theme="2009"] .caption-flag{left:2.9148%;width:2.083333cqw;height:2.083333cqw;border-radius:0;overflow:visible}
+[data-theme="2009"] .moscow-fold-top{background:repeating-linear-gradient(to bottom,#f6faf7 0%,#d1dbd6 7.6923%);box-shadow:inset 0 -3px 1px #172621b0}
+[data-theme="2009"] .moscow-fold-side{background:linear-gradient(90deg,#48544f,#b1c0b8 75%,#89998f)}
+[data-theme="2009"] .moscow-fold-shade{background:linear-gradient(90deg,#3b4942,#a4b2aa 65%,#526358)}
+/* Public voting keeps the 2016 choreography, with Moscow's own surfaces. */
+[data-theme="2009"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2009"] .score-row.public-done .row-body{background:linear-gradient(#d6cce9,#b4a5ce);box-shadow:inset 0 1px #fff5}
+[data-theme="2009"] .score-row.public-active .award-fill{background:var(--moscow-award-gradient);z-index:2}
+[data-theme="2009"] .broadcast[data-phase="public"] .award-fill::before,
+[data-theme="2009"] .broadcast[data-phase="public"] .award-fill::after{position:absolute;top:0;bottom:0;display:flex;align-items:center;line-height:1;white-space:nowrap;color:#fff;pointer-events:none}
+[data-theme="2009"] .broadcast[data-phase="public"] .award-fill::before{content:attr(data-label);left:14.25%;right:19%;font-size:2.239583cqw;font-weight:400;letter-spacing:-.052083cqw;transform:scaleX(1.03);transform-origin:left center;overflow:hidden}
+[data-theme="2009"] .broadcast[data-phase="public"] .award-fill::after{content:attr(data-total);right:0;width:17%;padding-right:2.7%;justify-content:flex-end;font-size:2.395833cqw;font-weight:450;letter-spacing:-.026042cqw;transform:scaleX(.97);transform-origin:right center}
+[data-theme="2009"] .broadcast.roster-scroll .flag-slot img{width:22px;height:22px;transform:none}
+[data-theme="2009"] .broadcast.roster-scroll[data-phase="public"] .award-fill::before{left:43px;right:55px;font-size:21px;letter-spacing:-.5px}
+[data-theme="2009"] .broadcast.roster-scroll[data-phase="public"] .award-fill::after{width:55px;font-size:22px;letter-spacing:-.25px}
+@media(max-width:650px){
+ [data-theme="2009"] .broadcast{background-size:100% 100%}
+ [data-theme="2009"] .flag-slot img{width:22px;height:22px;transform:none}
+ [data-theme="2009"] .caption-flag{width:24px;height:24px;left:10px}
+ [data-theme="2009"] .broadcast[data-phase="public"] .award-fill::before{left:43px;right:45px;font-size:21px;letter-spacing:-.5px}
+ [data-theme="2009"] .broadcast[data-phase="public"] .award-fill::after{width:45px;font-size:22px;letter-spacing:-.25px}
+}
+
+.moscow-public-background{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .moscow-public-background{display:block}
+@media(max-width:650px){[data-theme="2009"] .broadcast:is([data-phase="public"],[data-phase="final"]) .moscow-public-background{display:none}}
+
+[data-theme="2009"] .score-row.public-active .award-tile{font-size:1.5cqw;box-shadow:inset 0 0 0 .045cqw #ffd6a466,inset 0 .04cqw .08cqw #fff3}
+@media(max-width:650px){[data-theme="2009"] .score-row.public-active .award-tile{font-size:18px}}
+[data-theme="2009"] .broadcast.roster-scroll .score-row.public-active .award-tile{font-size:18px}

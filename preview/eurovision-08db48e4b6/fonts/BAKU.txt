@@ -1,0 +1,27 @@
+Baku 2012 typography — 2026-11-27
+
+Reference: official İTV/EBU Eurovision Song Contest Grand Final, 25fps.
+https://www.youtube.com/watch?v=mG2wrPnD6Oo&t=8955
+Original identity and broadcast graphics: Turquoise.
+https://www.tqbranding.com/wp-content/uploads/2016/06/turquoise-eurovision-2012-case-study.pdf
+
+Source Sans 3 by Paul D. Hunt / Adobe, SIL Open Font License 1.1.
+The existing, unmodified SourceSans3-Variable.woff2 is reused locally.
+https://github.com/adobe-fonts/source-sans
+License: SOURCE-SANS-LICENSE.txt. No external font service is used.
+
+This is a free approximation of the humanist lettering observed in the
+broadcast. The exact original broadcast font has not been confirmed.
+No commercial font software is copied, required or redistributed.
+
+Native 1920px metrics:
+- Country names: 36.5px / 400 weight / -0.288px tracking.
+- Bosnia & Herzegovina: 32px to fit the long broadcast label.
+- Totals: 40px / 400 weight / proportional lining numerals.
+- Row point badges: 39px / 600 weight.
+- Seven-recipient names: 46px / 600 weight / -0.269px tracking.
+- Tray and opening-list points: 62px / 600 weight.
+- Country caption: 46px / 700 weight.
+- Voting progress: 32px / 600 weight.
+Mobile and large rosters use separate readable sizes. Font preload is shared
+with the existing Source Sans 3 themes to avoid a mid-reveal face swap.

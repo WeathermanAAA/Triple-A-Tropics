@@ -1,0 +1,13 @@
+Rotterdam 2021 typography
+Country labels, totals and point boxes: locally installed Gotham Medium if
+available; otherwise the bundled Montserrat variable font (500/600).
+Reference: NPO/EBU jury clip https://www.youtube.com/watch?v=pfS6SrGS7Bk
+Israel ballot, 73.64–86.00 and 110.32–113.52 seconds, 1920x1080.
+Mixed-case labels and numerals fitted to approximately 32px in the source.
+Font identification is a visual approximation, not independently confirmed.
+No commercial font file is included or newly installed.
+
+Portable fallback: Montserrat by the Montserrat project, SIL OFL 1.1.
+Shared existing file: Montserrat-Lisbon.ttf, family LisbonMontserrat.
+Source: https://github.com/google/fonts/tree/main/ofl/montserrat
+License: MONTSERRAT-LISBON-OFL.txt. Preserve this notice and that license.

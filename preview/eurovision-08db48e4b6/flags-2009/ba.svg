@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>
+<clipPath id="moscow-ba-clip"><rect width="100" height="100" rx="11"/></clipPath>
+<linearGradient id="moscow-ba-glass" x2="0" y2="1"><stop stop-color="white" stop-opacity=".37"/><stop offset=".17" stop-color="white" stop-opacity=".11"/><stop offset=".45" stop-color="white" stop-opacity="0"/><stop offset=".52" stop-color="#112129" stop-opacity=".025"/><stop offset="1" stop-color="#08131d" stop-opacity=".25"/></linearGradient>
+<linearGradient id="moscow-ba-edge" x2="0" y2="1"><stop stop-color="white" stop-opacity=".9"/><stop offset=".55" stop-color="white" stop-opacity=".25"/><stop offset="1" stop-color="#283b45" stop-opacity=".4"/></linearGradient>
+<linearGradient id="moscow-ba-rim"><stop stop-color="white" stop-opacity=".2"/><stop offset=".15" stop-color="white" stop-opacity="0"/><stop offset=".9" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#051424" stop-opacity=".16"/></linearGradient>
+</defs><g clip-path="url(#moscow-ba-clip)"><rect width="100" height="100" fill="#f4f4f2"/><svg xmlns="http://www.w3.org/2000/svg" id="flag-icons-ba" viewBox="0 0 512 512" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <clipPath id="ba-a">
+      <path fill-opacity=".7" d="M0 0h512v512H0z" />
+    </clipPath>
+  </defs>
+  <g fill-rule="evenodd" clip-path="url(#ba-a)">
+    <path fill="#009" d="M0 0h512v512H0z" />
+    <path fill="#fc0" d="m77 0 437 437V0z" />
+    <path fill="#FFF" d="m461.4 470.4-26.1-19.1-26.9 19 10.2-31.2-26.4-19.2h32.7l10.2-31 10 31.1 32.8.1-26.2 19.4zm76.7 10.4h-32.7l-10-31.2-10.2 31.1h-32.8l26.4 19.2-10.1 31.2 26.8-19 26.2 19-9.8-30.9zM391.8 379.6l26.2-19.4h-32.7L375.2 329 365 360h-32.7l26.4 19.3-10.1 31.1 26.8-19 26.1 19.1zm-60.3-60.4 26.2-19.4-32.8-.1-10-31.2-10.2 31.2-32.7-.1 26.4 19.2-10.2 31.2 26.9-19 26.1 19.1zm-59.7-59.7 26.2-19.4h-32.7l-10.1-31.2L245 240h-32.7l26.4 19.2-10.1 31.2 26.8-19 26.1 19zm-60.4-60.3 26.2-19.3-32.8-.1-10-31.2-10.2 31.2-32.7-.1 26.4 19.2-10.2 31.2 26.9-19 26.1 19-9.7-30.8zm-59.7-59.9L178 120l-32.7-.1-10-31.2-10.3 31.1H92.2l26.4 19.2-10.1 31.2 26.8-19 26.1 19zm-60-60L118 60l-32.7-.1-10-31.2L65 59.8H32.2L58.6 79l-10.1 31.2 26.8-19 26.2 19zm-60-60L58 0 25.2-.1l-10-31.2L4.8-.2h-32.7L-1.4 19l-10.1 31.2 26.8-19 26.1 19z" />
+  </g>
+</svg><rect width="100" height="100" fill="url(#moscow-ba-glass)"/><rect width="100" height="100" fill="url(#moscow-ba-rim)"/></g><rect x=".9" y=".9" width="98.2" height="98.2" rx="10.1" fill="none" stroke="url(#moscow-ba-edge)" stroke-width="1.8"/></svg>

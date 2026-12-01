@@ -1,0 +1,102 @@
+/* Düsseldorf 2011, fitted to the official 1920x1080 feed. */
+@font-face{font-family:ESC2011Adventor;src:url('fonts/TeXGyreAdventor-regular.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:ESC2011Adventor;src:url('fonts/TeXGyreAdventor-bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap}
+.dusseldorf-background,.dusseldorf-hosts,.dusseldorf-inset{display:none}
+[data-theme="2011"] .broadcast{font-family:ESC2011Adventor,sans-serif;font-synthesis:none;background:#03050b url('backgrounds/dusseldorf-2011-broadcast.jpg') center/100% 100% no-repeat;--dusseldorf-small:linear-gradient(#c9bddb,#9e83bb 45%,#725291 52%,#59406e);--dusseldorf-large:linear-gradient(#ffc0d8,#ed6ba3 46%,#db075b 50%,#a90043)}
+[data-theme="2011"] .dusseldorf-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2011"] .broadcast-top{display:none}
+[data-theme="2011"] .broadcast-panel{inset:auto;left:11.875%;top:10.185185%;width:76.25%;height:87.037037%;border:0;border-radius:0;box-shadow:none;background:linear-gradient(170deg,#20251ddd,#050904 35%,#030702)}
+[data-theme="2011"] .broadcast-content{inset:0;display:block}
+[data-theme="2011"] .scoreboard{position:absolute;left:15.3125%;top:15.37037%;width:46.354167%;height:69.259259%;background:linear-gradient(#40453d,#080c07 83%);overflow:clip;overflow-clip-margin:12px;border:0;border-radius:0}
+[data-theme="2011"] .score-row{background:transparent;box-shadow:none;overflow:visible;color:white}
+[data-theme="2011"] .row-body{bottom:0;background:#05090328;box-shadow:inset 0 0 0 .09cqw #9ca09555;overflow:hidden}
+[data-theme="2011"] .row-body .country-name{left:20.2%;right:12%;padding:0;font-size:1.875cqw;font-weight:400;letter-spacing:-.02cqw;transform:none;color:white;line-height:1;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2011"] .row-body .score-total{left:auto;right:3.5%;width:12%;padding:0;color:white;font:400 1.98cqw/1 ESC2009Source,sans-serif;font-variant-numeric:lining-nums proportional-nums}
+[data-theme="2011"] .flag-slot{width:18.2%;height:100%;background:transparent;box-shadow:none;overflow:visible}
+[data-theme="2011"] .flag-slot::after{display:none}
+[data-theme="2011"] .flag-slot img{width:88%;height:76%;object-fit:fill;transform:none;border-radius:0;border:.15cqw solid #737a70;box-sizing:border-box;box-shadow:none;filter:none}
+[data-theme="2011"] .score-row .award-tile{inset:3% 5% 3% 5%;display:grid;place-items:center;border-radius:0;background:var(--dusseldorf-small);box-shadow:inset 0 0 0 .08cqw #f2e7ff55;color:white;font:600 2.3cqw/1 ESC2009Source,sans-serif;text-shadow:0 .05cqw .08cqw #fff3}
+[data-theme="2011"] .score-row .award-tile[data-dusseldorf-high="true"],[data-theme="2011"] .score-row.public-active .award-tile{background:var(--dusseldorf-large)}
+[data-theme="2011"] .score-row .award-fill{background:linear-gradient(#b0b5aa,#6a7267);box-shadow:none}
+[data-theme="2011"] .score-row.dusseldorf-focus .award-fill,[data-theme="2011"] .score-row.public-active .award-fill{background:var(--dusseldorf-large)}
+[data-theme="2011"] .score-row.dusseldorf-focus{filter:drop-shadow(0 0 .32cqw #ff79bc)}
+[data-theme="2011"] .score-row.public-done .row-body{background:#68567a66}
+[data-theme="2011"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2011"] .row-shine,[data-theme="2011"] .spark-field{display:none}
+[data-theme="2011"] .on-air{display:block;position:absolute;left:61.666667%;top:15.37037%;width:23.229167%;height:64.074074%;border:0;border-radius:0;background:#30362d;overflow:hidden}
+[data-theme="2011"] .country-card{height:88.15%;border:.1cqw solid #60665c;background:#0a0b14;border-radius:0}
+[data-theme="2011"] .entry-card,[data-theme="2011"] .caption-flag{display:none}
+[data-theme="2011"] .country-caption{display:flex;position:absolute;inset:88.15% 0 0;align-items:center;justify-content:flex-end;background:#30362d;padding:0 6.7% 0 3%;font-size:2.1cqw;font-weight:700;color:white;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2011"] .archive-label{font-size:.43cqw;letter-spacing:.025cqw;bottom:.4cqw}
+[data-theme="2011"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
+[data-theme="2011"] .broadcast-progress{position:absolute;left:61.666667%;top:80.5%;width:23.229167%;height:3.8%;text-align:right;padding-right:1.55cqw;color:white;font-size:1.57cqw;font-weight:400;white-space:nowrap;line-height:1.1}
+[data-theme="2011"] .progress-track{display:none}
+[data-theme="2011"] .points-tray{position:absolute;left:15.104167%;top:85.185185%;width:69.791667%;height:8.148148%;display:flex;gap:0;justify-content:flex-end;align-items:stretch;padding:0;background:linear-gradient(#30362d 0 48%,transparent 48%);border-bottom:.1cqw solid #791839;box-shadow:0 .15cqw .28cqw -.1cqw #e32b7a88;overflow:visible}
+[data-theme="2011"] .point-chip{position:relative;display:grid;place-items:center;flex:none;width:8.7%;height:100%;margin:0;border:0;border-radius:0;background:linear-gradient(#716778,#4d3b5e 49%,#33273c 50%,#423147);color:white;font:600 3.25cqw/1 ESC2009Source,sans-serif;box-shadow:inset 0 0 0 .05cqw #161118;transition:none}
+[data-theme="2011"] .point-chip:nth-child(n+8){background:linear-gradient(#8c6979,#6c2d48 49%,#4d0723 50%,#5a0c2a)}
+[data-theme="2011"] .point-chip.used{opacity:0}
+[data-theme="2011"] .point-chip.dusseldorf-next{background:var(--dusseldorf-large);box-shadow:0 0 1.7cqw .05cqw #fa238377,inset 0 0 .1cqw .08cqw #ffd8edbb}
+.flying-tile.dusseldorf-flying{position:absolute;z-index:40;display:grid;place-items:center;border-radius:0;background:linear-gradient(#c9bddb,#9e83bb 45%,#725291 52%,#59406e);color:white;font-family:ESC2009Source,sans-serif;font-weight:600;line-height:1;box-shadow:0 0 .65cqw .12cqw #d38affaa,inset 0 0 .12cqw .08cqw #f2e7ffb0;transform-origin:center;overflow:visible;will-change:transform}
+.flying-tile.dusseldorf-flying[data-high="true"]{background:linear-gradient(#ffc0d8,#ed6ba3 46%,#db075b 50%,#a90043);box-shadow:0 0 .7cqw .1cqw #fc318caa,inset 0 0 .12cqw .08cqw #ffd7e9c0}
+.dusseldorf-glint{position:absolute;inset:0;pointer-events:none;background:linear-gradient(55deg,transparent 36%,#fff9 40%,#fff 46%,#ffffff99 52%,transparent 56%);mix-blend-mode:screen;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+[data-theme="2011"] .dusseldorf-hosts{position:absolute;left:15.3125%;top:15.37037%;width:46.354167%;height:56.296296%;z-index:2;object-fit:fill;border:.1cqw solid #60665c}
+[data-theme="2011"] .dusseldorf-inset{position:absolute;left:15.3125%;top:15.37037%;width:46.354167%;height:69.259259%;z-index:5;overflow:hidden;pointer-events:none}
+[data-theme="2011"] .dusseldorf-list{position:absolute;left:0;top:0;width:100%;height:81.550802%;display:flex;flex-direction:column;background:linear-gradient(#383e33,#030702 85%)}
+[data-theme="2011"] .dusseldorf-list-row{display:flex;align-items:center;flex:1;min-height:0;position:relative;box-shadow:inset 0 0 0 .1cqw #6c756255;color:white;overflow:visible}
+[data-theme="2011"] .dusseldorf-list-badge{position:absolute;left:.8%;top:2%;width:12.8%;height:96%;display:grid;place-items:center;background:var(--dusseldorf-small);font:600 3.5cqw/1 ESC2009Source,sans-serif;box-shadow:inset 0 0 0 .06cqw #e8d9ff88}
+[data-theme="2011"] .dusseldorf-list-content{display:flex;align-items:center;width:100%;height:100%;padding-left:15%;overflow:hidden;will-change:transform}
+[data-theme="2011"] .dusseldorf-list-flag{display:grid;place-items:center;width:14.5%;height:100%;flex:none;margin-right:2%}
+[data-theme="2011"] .dusseldorf-list-flag img{width:88%;height:68%;object-fit:fill;border-radius:0;box-shadow:0 0 0 .16cqw #737a70}
+[data-theme="2011"] .dusseldorf-list-name{font-size:2.5cqw;letter-spacing:-.025cqw;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2011"] .broadcast[data-dusseldorf-view="intro"] .dusseldorf-hosts{display:block}
+[data-theme="2011"] .broadcast:is([data-dusseldorf-view="intro"],[data-dusseldorf-view="list"]) .scoreboard{visibility:hidden}
+[data-theme="2011"] .broadcast:is([data-dusseldorf-view="list"],[data-dusseldorf-view="expanding"]) .dusseldorf-inset{display:block}
+[data-theme="2011"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0}
+[data-theme="2011"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{left:26.822917%}
+[data-theme="2011"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-bottom{inset:0}
+[data-theme="2011"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:26.822917%;top:87%;width:46.354167%;text-align:center;font-size:1.4cqw;padding:0}
+[data-theme="2011"] .winner-banner{left:26.822917%;right:26.822917%;bottom:3%;background:var(--dusseldorf-large);border:0;color:white}
+[data-theme="2011"] .winner-banner strong{color:white}
+[data-theme="2011"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+[data-theme="2011"] .broadcast.roster-scroll .score-row{height:36px}
+[data-theme="2011"] .broadcast.roster-scroll .flag-slot{width:43px}
+[data-theme="2011"] .broadcast.roster-scroll .flag-slot img{width:33px;height:20px}
+[data-theme="2011"] .broadcast.roster-scroll .row-body .country-name{left:49px;right:48px;font-size:17px;letter-spacing:-.2px}
+[data-theme="2011"] .broadcast.roster-scroll .row-body .score-total{width:44px;font-size:22px;right:6px}
+[data-theme="2011"] .broadcast.roster-scroll .score-row .award-tile{font-size:25px}
+@media(max-width:650px){
+ [data-theme="2011"] .dusseldorf-background,[data-theme="2011"] .dusseldorf-hosts,[data-theme="2011"] .dusseldorf-inset{display:none!important}
+ [data-theme="2011"] .broadcast{padding:22px 18px 66px;background-size:auto 100%}
+ [data-theme="2011"] .broadcast .broadcast-panel{display:none}
+ [data-theme="2011"] .broadcast .broadcast-content{position:relative;inset:auto;display:flex;gap:0}
+ [data-theme="2011"] .broadcast .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible}
+ [data-theme="2011"] .score-row{height:36px}
+ [data-theme="2011"] .flag-slot{width:43px}
+ [data-theme="2011"] .flag-slot img{width:33px;height:20px;box-shadow:0 0 0 1px #737a70}
+ [data-theme="2011"] .row-body .country-name{left:49px;right:48px;font-size:17px;letter-spacing:-.2px}
+ [data-theme="2011"] .row-body .score-total{right:6px;width:44px;font-size:22px}
+ [data-theme="2011"] .score-row .award-tile{font-size:25px;inset:2px 3px}
+ [data-theme="2011"] .row-body{box-shadow:inset 0 0 0 1px #9ca09555}
+ [data-theme="2011"] .on-air{position:relative;inset:auto;width:100%;height:280px;margin-top:18px}
+ [data-theme="2011"] .country-caption{font-size:23px}
+ [data-theme="2011"] .archive-label{font-size:7px;bottom:5px;right:5px}
+ [data-theme="2011"] .broadcast .broadcast-bottom{inset:auto 18px 23px}
+ [data-theme="2011"] .points-tray{display:none}
+ [data-theme="2011"] .broadcast .broadcast-progress{position:relative;inset:auto;width:100%;height:auto;font-size:16px;padding:0;text-align:right}
+ [data-theme="2011"] .broadcast .winner-banner{left:18px;right:18px;bottom:2px}
+}
+
+.dusseldorf-host-label{display:none}
+[data-theme="2011"] .broadcast[data-dusseldorf-view="intro"] .dusseldorf-host-label{display:flex;position:absolute;left:15.3125%;top:71.666667%;width:46.354167%;height:7.777778%;align-items:center;padding-left:1.1cqw;z-index:3;background:#30362d;color:#fff;font-size:2.1cqw;font-weight:700}
+[data-theme="2011"] .broadcast[data-dusseldorf-view="list"] .dusseldorf-hosts{display:block}
+@media(max-width:650px){[data-theme="2011"] .broadcast .dusseldorf-host-label{display:none}}
+[data-theme="2011"] .on-air{z-index:6}
+[data-theme="2011"] .country-caption{margin:0}
+/* Keep the original outer frame for the adapted public round. */
+[data-theme="2011"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-panel{left:11.875%;right:auto;width:76.25%}
+[data-theme="2011"] .main-flag img{object-fit:contain}
+/* Badge handoffs are instantaneous; the shared clock owns their visible motion. */
+[data-theme="2011"] .score-row .award-tile{transition:none}
+
+[data-theme="2011"] .broadcast.roster-scroll .flag-slot img{border-width:1px;box-shadow:none}
+@media(max-width:650px){[data-theme="2011"] .flag-slot img{border-width:1px;box-shadow:none}}

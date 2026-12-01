@@ -1,0 +1,20 @@
+Malmö 2013 typography
+Uppercase geometric sans, matched visually to SVT voting frames.
+The app resolves locally installed Gotham Medium / Book through ESC2014Gotham.
+Gotham is not copied, converted or redistributed. See GOTHAM.txt.
+Bundled Montserrat 400/500 (SIL OFL 1.1) is the free portable fallback.
+Country labels:18px in1280×720; totals:18px; compact list:20px; point tiles:24/28px.
+Reference:https://www.youtube.com/watch?v=FmleYvlo9eA&t=9600
+
+2026-11-28 detail pass: country names and point numerals now use Book/400
+weight, matching the lighter source lettering. No additional fonts bundled.
+
+2026-11-29 whole-panel comparison: Medium/500 restores country lettering
+weight; board18px and compact20px. Voter/presenter captions18px Medium,
+matching the measured13px source cap height. Totals and point ink remain
+Book/400. Shared caption margin/minimum height are explicitly reset.
+
+2026-11-30 resolution pass: all1–7/8/10/12 point numerals are live Book/400
+font outlines throughout tray, flight, reflection and landing. No broadcast
+bitmap glyphs are used. Country names and totals were already live font text;
+resting rows no longer request persistent GPU textures. No font files added.

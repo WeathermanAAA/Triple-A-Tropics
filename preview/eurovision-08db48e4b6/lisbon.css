@@ -1,0 +1,151 @@
+/* Lisbon 2018. Coordinates fitted to the official RTP/EBU 1920×1080 feed. */
+@font-face{font-family:LisbonMontserrat;src:url('fonts/Montserrat-Lisbon.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:LisbonGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400;font-style:normal}
+@font-face{font-family:LisbonGotham;src:local('Gotham-Bold'),local('Gotham Bold');font-weight:700;font-style:normal}
+.lisbon-background,.lisbon-hosts,.lisbon-host-window{display:none}
+[data-theme="2018"] .broadcast{font-family:LisbonGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:#d8eded;background:#06193d url('backgrounds/lisbon-2018-broadcast.jpg') center/100% 100% no-repeat}
+[data-theme="2018"] .lisbon-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2018"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.detail-card,.entry-card,.caption-flag,.progress-track){display:none}
+[data-theme="2018"] .broadcast-content{inset:0;display:block}
+[data-theme="2018"] .scoreboard{position:absolute;left:9.895833%;top:11.666667%;width:53.4375%;height:67.407407%;overflow:clip;overflow-clip-margin:0;background:none}
+[data-theme="2018"] .score-row{border:0;border-radius:0;box-shadow:none;background:none}
+[data-theme="2018"] .row-body{inset:0;background:#0b407e;box-shadow:none;border:0;border-radius:0}
+[data-theme="2018"] .flag-slot{width:19.607843%;height:100%;background:transparent;box-shadow:none;overflow:visible}
+[data-theme="2018"] .flag-slot .flag-image{width:56%;height:73.076923%;object-fit:fill;max-height:none;border:0;border-radius:0;box-shadow:none}
+[data-theme="2018"] .row-body .country-name{left:19.607843%;right:13%;padding-left:1.8%;font-size:1.484375cqw;font-weight:400;line-height:1;letter-spacing:0;transform:none;color:#d4ebeb}
+[data-theme="2018"] .row-body .score-total{right:0;width:14%;padding-right:4.5%;font-size:1.666667cqw;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:#d3eeee}
+[data-theme="2018"] .award-tile{inset:0;width:100%;height:100%;border-radius:0;border:0;background:#89f6dc;color:#003b66;font:700 1.979167cqw/1 LisbonGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;text-shadow:none}
+[data-theme="2018"] .award-fill{background:#2385cf;box-shadow:none}
+[data-theme="2018"] .score-row.twelve .award-fill{background:#f4eb60}
+[data-theme="2018"] .score-row.twelve :is(.country-name,.score-total){color:#003b66}
+[data-theme="2018"] .score-row.twelve .award-tile{background:#f4eb60;color:#003b66}
+[data-theme="2018"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2018"] .row-shine{display:none}
+[data-theme="2018"] .on-air{display:block;position:absolute;left:63.541667%;top:11.666667%;width:26.666667%;height:62.037037%;background:#0b407e}
+[data-theme="2018"] .country-card{position:absolute;inset:0 0 auto;height:66.268657%;padding:0;border:0;border-radius:0;overflow:hidden;background:#0b407e}
+[data-theme="2018"] .country-caption{display:block;position:absolute;bottom:0;left:6.25%;right:3%;margin:0;padding:0 0 .35cqw;min-height:0;font-size:2.6cqw;font-weight:700;line-height:1.2;text-align:left;color:#d3eeee;background:none}
+[data-theme="2018"] .broadcast-bottom{position:absolute;inset:0;pointer-events:none;display:block}
+[data-theme="2018"] .points-tray{position:absolute;left:9.895833%;top:84.62963%;width:5.208333%;height:4.814815%;display:block}
+[data-theme="2018"] .point-chip{display:none}
+[data-theme="2018"] .point-chip:last-child{display:flex;align-items:center;justify-content:center;position:absolute;inset:0;width:100%;height:100%;font-size:1.979167cqw;font-weight:700;line-height:1;border:0;border-radius:0;background:#f4eb60;color:#003b66;box-shadow:none}
+[data-theme="2018"] .point-chip.used{opacity:0}
+[data-theme="2018"] .broadcast-progress{position:absolute;left:63.541667%;top:73.981481%;width:26.666667%;height:4.814815%;display:flex;align-items:center;padding:0 1.75cqw;background:#89f6dc;color:#003b66;font-size:1.35cqw;font-weight:700;text-transform:uppercase;line-height:1;white-space:nowrap}
+[data-theme="2018"] .flying-tile{z-index:15;display:flex;align-items:center;justify-content:center;background:#f4eb60;color:#003b66;border:0;border-radius:0;font:700 1.979167cqw/1 LisbonGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;transform-origin:0 0}
+/* Nine-score opening under the hosts, with a five/four split. */
+[data-theme="2018"] .broadcast-inset{position:absolute;left:9.895833%;top:11.666667%;width:53.4375%;height:67.407407%;z-index:5;pointer-events:none}
+[data-theme="2018"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+[data-theme="2018"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+[data-theme="2018"] .broadcast[data-broadcast-view="expanding"] .broadcast-inset{visibility:hidden}
+[data-theme="2018"] .lisbon-host-window{display:block;position:absolute;inset:0 0 auto;height:60.989011%;overflow:hidden}
+[data-theme="2018"] .lisbon-hosts{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+[data-theme="2018"] .lisbon-host-exiting>.lisbon-mask{mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}
+[data-theme="2018"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
+[data-theme="2018"] .broadcast-small-row{position:absolute;width:49.707602%;height:18.571429%;background:#0b407e;transform-origin:left center;color:#d4ebeb;overflow:hidden}
+[data-theme="2018"] .broadcast-small-badge{position:absolute;inset:0 auto 0 0;display:flex;align-items:center;justify-content:center;width:19.607843%;background:#89f6dc;color:#003b66;font-size:1.979167cqw;font-weight:700;line-height:1;border-radius:0}
+[data-theme="2018"] .broadcast-small-total{position:absolute;right:0;top:0;bottom:0;width:14%;padding-right:4.5%;display:flex;align-items:center;justify-content:flex-end;font-size:1.666667cqw;font-weight:700;line-height:1}
+[data-theme="2018"] .broadcast-small-name{position:absolute;left:21.4%;right:14%;top:0;bottom:0;display:flex;align-items:center;font-size:1.484375cqw;font-weight:400;line-height:1;white-space:nowrap;overflow:hidden}
+[data-theme="2018"] .broadcast-small-flag{display:none}
+/* Keep the full-width Lisbon coordinate system in every phase. The shared
+   Stockholm public containers otherwise narrow it a second time. */
+[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) :is(.broadcast-content,.broadcast-bottom){inset:0;display:block}
+/* Final results are centered; public voting overrides this below. */
+[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{left:23.28125%;width:53.4375%;top:11.666667%;height:67.407407%}
+[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .on-air{display:none}
+[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:23.28125%;width:53.4375%;top:81.481481%;justify-content:center;font-size:1.15cqw;color:#003b66}
+[data-theme="2018"] .award-tile[data-point-digits="3"]{font-size:1.7cqw}
+[data-theme="2018"] .award-tile[data-point-digits="4"]{font-size:1.35cqw}
+[data-theme="2018"] .winner-banner{background:#89f6dc;color:#003b66;border:0;border-radius:0}
+[data-theme="2018"] .winner-banner :is(span,strong){color:inherit;font-weight:700}
+@media(max-width:650px){
+ [data-theme="2018"] .broadcast{padding:24px 14px 70px;background-size:auto 100%;background-position:center bottom}
+ [data-theme="2018"] .lisbon-background,[data-theme="2018"] .broadcast-inset{display:none!important}
+ [data-theme="2018"] .broadcast .broadcast-content,[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2018"] .broadcast .scoreboard,[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important}
+ [data-theme="2018"] .score-row{height:31px;width:100%}
+ [data-theme="2018"] .flag-slot{width:49px}
+ [data-theme="2018"] .flag-slot .flag-image{width:34px;height:23px}
+ [data-theme="2018"] .row-body .country-name{left:49px;right:42px;font-size:14px;padding-left:6px}
+ [data-theme="2018"] .row-body .score-total{width:43px;padding-right:7px;font-size:17px}
+ [data-theme="2018"] .award-tile{font-size:24px}
+ [data-theme="2018"] .award-tile[data-point-digits="3"]{font-size:20px}
+ [data-theme="2018"] .award-tile[data-point-digits="4"]{font-size:16px}
+ [data-theme="2018"] .on-air{position:relative;inset:auto;margin:12px 0 0;width:100%;height:150px}
+ [data-theme="2018"] .country-card{width:50%;height:100%;inset:0 auto 0 0}
+ [data-theme="2018"] .country-caption{left:55%;bottom:15px;font-size:20px}
+ [data-theme="2018"] .broadcast .broadcast-progress,[data-theme="2018"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:14px;right:14px;top:auto;bottom:18px;width:auto;height:32px;font-size:11px;justify-content:center;padding:0 8px}
+ [data-theme="2018"] .points-tray{display:none}
+}
+@media(min-width:651px){
+ [data-theme="2018"] .broadcast.roster-scroll .score-row{width:calc(100% - 24px);height:31px}
+ [data-theme="2018"] .broadcast.roster-scroll .flag-slot{width:49px}
+ [data-theme="2018"] .broadcast.roster-scroll .flag-slot .flag-image{width:34px;height:23px}
+ [data-theme="2018"] .broadcast.roster-scroll .row-body .country-name{left:49px;font-size:14px}
+ [data-theme="2018"] .broadcast.roster-scroll .row-body .score-total{font-size:17px;width:50px;padding-right:8px}
+ [data-theme="2018"] .broadcast.roster-scroll .award-tile{font-size:22px}
+ [data-theme="2018"] .broadcast.roster-scroll .broadcast-inset{display:none!important}
+}
+/* Static overflow masks + opposing transforms keep lettering undistorted. */
+.lisbon-mask,.lisbon-surface{display:contents}
+[data-theme="2018"] .lisbon-mask,[data-theme="2018"] .lisbon-surface{display:block;position:absolute;inset:0;backface-visibility:hidden}
+[data-theme="2018"] .lisbon-mask{overflow:hidden}
+[data-theme="2018"] .score-row{overflow:hidden;will-change:transform;contain:layout style}
+[data-theme="2018"] .score-row .award-fill{transform-origin:left center}
+[data-theme="2018"] .broadcast-small-row{background:transparent;overflow:visible}
+[data-theme="2018"] .lisbon-list-face{position:absolute;inset:0 0 0 19.607843%;overflow:hidden}
+[data-theme="2018"] .lisbon-list-face>.lisbon-mask{background:#0b407e}
+[data-theme="2018"] .lisbon-list-face .broadcast-small-name{left:2.23%;right:17.4%}
+[data-theme="2018"] .lisbon-list-face .broadcast-small-total{width:17.4%;padding-right:5.6%}
+[data-theme="2018"] .broadcast-small-name{justify-content:flex-start;text-align:left}
+[data-theme="2018"] .broadcast-small-badge{background:#0b407e;color:#d3eeee;z-index:3}
+[data-theme="2018"] .lisbon-point-wipe,[data-theme="2018"] .lisbon-point-ink{position:absolute;inset:0}
+[data-theme="2018"] .lisbon-point-wipe{overflow:hidden}
+[data-theme="2018"] .lisbon-point-ink{display:flex;align-items:center;justify-content:center;background:#89f6dc;color:#003b66}
+[data-theme="2018"] .lisbon-point-ink::after{content:attr(data-points)}
+[data-theme="2018"] .lisbon-list-trail{position:absolute;left:0;top:100%;width:100%;height:380%;background:url('backgrounds/lisbon-particles.svg') center top/100% 100% no-repeat;mask-image:linear-gradient(#000,transparent);pointer-events:none;opacity:.65}
+[data-theme="2018"] .broadcast[data-broadcast-view="expanding"] .broadcast-inset{visibility:visible;z-index:1}
+[data-theme="2018"] .broadcast[data-broadcast-view="expanding"] .scoreboard{z-index:2}
+[data-theme="2018"] .broadcast[data-phase="jury"] .scoreboard{overflow:visible}
+[data-theme="2018"] .broadcast.roster-scroll .scoreboard{overflow:auto}
+@media(max-width:650px){[data-theme="2018"] .broadcast[data-phase="jury"] .scoreboard{overflow:hidden}}
+[data-theme="2018"] .broadcast-progress sup{font-size:.62em;vertical-align:super;text-transform:none;line-height:0}
+
+.lisbon-twelve-name,.lisbon-twelve-total,.lisbon-yellow-sparks,.lisbon-flight-trail{display:none}
+/* Source-fitted type sizes at 1920px: names28.5, totals32, badges38. */
+[data-theme="2018"] .broadcast-small-name{letter-spacing:0}
+[data-theme="2018"] .score-row.twelve .country-name{font-size:1.666667cqw;font-weight:700}
+[data-theme="2018"] .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) .country-name{font-size:1.484375cqw;font-weight:400;color:#d4ebeb}
+[data-theme="2018"] .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) .score-total{color:#d3eeee}
+[data-theme="2018"] .score-row.twelve .lisbon-twelve-wash{background:transparent;overflow:hidden;transform:none;z-index:2}
+[data-theme="2018"] .lisbon-twelve-wash>.lisbon-mask{background:#f4eb60}
+[data-theme="2018"] .lisbon-twelve-name,[data-theme="2018"] .lisbon-twelve-total{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:1.666667cqw;font-weight:700;line-height:1;color:#003b66;white-space:nowrap}
+[data-theme="2018"] .lisbon-twelve-name{left:19.607843%;right:13%;padding-left:1.8%;overflow:hidden}
+[data-theme="2018"] .lisbon-twelve-total{right:0;width:14%;padding-right:4.5%;justify-content:flex-end;font-variant-numeric:tabular-nums}
+[data-theme="2018"] .lisbon-yellow-sparks{display:block;position:absolute;right:0;top:0;width:40%;height:100%;background:url('glitter.svg') center/180px 38px;mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none;opacity:0}
+[data-theme="2018"] .lisbon-flight-trail{display:block;position:absolute;left:-230%;top:-25%;width:280%;height:150%;transform-origin:right center;background:url('backgrounds/lisbon-particles.svg') center/100% 100%;mask-image:linear-gradient(90deg,transparent,#000);z-index:-1;pointer-events:none;opacity:0}
+@media(max-width:650px){
+ [data-theme="2018"] .score-row.twelve .country-name,[data-theme="2018"] .lisbon-twelve-name{font-size:15px}
+ [data-theme="2018"] .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) .country-name{font-size:14px}
+ [data-theme="2018"] .lisbon-twelve-name{left:49px;right:42px;padding-left:6px}
+ [data-theme="2018"] .lisbon-twelve-total{font-size:17px;width:43px;padding-right:7px}
+}
+@media(min-width:651px){
+ [data-theme="2018"] .broadcast.roster-scroll .score-row.twelve .country-name,[data-theme="2018"] .broadcast.roster-scroll .lisbon-twelve-name{font-size:15px}
+ [data-theme="2018"] .broadcast.roster-scroll .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) .country-name{font-size:14px}
+ [data-theme="2018"] .broadcast.roster-scroll .lisbon-twelve-name{left:49px;padding-left:0}
+ [data-theme="2018"] .broadcast.roster-scroll .lisbon-twelve-total{font-size:17px;width:50px;padding-right:8px}
+}
+
+/* RTP 2018 public voting: mint box, blue sweep, count-up, full-bar glide. */
+[data-theme="2018"] .broadcast[data-phase="public"] .scoreboard{left:9.895833%;width:53.4375%;top:11.666667%;height:67.407407%;overflow:visible}
+[data-theme="2018"] .broadcast[data-phase="public"] .broadcast-progress{display:none}
+[data-theme="2018"] .broadcast[data-phase="public"] .lisbon-public-hosts{display:block;position:absolute;left:63.541667%;top:11.666667%;width:26.666667%;height:67.222222%;object-fit:fill}
+[data-theme="2018"] .score-row.public-active .award-fill{background:#2385cf}
+[data-theme="2018"] .score-row.public-active .award-tile{background:#89f6dc;color:#003b66}
+[data-theme="2018"] .score-row.public-active :is(.country-name,.score-total){color:#d3eeee}
+[data-theme="2018"] .score-row.public-done .row-body{background:#2385cf}
+[data-theme="2018"] .public-sweep{display:block;position:absolute;inset:0 auto 0 0;width:30%;height:150%;background:url('backgrounds/lisbon-particles.svg') center/100% 100%;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000,transparent);opacity:0;z-index:8}
+@media(max-width:650px){
+ [data-theme="2018"] .broadcast[data-phase="public"] .lisbon-public-hosts{display:none}
+ [data-theme="2018"] .broadcast[data-phase="public"] .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);overflow:hidden}
+}
+@media(min-width:651px){[data-theme="2018"] .broadcast.roster-scroll[data-phase="public"] .scoreboard{overflow:auto}}

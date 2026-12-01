@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<!-- Original vector interpretation of Vienna's coloured bokeh and dotted globe.
+     No raster imagery or expensive turbulence filters. -->
+<defs>
+  <radialGradient id="cyan"><stop stop-color="#08789d" stop-opacity=".46"/><stop offset=".62" stop-color="#12677d" stop-opacity=".32"/><stop offset=".86" stop-color="#13516b" stop-opacity=".14"/><stop offset="1" stop-color="#061827" stop-opacity="0"/></radialGradient>
+  <radialGradient id="blue"><stop stop-color="#1159a7" stop-opacity=".6"/><stop offset=".6" stop-color="#174c8c" stop-opacity=".35"/><stop offset="1" stop-color="#071827" stop-opacity="0"/></radialGradient>
+  <radialGradient id="violet"><stop stop-color="#89356e" stop-opacity=".44"/><stop offset=".6" stop-color="#60335f" stop-opacity=".28"/><stop offset="1" stop-color="#241025" stop-opacity="0"/></radialGradient>
+  <radialGradient id="red"><stop stop-color="#d62037" stop-opacity=".68"/><stop offset=".62" stop-color="#951a32" stop-opacity=".43"/><stop offset="1" stop-color="#310711" stop-opacity="0"/></radialGradient>
+  <radialGradient id="yellow"><stop stop-color="#e7d53b" stop-opacity=".7"/><stop offset=".6" stop-color="#a6a024" stop-opacity=".47"/><stop offset="1" stop-color="#383506" stop-opacity="0"/></radialGradient>
+  <radialGradient id="horizon-cyan"><stop stop-color="#55cfff" stop-opacity=".9"/><stop offset=".25" stop-color="#159ac8" stop-opacity=".64"/><stop offset="1" stop-color="#032842" stop-opacity="0"/></radialGradient>
+  <radialGradient id="horizon-red"><stop stop-color="#fd4457" stop-opacity=".85"/><stop offset=".3" stop-color="#bc163b" stop-opacity=".58"/><stop offset="1" stop-color="#390c20" stop-opacity="0"/></radialGradient>
+  <radialGradient id="horizon-gold"><stop stop-color="#fff278" stop-opacity=".96"/><stop offset=".2" stop-color="#edcc32" stop-opacity=".8"/><stop offset="1" stop-color="#51420b" stop-opacity="0"/></radialGradient>
+  <linearGradient id="spectrum"><stop stop-color="#65cef7"/><stop offset=".3" stop-color="#6790e6"/><stop offset=".53" stop-color="#b96ca7"/><stop offset=".72" stop-color="#ff7078"/><stop offset="1" stop-color="#f7e86d"/></linearGradient>
+  <linearGradient id="map-fade" x2="0" y2="1"><stop stop-color="white" stop-opacity=".15"/><stop offset=".45" stop-color="white" stop-opacity=".72"/><stop offset="1" stop-color="white" stop-opacity=".1"/></linearGradient>
+  <pattern id="dot-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.45" fill="white"/></pattern>
+  <mask id="globe-dots"><ellipse cx="780" cy="1065" rx="1110" ry="488" fill="url(#dot-grid)"/></mask>
+  <mask id="globe-fade"><rect x="0" y="570" width="1600" height="330" fill="url(#map-fade)"/></mask>
+  <clipPath id="globe"><ellipse cx="780" cy="1065" rx="1110" ry="488"/></clipPath>
+</defs>
+<rect width="1600" height="900" fill="#020305"/>
+<ellipse cx="850" cy="780" rx="1100" ry="520" fill="#080713"/>
+<!-- Soft, irregularly spaced light discs keep the upper frame mostly black. -->
+<circle cx="130" cy="-38" r="155" fill="url(#cyan)"/>
+<circle cx="172" cy="194" r="162" fill="url(#cyan)" opacity=".58"/>
+<circle cx="37" cy="350" r="180" fill="url(#cyan)"/>
+<circle cx="584" cy="117" r="205" fill="url(#violet)" opacity=".4"/>
+<circle cx="866" cy="-62" r="150" fill="url(#red)" opacity=".48"/>
+<circle cx="790" cy="341" r="130" fill="url(#violet)" opacity=".42"/>
+<circle cx="1340" cy="84" r="170" fill="url(#violet)" opacity=".13"/>
+<circle cx="1580" cy="409" r="173" fill="url(#yellow)" opacity=".72"/>
+<circle cx="1470" cy="581" r="167" fill="url(#yellow)"/>
+<circle cx="1175" cy="560" r="130" fill="url(#red)" opacity=".46"/>
+<circle cx="657" cy="575" r="187" fill="url(#violet)" opacity=".64"/>
+<circle cx="354" cy="749" r="130" fill="url(#blue)" opacity=".48"/>
+<circle cx="981" cy="824" r="160" fill="url(#red)" opacity=".46"/>
+<ellipse cx="60" cy="620" rx="470" ry="186" fill="url(#horizon-cyan)"/>
+<ellipse cx="1070" cy="786" rx="500" ry="215" fill="url(#horizon-red)"/>
+<ellipse cx="1568" cy="655" rx="370" ry="240" fill="url(#horizon-gold)"/>
+<ellipse cx="487" cy="576" rx="345" ry="83" fill="url(#violet)"/>
+<!-- A luminous perspective globe with fine dot rows and coast-like contours. -->
+<g mask="url(#globe-fade)">
+  <rect width="1600" height="900" fill="url(#spectrum)" mask="url(#globe-dots)" opacity=".74"/>
+  <g clip-path="url(#globe)" fill="none" stroke="url(#spectrum)" stroke-width="1.2" opacity=".3">
+    <path d="M-50 678Q779 382 1680 690M-65 742Q790 491 1680 754M-80 820Q790 619 1690 827"/>
+    <path d="M785 578Q380 731 335 1020M785 578Q1130 709 1199 1010M785 578Q-20 734-105 1030M785 578Q1555 739 1700 1040"/>
+  </g>
+  <g fill="none" stroke="url(#spectrum)" stroke-width="1.5" opacity=".72" stroke-linejoin="round">
+    <path d="M18 731L59 718 85 727 105 711 149 711 171 693 193 704 217 687 252 700 281 686 308 698 333 678 360 687 376 713 408 720 426 746 449 752 463 774 454 794 473 817 461 844 436 843 430 864 410 868 387 852 358 865 339 847 300 851 283 833 251 843 233 826 196 822 169 804 133 804 118 789 93 792 69 776 39 779 17 762"/>
+    <path d="M512 727L505 709 517 690 511 669 526 654 544 660 548 679 566 688 558 706 574 727 567 746 546 752 533 740Z"/>
+    <path d="M476 723L459 716 452 733 455 751 471 761 482 746Z"/>
+    <path d="M671 687L685 669 692 647 707 632 711 611 728 597 743 605 739 627 760 644 757 667 777 684 769 707 785 726 811 725 827 703 853 699 867 679 894 684 923 667 957 677 980 657 1011 666 1040 652 1066 670 1099 668 1123 685 1153 681 1180 697 1219 689 1255 707 1286 709 1314 728 1355 732 1387 752 1412 748 1439 773 1465 783"/>
+    <path d="M671 687L656 715 638 728 645 747 628 760 609 755 600 773 580 781 591 800 620 803 636 821 655 815 670 839 663 864 683 883 694 869 689 850 706 837 726 855 740 855 737 873 752 886 773 881 779 901"/>
+    <path d="M781 725L798 749 817 756 809 779 828 796 855 788 874 807 905 803 923 821 952 817 972 840 1004 840 1024 860 1052 848 1080 863 1114 854 1137 870 1172 864 1202 881 1235 870 1265 887"/>
+    <path d="M568 840L597 829 631 836 646 851 650 876 670 899M498 882L517 859 545 853 568 840"/>
+  </g>
+</g>
+<g fill="none" stroke="url(#spectrum)">
+  <path d="M-80 657Q341 481 779 591T1675 666" stroke-width="22" opacity=".035"/>
+  <path d="M-80 657Q341 481 779 591T1675 666" stroke-width="8" opacity=".07"/>
+  <path d="M-80 657Q341 481 779 591T1675 666" stroke-width="2" opacity=".48"/>
+</g>
+<g fill="#e2f9ff" opacity=".6"><circle cx="79" cy="612" r="2.5"/><circle cx="418" cy="777" r="2"/><circle cx="699" cy="723" r="2.2"/><circle cx="890" cy="858" r="2.4"/><circle cx="1180" cy="789" r="2"/><circle cx="1466" cy="706" r="3"/></g>
+</svg>

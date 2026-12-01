@@ -1,0 +1,23 @@
+Kyiv 2017 lettering
+
+Visually fitted to the official UA:PBC / EBU 2017 Grand Final:
+https://www.youtube.com/watch?v=ehH0_UXtQlY
+Frames around 10092, 10108 and 10164 seconds, 1920 x 1080.
+
+Country names: local Gotham Book / 400, approximately 28px at source size.
+Totals and point numerals: local Gotham Medium / 500, approximately 30px.
+Voter caption: local Gotham Bold / 700, approximately 49px.
+Progress strip: local Gotham Book / 400, approximately 23px.
+Original broadcast font identification is not independently confirmed.
+No commercial font software is bundled, downloaded or redistributed.
+
+All three weights fall back to the bundled, unmodified free Montserrat
+variable font (fonts/Montserrat-Lisbon.ttf). It is shared with Lisbon:
+https://github.com/google/fonts/tree/main/ofl/montserrat
+SIL OFL 1.1: MONTSERRAT-LISBON-OFL.txt.
+The mobile layout uses separately fitted sizes and keeps rectangular flags.
+
+Refinement: compared white-ink bounds at 10085s and 10108s. Country names
+use natural width with zero tracking; no horizontal scaling. The opening
+Australia lettering is about 118 x 21px in the broadcast, and the point
+10 about 30 x 21px. Mobile sizes remain separately fitted.

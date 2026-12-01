@@ -1,0 +1,20 @@
+Moscow 2009 point-badge numerals
+
+Vector contours reconstructed from the official Eurovision 2009 Grand Final
+broadcast, Switzerland jury: 02:35:28.16–29.04 (1–7) and
+02:35:32.00–32.40 (8, 10, 12). Static frames were combined to reduce compression noise.
+https://www.youtube.com/watch?v=SbSa8qIXK1g
+
+Source broadcast: European Broadcasting Union / Channel One Russia, 2009.
+These ten small graphic numerals are broadcast-derived artwork, not a font,
+and are not presented as a redistributable Myriad font license. The source
+broadcast retains its rights. Local SVG paths were traced for this unofficial
+fan recreation on 2026-11-26. Original vote values remain accessible as text.
+
+Detail refinement, 2026-11-26:
+1-7 contours use the larger in-flight glyphs at 02:35:27.40, 27.52, 27.60,
+27.72, 27.80, 27.92 and 28.00. Eight uses 02:35:37.84, ten uses
+02:35:45.96; twelve uses a temporal median of 02:35:32.00-32.40.
+High-resolution contours replace the previous coarsely rounded traces.
+Native parked ink width and baseline are retained. Capsule outline/corner
+and gradient measurements are in TIMING.txt. Rights above remain unchanged.

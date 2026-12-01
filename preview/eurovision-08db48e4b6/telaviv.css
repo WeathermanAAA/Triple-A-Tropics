@@ -1,0 +1,92 @@
+/* Tel Aviv 2019: KAN/EBU Portugal ballot, 1920 × 1080 broadcast coordinates. */
+@font-face{font-family:TelAvivGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500}
+@font-face{font-family:TelAvivGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400}
+.telaviv-background,.telaviv-host-window{display:none}
+[data-theme="2019"] .broadcast{font-family:TelAvivGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;background:#08172f url('backgrounds/telaviv-2019-broadcast.jpg') center/100% 100% no-repeat;color:#fff}
+[data-theme="2019"] .telaviv-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+[data-theme="2019"] :is(.sky-lines,.broadcast-top,.entry-card,.detail-card,.caption-flag,.row-shine){display:none}
+[data-theme="2019"] .broadcast[data-phase] .broadcast-panel{left:4.0625%;top:5.925926%;right:auto;bottom:auto;width:91.875%;height:88.148148%;border:0;border-radius:0;background:linear-gradient(110deg,#07619650,#087eba30 40%,#0c285d66);box-shadow:inset 0 .09cqw #9ddaff66,inset 0 -.09cqw #9ddaff66}
+[data-theme="2019"] .broadcast .broadcast-content,[data-theme="2019"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
+[data-theme="2019"] .broadcast .scoreboard{position:absolute;left:6.25%;top:10.925926%;width:50.520833%;height:71.018519%;overflow:clip;overflow-clip-margin:10px;background:none}
+[data-theme="2019"] .score-row{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+[data-theme="2019"] .row-body{background:#0a1a35d9;border:0;border-radius:0;box-shadow:inset 0 -.052083cqw #71a4c61c}
+[data-theme="2019"] .flag-slot{width:19.747899%;height:100%;background:transparent;box-shadow:none;overflow:visible}
+[data-theme="2019"] .flag-slot .flag-image{width:4.166667cqw;height:2.395833cqw;object-fit:fill;max-height:none;border:0;border-radius:0;box-shadow:0 0 .08cqw #00112788}
+[data-theme="2019"] .row-body .country-name{left:22.689076%;right:13%;padding-left:.4%;font-size:1.354167cqw;font-weight:500;line-height:1;letter-spacing:0;transform:none;color:#fff;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2019"] .row-body .score-total{right:0;width:14%;padding-right:4.6%;font-size:1.354167cqw;font-weight:500;line-height:1;color:#fff}
+[data-theme="2019"] .award-tile{inset:0;width:100%;height:100%;background:#009df0;color:white;box-shadow:none;border:0;border-radius:0;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:3}
+[data-theme="2019"] .award-fill{background:linear-gradient(90deg,#0873aa22,#008fff 78%);box-shadow:none;transform-origin:0 50%}
+[data-theme="2019"] .score-row.twelve .award-fill{background:linear-gradient(90deg,#ffffe9,#f4ecb3)}
+[data-theme="2019"] .score-row.twelve .award-tile{background:#ffffdf;color:#08172f;box-shadow:0 0 .7cqw #fff4bbaa}
+[data-theme="2019"] .score-row.twelve :is(.country-name,.score-total){color:#0a1930}
+[data-theme="2019"] .score-row.public-done .row-body{background:linear-gradient(90deg,#086ca184,#0879ceba)}
+[data-theme="2019"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2019"] .broadcast .on-air{display:block;position:absolute;left:57.604167%;top:10.740741%;width:35.625%;height:70.740741%;z-index:2}
+[data-theme="2019"] .country-card{position:absolute;inset:0 0 auto;height:92.408377%;border:0;border-radius:0;padding:0;background:#102d4a;overflow:hidden}
+[data-theme="2019"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:6.806283%;display:flex;align-items:center;justify-content:center;background:#114e7e80;font-size:1.875cqw;font-weight:400;line-height:1;padding:0;margin:0;color:white}
+[data-theme="2019"] .main-flag{width:65%;height:auto;aspect-ratio:5/3;margin:auto}
+[data-theme="2019"] .main-flag img{width:100%;height:100%;object-fit:contain}
+[data-theme="2019"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
+[data-theme="2019"] .points-tray{position:absolute;left:6.25%;top:86.111111%;width:50.520833%;height:5.185185%;display:flex;flex-direction:row-reverse;gap:.416667cqw}
+[data-theme="2019"] .point-chip{flex:1;position:relative;width:auto;height:100%;border:0;border-radius:0;background:#009df0;color:#fff;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;opacity:1}
+[data-theme="2019"] .point-chip:last-child{background:#ffffdf;color:#071426;box-shadow:0 0 .9cqw #fff4aeaa}
+[data-theme="2019"] .point-chip.used{background:transparent;color:#029be3;box-shadow:inset 0 -.52cqw #1989bd80;opacity:.6}
+[data-theme="2019"] .broadcast .broadcast-progress{position:absolute;left:57.604167%;top:86.111111%;width:35.625%;font-size:1.25cqw;font-weight:500;line-height:1.3;text-transform:uppercase;text-align:center;color:#fff}
+[data-theme="2019"] .progress-track{display:block;height:.625cqw;margin-top:.65cqw;background:#18639870;border:0;border-radius:0;overflow:hidden}
+[data-theme="2019"] .progress-track i{background:#009df0}
+[data-theme="2019"] .broadcast-inset{position:absolute;left:6.25%;top:10.740741%;width:49.895833%;height:71.018519%;z-index:5;pointer-events:none}
+[data-theme="2019"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+[data-theme="2019"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+[data-theme="2019"] .telaviv-host-window{display:block;position:absolute;left:0;top:0;width:100%;height:60.495437%;overflow:hidden}
+[data-theme="2019"] .telaviv-host-window video{display:block;width:100%;height:100%;object-fit:fill}
+[data-theme="2019"] .broadcast-small{position:absolute;left:0;top:61.016949%;width:100%;height:38.983051%}
+[data-theme="2019"] .broadcast-small-row{position:absolute;width:49%;height:18.666667%;background:linear-gradient(90deg,#0970a633,#008fff 78%);color:#fff;overflow:visible}
+[data-theme="2019"] .broadcast-small-badge{position:absolute;inset:0 auto 0 0;display:flex;align-items:center;justify-content:center;width:19%;height:100%;background:#009df0;color:#fff;font-size:1.875cqw;font-weight:500;line-height:1}
+[data-theme="2019"] .broadcast-small-name{position:absolute;left:22.7%;right:13%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;font-size:1.354167cqw;font-weight:500;line-height:1;overflow:hidden}
+[data-theme="2019"] .broadcast-small-total{position:absolute;right:4.6%;top:0;bottom:0;display:flex;align-items:center;font-size:1.354167cqw;font-weight:500}
+[data-theme="2019"] .broadcast-small-flag{display:none}
+[data-theme="2019"] :is(.lisbon-mask,.lisbon-surface){display:block;position:absolute;inset:0;backface-visibility:hidden}
+[data-theme="2019"] .lisbon-mask{overflow:hidden}
+[data-theme="2019"] .telaviv-trail{position:absolute;inset:0 auto 0 -5%;width:14%;pointer-events:none;background:url('glitter.svg') center/auto 100%;filter:drop-shadow(0 0 .2cqw #77dfff);z-index:4;opacity:0}
+[data-theme="2019"] .flying-tile{display:flex;align-items:center;justify-content:center;background:#ffffdf;color:#071426;box-shadow:0 0 .7cqw #fff4aeaa;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:20;border:0;border-radius:0;transform-origin:center}
+/* Opaque gold carries its own ink during retirement; the white base ink stays mounted. */
+[data-theme="2019"] .score-row.twelve .lisbon-twelve-wash{background:transparent;overflow:hidden;transform:none;z-index:2}
+[data-theme="2019"] .lisbon-twelve-wash>.lisbon-mask{background:#f8f2cb}
+[data-theme="2019"] .lisbon-twelve-name,[data-theme="2019"] .lisbon-twelve-total{position:absolute;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;font-size:1.354167cqw;font-weight:500;line-height:1;color:#0a1930}
+[data-theme="2019"] .lisbon-twelve-name{left:22.689076%;right:13%;padding-left:.4%;overflow:hidden}
+[data-theme="2019"] .lisbon-twelve-total{right:0;width:14%;padding-right:4.6%;justify-content:flex-end}
+[data-theme="2019"] .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) :is(.country-name,.score-total){color:white}
+[data-theme="2019"] .broadcast[data-phase="public"] .on-air,[data-theme="2019"] .broadcast[data-phase="final"] .on-air{display:none}
+[data-theme="2019"] .broadcast[data-phase="public"] .telaviv-public-hosts{display:block;position:absolute;left:57.604167%;top:10.925926%;width:35.625%;height:71.018519%;object-fit:fill}
+[data-theme="2019"] .broadcast[data-phase="public"] .award-tile{background:#ffffdf;color:#071426;box-shadow:0 0 .4cqw #fff4ae66}
+[data-theme="2019"] .award-tile[data-point-digits="3"]{font-size:1.55cqw}
+[data-theme="2019"] .award-tile[data-point-digits="4"]{font-size:1.25cqw}
+[data-theme="2019"] .broadcast[data-phase="final"] .scoreboard{left:24.739583%}
+[data-theme="2019"] .broadcast[data-phase="final"] .broadcast-progress{left:24.739583%;width:50.520833%}
+[data-theme="2019"] .winner-banner{background:#f8f2cb;color:#08172f;border:0;border-radius:0}
+[data-theme="2019"] .winner-banner :is(span,strong){color:inherit}
+@media(max-width:650px){
+ [data-theme="2019"] .broadcast{padding:28px 12px 75px;background-size:auto 100%}
+ [data-theme="2019"] :is(.telaviv-background,.broadcast-inset,.telaviv-public-hosts){display:none!important}
+ [data-theme="2019"] .broadcast[data-phase] .broadcast-panel{inset:12px;width:auto;height:auto}
+ [data-theme="2019"] .broadcast .broadcast-content,[data-theme="2019"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2019"] .broadcast .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important}
+ [data-theme="2019"] .score-row{height:31px;width:100%}
+ [data-theme="2019"] .flag-slot{width:48px}
+ [data-theme="2019"] .flag-slot .flag-image{width:40px;height:23px}
+ [data-theme="2019"] .row-body .country-name,[data-theme="2019"] .lisbon-twelve-name{left:50px;right:42px;padding-left:4px;font-size:12px}
+ [data-theme="2019"] .row-body .score-total,[data-theme="2019"] .lisbon-twelve-total{width:42px;font-size:14px;padding-right:6px}
+ [data-theme="2019"] .award-tile{font-size:21px}
+ [data-theme="2019"] .award-tile[data-point-digits="3"]{font-size:18px}
+ [data-theme="2019"] .award-tile[data-point-digits="4"]{font-size:14px}
+ [data-theme="2019"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:12px}
+ [data-theme="2019"] .country-card{height:88%}
+ [data-theme="2019"] .country-caption{height:10%;font-size:16px}
+ [data-theme="2019"] .broadcast .broadcast-bottom{position:relative;inset:auto;margin-top:20px}
+ [data-theme="2019"] .points-tray{display:none}
+ [data-theme="2019"] .broadcast .broadcast-progress,[data-theme="2019"] .broadcast[data-phase="final"] .broadcast-progress{position:relative;inset:auto;width:100%;font-size:11px}
+ [data-theme="2019"] .progress-track{height:4px;margin-top:7px}
+}
+
+[data-theme="2019"] .broadcast-small-row{background:transparent}
+[data-theme="2019"] .broadcast-small-row>.lisbon-mask>.lisbon-surface{background:linear-gradient(90deg,#0970a633,#008fff 78%)}

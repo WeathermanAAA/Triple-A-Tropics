@@ -1,0 +1,111 @@
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory();else root.ESCParticles=factory();
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  function random(seed){
+    let h=2166136261;
+    for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);
+    return ()=>{h+=0x6D2B79F5;let n=h;n=Math.imul(n^n>>>15,n|1);n^=n+Math.imul(n^n>>>7,n|61);return ((n^n>>>14)>>>0)/4294967296;};
+  }
+  function easing(value,curve='linear'){
+    const t=clamp(value),numbers=curve.match(/^cubic-bezier\(([^)]+)\)$/)?.[1].split(',').map(Number);
+    if(!curve.startsWith('cubic-bezier')||numbers?.length!==4)return t;
+    const [x1,y1,x2,y2]=numbers,at=(u,a,b)=>3*(1-u)*(1-u)*u*a+3*(1-u)*u*u*b+u*u*u;
+    let lo=0,hi=1;
+    for(let i=0;i<18;i++){const mid=(lo+hi)/2;if(at(mid,x1,x2)<t)lo=mid;else hi=mid;}
+    return t===0||t===1?t:at((lo+hi)/2,y1,y2);
+  }
+  // Sample the existing badge track, including its per-segment velocity fit.
+  // This lets emitted dust stay behind in space when the badge slides away.
+  function translateAt(frames,progress){
+    const t=clamp(progress),position=f=>f.transform.match(/translate3d\(\s*([-.\d]+)%?,\s*([-.\d]+)%?,\s*0\)/).slice(1).map(Number);
+    let i=0;while(i<frames.length-2&&frames[i+1].offset<t)i++;
+    const a=frames[i],b=frames[i+1],p=position(a),q=position(b),u=easing((t-a.offset)/(b.offset-a.offset),a.easing);
+    return p.map((v,j)=>v+(q[j]-v)*u);
+  }
+  // Sizes are broadcast pixels at 1920px, not CSS-sized glowing beads.
+  // The dense appearance comes from independent subpixel grains and brief
+  // streaks; no repeated clusters, box shadows, or shared particle motion.
+  const profiles=Object.freeze({
+    rise:{count:620,color:'#b4f6ff',life:[300,720],size:[.8,2.1],brightness:1.2},
+    stockholm:{count:720,color:'#efffff',life:[200,450],size:[.7,1.9],brightness:1.2},
+    flight:{count:220,color:'#b4fff0',life:[180,360],size:[.45,1.5],brightness:.65},
+    gold:{count:260,color:'#fffddd',life:[110,260],size:[.4,1.4],brightness:.8},
+    public:{count:360,color:'#b4fff0',life:[180,380],size:[.45,1.6],brightness:.8}
+  });
+  function build({kind,seed,duration,width,height,emission=duration*.8,anchor,scale=1,mobile=false}){
+    const profile=profiles[kind];if(!profile)throw new RangeError('Unknown particle profile');
+    if(![duration,width,height,scale].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Particle geometry and duration must be positive');
+    const rand=random(seed),count=Math.round(profile.count*(mobile?.5:1)),particles=[];
+    for(let i=0;i<count;i++){
+      const birth=Math.min(emission,duration-1)*Math.pow((i+rand()*.7)/count,kind==='rise'?1.25:1);
+      const life=Math.min(duration-birth,profile.life[0]+rand()*(profile.life[1]-profile.life[0]));
+      const origin=anchor?anchor(birth):[0,0],rising=kind==='rise';
+      const x=(rising?5+rand()*90:96+rand()*4)*width/100+origin[0]*width/100;
+      const y=(rising?rand()*1.5:rand()*100)*height/100+origin[1]*height/100;
+      const dx=rising?(rand()-.5)*width*.5:-(.025+rand()*.14)*width;
+      const dy=rising?(-.015+rand()*.14)*height:(rand()-.5)*height*.28;
+      const size=(profile.size[0]+Math.pow(rand(),2)*(profile.size[1]-profile.size[0]))*scale;
+      const glint=rand()<.07,stretch=glint?1+rand()*2.5:1+rand()*.8;
+      particles.push({birth,life,x,y,dx,dy,eddy:(rand()-.5)*width*(rising?.1:.02),
+        width:size*(rising?1:stretch),height:size*(rising?stretch:1),
+        peak:(.5+rand()*.5)*profile.brightness,phase:rand()*Math.PI*2,frequency:2+rand()*5,
+        glint,color:profile.color});
+    }
+    return particles;
+  }
+  function sample(p,time,shift=[0,0],out={}){
+    const u=clamp((time-p.birth)/p.life);
+    const eddy=Math.sin(Math.PI*u)*Math.sin(p.phase+u*4)*p.eddy;
+    out.x=p.x+p.dx*u+eddy-shift[0];out.y=p.y+p.dy*u+u*u*p.dy*.25-shift[1];
+    const fade=Math.min(1,u/.055)*Math.pow(1-u,1.15);
+    const shimmer=.55+.45*Math.pow(Math.sin(p.phase+u*p.frequency*Math.PI),4);
+    out.alpha=time<=p.birth||time>=p.birth+p.life?0:clamp(p.peak*fade*shimmer);
+    out.width=p.width;out.height=p.height;return out;
+  }
+  // One small transparent canvas per emitter replaces hundreds of animated
+  // DOM layers. Geometry is measured once; draws only sample native time.
+  async function play(parent,clock,options){
+    if(clock.reduced)return true;
+    if(options.delay&&!await clock.wait(options.delay))return false;
+    const box=parent.getBoundingClientRect();if(!box.width||!box.height)return true;
+    const scale=Math.max(options.scale||1,options.mobile?.55:0);
+    const specs=build({...options,scale,width:box.width,height:box.height});
+    const canvas=document.createElement('canvas');canvas.className='esc-particle-field';canvas.setAttribute('aria-hidden','true');
+    const dpr=Math.min(2,typeof devicePixelRatio==='number'?devicePixelRatio:1);
+    // Include the full wake, even after its tile slides sideways. A canvas
+    // cannot overflow its bitmap like the old DOM particles could.
+    let left=0,top=0,right=box.width,bottom=box.height;
+    const probe={};
+    for(const p of specs)for(let frame=0;frame<=12;frame++){
+      const time=p.birth+p.life*frame/12,offset=options.anchor?options.anchor(time):[0,0];
+      sample(p,time,[offset[0]*box.width/100,offset[1]*box.height/100],probe);
+      left=Math.min(left,probe.x);top=Math.min(top,probe.y);right=Math.max(right,probe.x+p.width);bottom=Math.max(bottom,probe.y+p.height);
+    }
+    left=Math.floor(left-5*scale);top=Math.floor(top-5*scale);
+    const width=Math.ceil(right-left+5*scale),height=Math.ceil(bottom-top+5*scale);
+    canvas.width=Math.ceil(width*dpr);canvas.height=Math.ceil(height*dpr);
+    Object.assign(canvas.style,{left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`});
+    const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return true;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    parent.append(canvas);
+    const point={},shift=[0,0];
+    const draw=time=>{
+      ctx.clearRect(0,0,width,height);ctx.fillStyle=profiles[options.kind].color;
+      const offset=options.anchor?options.anchor(time):[0,0];shift[0]=offset[0]*box.width/100;shift[1]=offset[1]*box.height/100;
+      for(const p of specs){
+        sample(p,time,shift,point);if(point.alpha<.012)continue;
+        const x=point.x-left,y=point.y-top;
+        ctx.globalAlpha=point.alpha;
+        ctx.fillRect(x,y,Math.max(.35*scale,point.width),Math.max(.35*scale,point.height));
+        // Rare, very low-opacity halos soften bright pinpoints, not clusters.
+        if(p.glint&&point.alpha>.3){ctx.globalAlpha=point.alpha*.065;ctx.fillRect(x-1.1*scale,y-1.1*scale,point.width+2.2*scale,point.height+2.2*scale);}
+      }
+      ctx.globalAlpha=1;
+    };
+    try{return await clock.animate(canvas,[{opacity:1},{opacity:1}],{duration:options.duration,easing:'linear',onFrame:draw});}
+    finally{canvas.remove();}
+  }
+  return Object.freeze({build,play,sample,easing,translateAt});
+});
