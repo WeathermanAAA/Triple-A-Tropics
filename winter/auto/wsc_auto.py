@@ -31,6 +31,7 @@ POP_W, AREA_W = 0.6, 0.4                    # population counts a bit more than 
 POP_REF, AREA_REF = 1_000_000, 50_000       # people, km2
 CAT_T = [1, 6, 25, 80, 200]                 # index thresholds for W1..W5
 NAME_POP, NAME_AREA = 250_000, 10_000       # naming floors: people and km2 expecting impact Level 1+ (signals come after naming)
+NAME_INDEX = 3.0                            # naming needs Storm Index >= 3 in two runs in a row (a firm W1 held 12 h)
 
 LISTS = {
     1: 'Aiden Bella Chris Dennis Everett Frances Gretel Hayden Ira James Kamila Lane Mateo Noah Opal Pearl Quincy Ronan Solomon Thomas Uriel Vince Walden Xander Yardley Zane'.split(),
@@ -268,7 +269,10 @@ def build(results, grid, prev, now, failed=()):
         sig2 = [f for f in comp if results[f]['lvl'] >= 1]   # expected impact Level 1+, not signals
         pop2 = sum(grid[f].get('pop', 0) for f in sig2)
         area2 = sum(grid[f].get('area') or 1500 for f in sig2)
-        eligible = lower48 and cat >= 1 and pop2 >= NAME_POP and area2 >= NAME_AREA
+        eligible = lower48 and idx >= NAME_INDEX and pop2 >= NAME_POP and area2 >= NAME_AREA
+        # persistence: the same area must also have been eligible (an unnamed 'elig' storm) in the previous run
+        persisted = any(p.get('elig') and len(comp & set(p['counties'])) >= max(1, 0.2 * len(comp))
+                        for p in (prev.get('storms') or []) if not p.get('name'))
         best, ov = None, 0
         for p in prev_storms:
             o = len(comp & set(p['counties']))
@@ -279,13 +283,13 @@ def build(results, grid, prev, now, failed=()):
         if best:
             claimed.add(best['name'])
             s = {'name': best['name'], 'adv': best['adv'] + 1, 'first': best['first'], 'peakCat': max(best.get('peakCat', 0), cat)}
-        elif eligible:
+        elif eligible and persisted:
             nm = names[st['idx']] if st['idx'] < len(names) else f"Storm {st['idx'] + 1}"
             st['idx'] += 1
             st['used'] = (st.get('used') or []) + [nm]
             s = {'name': nm, 'adv': 1, 'first': now.isoformat(), 'peakCat': cat}
-        else:
-            s = {'name': None, 'adv': 0, 'first': now.isoformat(), 'peakCat': cat}
+        else:   # monitored; 'elig' marks a first eligible run, named if it holds next run
+            s = {'name': None, 'adv': 0, 'first': now.isoformat(), 'peakCat': cat, 'elig': bool(eligible)}
         comp_l = sorted(comp)
         on = [results[f]['onset'] for f in comp_l if results[f]['onset'] is not None]
         en = [results[f]['end'] for f in comp_l if results[f]['end'] is not None]
