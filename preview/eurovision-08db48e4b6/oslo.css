@@ -119,7 +119,9 @@
 @media(max-width:650px){[data-theme="2010"] .score-row.public-active .award-tile[data-point-digits="3"]{font-size:15px}}
 
 /* The feed's flags carry a broad glass reflection, never rounded corners. */
-[data-theme="2010"] .flag-slot::after{content:"";display:block;position:absolute;left:8.9%;top:13%;width:82.2%;height:74%;pointer-events:none;background:linear-gradient(180deg,#fff3,transparent 46%,#140b181c)}
+[data-theme="2010"] .flag-slot::after{content:"";display:block;position:absolute;left:50%;top:50%;width:3.125cqw;height:1.875cqw;transform:translate(-50%,-50%);pointer-events:none;background:linear-gradient(180deg,#fff3,transparent 46%,#140b181c)}
 [data-theme="2010"] .score-row:is(.awarded,.twelve,.public-active) .flag-slot::after{opacity:0}
 [data-theme="2010"] .oslo-list-flag{position:relative}
 [data-theme="2010"] .oslo-list-flag::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#fff3,transparent 46%,#140b181c)}
+[data-theme="2010"] .broadcast.roster-scroll .flag-slot::after{width:33px;height:20px}
+@media(max-width:650px){[data-theme="2010"] .flag-slot::after{width:33px;height:19.8px}}
