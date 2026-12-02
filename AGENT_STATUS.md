@@ -1,3 +1,5 @@
+_2026-12-01 — Restored Malmö 2013 broadcast animation speed in the unlisted Eurovision preview. Removed the deliberate 1.6x motion stretch, resynchronized the presenter/glass handoff, and kept manual N holds and short reading pauses. All five simulator test files pass; desktop complete-jury and 390px mobile checks pass. No main-site changes._
+
 _2026-12-01 — Added the existing Eurovision voting simulator as an isolated, unlisted preview at Andrew's request. The page carries noindex/nofollow and a no-referrer policy; its URL is shared directly rather than added to navigation, the sitemap, or this status log. Static app and assets only; no site-wide styles, weather data, workflows, or credentials changed. Credits remain included._
 
 ---
