@@ -4,13 +4,12 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   // NRK/EBU 2010 final, Turkey ballot, 9034–9064s, 25fps. See TIMING.txt.
-  const timing=Object.freeze({intro:1100,plate:320,plateStagger:40,tray:320,
-    smallFlight:560,stagger:60,smallRead:1100,badgeOut:160,badgeStagger:40,
-    fold:440,foldStagger:40,boardIn:240,boardStagger:28,
+  const timing=Object.freeze({intro:1100,plate:320,plateStagger:40,tray:240,trayStart:440,trayStagger:40,
+    smallStart:940,smallFlight:600,stagger:55,smallRead:1100,badgeOut:320,badgeStagger:40,
+    fold:440,foldStagger:40,boardIn:240,boardStagger:20,
     anticipate:320,flight:1200,land:400,read:80,move:520,neighborMove:520,
     hold:720,retire:600,easing:'cubic-bezier(.25,.1,.35,1)'});
   const lerp=(a,b,t)=>a+(b-a)*t;
-  const bezier=(a,b,c,d,t)=>(1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*c+t**3*d;
   // Shape-preserving cubic interpolation through the source's 25fps samples.
   // Shared tangents avoid a velocity corner at each measured landmark.
   function curve(values){
@@ -28,6 +27,11 @@
   }
   const goldX=curve([0,.0385,.1474,.3077,.489,.663,.805,.905,.96,.99,1]);
   const goldY=[0,-.026,-.0868,-.1245,-.117,-.015,.204,.49,.766,.951,1];
+  // 9035.96–9036.76: the pink wave takes almost straight paths. The
+  // observed curvature belongs to the arrangement of the seven endpoints,
+  // not a separate hooked arc on every disc. Shared measured acceleration
+  // keeps the wave together, with approximately 55ms between departures.
+  const pinkTravel=curve([0,.01884,.08761,.20334,.35265,.51793,.68023,.82143,.92628,.9852,1]);
   function flightFrames(start,end,board,small=false){
     const sx=start.left+start.width/2,sy=start.top+start.height/2;
     const ex=end.left+end.width/2,ey=end.top+end.height/2;
@@ -38,20 +42,21 @@
       +Math.max(Math.abs(ey-sy),board.height*.24)*Math.max(0,-p)));
     return Array.from({length:61},(_,i)=>{
       const t=i/60,p=t*t*(3-2*t);
-      const x=small?bezier(sx,lerp(sx,ex,.3),ex,ex,p):lerp(sx,ex,goldX(t));
-      const y=small?bezier(sy,sy-board.height*.045,ey+board.height*.07,ey,p):goldHeight(t);
-      const bulge=1+(small?.13:.12)*Math.sin(Math.PI*t);
+      const x=lerp(sx,ex,small?pinkTravel(t):goldX(t));
+      const y=small?lerp(sy,ey,pinkTravel(t)):goldHeight(t);
+      const bulge=1+(small?.04:.12)*Math.sin(Math.PI*t);
       const rx=lerp(start.width/end.width,1,p)*bulge,ry=lerp(start.height/end.height,1,p)*bulge;
       return {offset:t,transform:`translate3d(${(x-ex)/end.width*100}%,${(y-ey)/end.height*100}%,0) scale(${rx},${ry})`};
     });
   }
   function plateFrames(incoming=true){return incoming?
-    [{transform:'perspective(900px) rotateX(-88deg)',opacity:0,offset:0},
-      {opacity:.8,offset:.25},
+    [{transform:'perspective(900px) rotateX(-88deg) scaleX(.98)',opacity:0,offset:0},
+      {opacity:1,offset:.2},
       {transform:'perspective(900px) rotateX(0deg)',opacity:1,offset:1}]:
     [{transform:'perspective(900px) rotateX(0deg) translateY(0)',opacity:1,offset:0},
-      {opacity:1,offset:.4},{opacity:.4,offset:.85},
-      {transform:'perspective(900px) rotateX(88deg) translateY(-38%)',opacity:0,offset:1}];}
+      {transform:'perspective(900px) rotateX(28deg) translateY(-4%) scaleX(.995)',opacity:1,offset:.3},
+      {transform:'perspective(900px) rotateX(72deg) translateY(-12%) scaleX(.985)',opacity:.7,offset:.75},
+      {transform:'perspective(900px) rotateX(90deg) translateY(-16%) scaleX(.98)',opacity:0,offset:1}];}
   function rowFrames(track,from,to,mobile){
     // The illuminated complete row travels, including its name and total.
     // Column crossings wrap vertically at the board edges.

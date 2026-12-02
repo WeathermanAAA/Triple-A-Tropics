@@ -1010,7 +1010,7 @@
     fill.style.clipPath='inset(0)';fill.style.opacity='1';
     scores[id]+=amount;numberTo(id,scores[id]);
   }
-  async function osloFlight(amount,start,end,clock,token,small=false,onLand=()=>{}) {
+  async function osloFlight(amount,start,end,clock,token,small=false,onLand=()=>{},delay=0) {
     if(reduced||!start.width||!end.width){
       onLand();return small||(await clock.wait(oslo.timing.land)&&token===runToken);
     }
@@ -1019,9 +1019,10 @@
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:`${end.height/box.width*73}cqw`});
     const glow=document.createElement('span');glow.className='oslo-flight-glow';tile.append(glow);$('broadcast').append(tile);
     const duration=small?oslo.timing.smallFlight:oslo.timing.flight;
+    tile.style.opacity='0';glow.style.opacity='0';
     const done=await Promise.all([
-      clock.animate(tile,oslo.flightFrames(start,end,box,small),{duration,easing:'linear'}),
-      clock.animate(glow,[{opacity:0,offset:0},{opacity:1,offset:.2},{opacity:1,offset:.75},{opacity:small?0:1,offset:1}],{duration,easing:'linear'})
+      clock.animate(tile,oslo.flightFrames(start,end,box,small).map(frame=>({...frame,opacity:1})),{duration,delay,easing:'linear'}),
+      clock.animate(glow,[{opacity:0,offset:0},{opacity:1,offset:.2},{opacity:1,offset:.75},{opacity:small?0:1,offset:1}],{duration,delay,easing:'linear'})
     ]);
     if(done.includes(false)||token!==runToken){tile.remove();return false;}
     onLand();
@@ -1035,6 +1036,7 @@
     const awards=Object.entries(ballot).filter(([,p])=>p<=7).sort((a,b)=>b[1]-a[1]);
     const compact=!isMobile()&&document.documentElement.dataset.theme==='2010',targets=new Map();
     if(compact){
+      for(const chip of $('pointsTray').children)chip.style.opacity='0';
       $('broadcast').dataset.osloView='intro';syncBackdrop();
       if(!await clock.wait(oslo.timing.intro)||token!==runToken)return false;
       for(const [id,p] of awards){
@@ -1044,25 +1046,35 @@
         const flagBox=document.createElement('span');flagBox.className='oslo-list-flag';flag(id,flagBox,true);
         const name=document.createElement('span');name.className='oslo-list-name';name.textContent=byId(id).name;
         const total=document.createElement('span');total.className='oslo-list-total';total.textContent=p;
-        content.append(flagBox,name,total);row.append(content,badge);$('osloInset').append(row);targets.set(id,{badge,content});
+        const shade=document.createElement('span');shade.className='oslo-plate-shade';
+        content.append(flagBox,name,total);row.append(shade,content,badge);$('osloInset').append(row);targets.set(id,{badge,content});
       }
       $('broadcast').dataset.osloView='plates';
       const plates=[...$('osloInset').children].map((row,i)=>clock.animate(row,oslo.plateFrames(),{duration:oslo.timing.plate,delay:i*oslo.timing.plateStagger,easing:'ease-out'}));
       plates.push(clock.animate($('osloHosts'),[{opacity:1},{opacity:0}],{duration:oslo.timing.plate,easing:'linear'}));
+      // The tray is already arriving while the last plates flatten. Queue
+      // both tracks together; hiding it through the plate phase used to flash
+      // the gold discs for a frame and then restart the entire tray.
+      const tray=[...$('pointsTray').children].map((chip,i)=>clock.animate(chip,
+        [{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'scale(1)'}],
+        {duration:oslo.timing.tray,delay:oslo.timing.trayStart+i*oslo.timing.trayStagger,easing:'ease-out'}));
+      plates.push(clock.wait(oslo.timing.smallStart));
       if((await Promise.all(plates)).includes(false)||token!==runToken)return false;
       $('broadcast').dataset.osloView='list';syncBackdrop();
-      if((await Promise.all([...$('pointsTray').children].map((chip,i)=>clock.animate(chip,[{opacity:0,transform:'translateX(-35%)'},{opacity:1,transform:'translateX(0)'}],{duration:oslo.timing.tray,delay:i*40,easing:'ease-out'})))).includes(false)||token!==runToken)return false;
       const boxes=new Map(awards.map(([id,p])=>[id,{start:$('pointsTray').children[points.indexOf(p)].getBoundingClientRect(),end:targets.get(id).badge.getBoundingClientRect()}]));
       const done=await Promise.all(awards.map(async([id,p])=>{
-        if(!await clock.wait((p-1)*oslo.timing.stagger)||token!==runToken)return false;
-        const chip=$('pointsTray').children[points.indexOf(p)];chip.classList.add('used');chip.style.opacity='';
+        const chip=$('pointsTray').children[points.indexOf(p)],delay=(p-1)*oslo.timing.stagger;
         const {start,end}=boxes.get(id),{content,badge}=targets.get(id);
-        const flight=osloFlight(p,start,end,clock,token,true);
-        const names=clock.animate(content,[{opacity:0},{opacity:1}],{duration:oslo.timing.smallFlight,easing:'ease-in'});
-        if((await Promise.all([flight,names])).includes(false)||token!==runToken)return false;
-        badge.style.opacity='1';osloLand(id,p);return true;
+        // Native delays keep every disc on the same timeline through a pause
+        // or an immediate speed change, including discs still in the tray.
+        const departure=clock.animate(chip,[{opacity:0},{opacity:0}],{duration:1,delay,easing:'linear'});
+        const flight=osloFlight(p,start,end,clock,token,true,()=>{
+          badge.style.opacity='1';chip.classList.add('used');osloLand(id,p);
+        },delay);
+        const names=clock.animate(content,[{opacity:0},{opacity:1}],{duration:320,delay:delay+160,easing:'linear'});
+        return !(await Promise.all([departure,flight,names])).includes(false)&&token===runToken;
       }));
-      if(done.includes(false)||token!==runToken)return false;
+      if(done.includes(false)||(await Promise.all(tray)).includes(false)||token!==runToken)return false;
       order=ranked();layout();
     }else{
       for(const [id,p] of [...awards].reverse()){
@@ -1082,15 +1094,17 @@
     const fold=list.flatMap((row,i)=>{
       const options={duration:oslo.timing.fold,delay:(6-i)*oslo.timing.foldStagger,easing:'linear'};
       return [clock.animate(row,oslo.plateFrames(false),options),
-        clock.animate(row.querySelector('.oslo-list-content'),[{opacity:1,offset:0},{opacity:.22,offset:.45},{opacity:0,offset:.85},{opacity:0,offset:1}],options)];
+        clock.animate(row.querySelector('.oslo-plate-shade'),[{opacity:0},{opacity:.85,offset:.55},{opacity:.95}],options),
+        clock.animate(row.querySelector('.oslo-list-content'),[{opacity:1,offset:0},{opacity:.45,offset:.45},{opacity:0,offset:.85},{opacity:0,offset:1}],options)];
     });
     if((await Promise.all(fold)).includes(false)||token!==runToken)return false;
     rows.forEach(row=>{row.style.opacity='0';});
     $('broadcast').dataset.osloView='expanding';
     const incoming=order.flatMap((c,i)=>{
       const row=rows.get(c.id),delay=(i%track.geometry.rowsPerColumn)*oslo.timing.boardStagger;
-      return [clock.animate(row,[{opacity:0},{opacity:1}],{duration:oslo.timing.boardIn,delay,easing:'linear'}),
-        clock.animate(row.querySelector('.row-body'),oslo.plateFrames(),{duration:oslo.timing.boardIn,delay,easing:'ease-out'})];
+      // The feed resolves complete rows top-to-bottom; flags, glass and ink
+      // share one opacity track rather than flipping only the plate behind them.
+      return [clock.animate(row,[{opacity:0},{opacity:1}],{duration:oslo.timing.boardIn,delay,easing:'linear'})];
     });
     if((await Promise.all(incoming)).includes(false)||token!==runToken)return false;
     clearOsloInset();return true;

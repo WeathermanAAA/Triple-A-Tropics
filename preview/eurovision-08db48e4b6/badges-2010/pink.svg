@@ -1,17 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
  <defs>
-  <filter id="soft" x="-.08" y="-.08" width="1.16" height="1.16"><feGaussianBlur stdDeviation="1.05"/></filter>
-  <linearGradient id="body" x2=".25" y2="1"><stop stop-color="#ed39ac"/><stop offset=".47" stop-color="#bc2084"/><stop offset="1" stop-color="#811254"/></linearGradient>
-  <radialGradient id="rim"><stop offset=".69" stop-color="#f653b4" stop-opacity="0"/><stop offset=".87" stop-color="#fc92d4" stop-opacity=".12"/><stop offset=".94" stop-color="#fc92d4" stop-opacity=".88"/><stop offset="1" stop-color="#491141" stop-opacity=".12"/></radialGradient>
-  <radialGradient id="upper" cx=".27" cy=".19" r=".71"><stop stop-color="#ff9cd2" stop-opacity=".65"/><stop offset=".28" stop-color="#ff9cd2" stop-opacity=".33"/><stop offset=".7" stop-color="#ff9cd2" stop-opacity="0"/></radialGradient>
-  <radialGradient id="lower" cx=".74" cy=".78" r=".48"><stop stop-color="#ff9cd2" stop-opacity=".24"/><stop offset=".45" stop-color="#fc92d4" stop-opacity=".1"/><stop offset="1" stop-color="#ff9cd2" stop-opacity="0"/></radialGradient>
-  <linearGradient id="edge" x2=".75" y2="1"><stop stop-color="#ff9cd2" stop-opacity=".8"/><stop offset=".35" stop-color="#fc92d4" stop-opacity=".3"/><stop offset=".65" stop-color="#491141" stop-opacity=".12"/><stop offset="1" stop-color="#fc92d4" stop-opacity=".65"/></linearGradient>
+  <filter id="soft" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="1.5"/></filter>
+  <linearGradient id="body" x2=".3" y2="1"><stop stop-color="#f833b2"/><stop offset=".48" stop-color="#c31980"/><stop offset="1" stop-color="#8d175f"/></linearGradient>
+  <radialGradient id="rim"><stop offset=".68" stop-color="#ff72c6" stop-opacity="0"/><stop offset=".86" stop-color="#ff72c6" stop-opacity=".12"/><stop offset=".96" stop-color="#ff72c6" stop-opacity=".7"/><stop offset="1" stop-color="#ff72c6" stop-opacity=".3"/></radialGradient>
+  <radialGradient id="light" cx=".27" cy=".18" r=".7"><stop stop-color="#ff91d6" stop-opacity=".75"/><stop offset=".36" stop-color="#ff91d6" stop-opacity=".3"/><stop offset=".8" stop-color="#ff91d6" stop-opacity="0"/></radialGradient>
+  <radialGradient id="crescent" cx=".64" cy=".85" r=".5"><stop stop-color="#ff72c6" stop-opacity=".4"/><stop offset=".65" stop-color="#ff72c6" stop-opacity="0"/></radialGradient>
  </defs>
  <g filter="url(#soft)">
- <circle cx="64" cy="64" r="64" fill="url(#body)"/>
- <circle cx="64" cy="64" r="64" fill="url(#rim)"/>
- <circle cx="64" cy="64" r="64" fill="url(#upper)"/>
- <circle cx="64" cy="64" r="64" fill="url(#lower)"/>
- <circle cx="64" cy="64" r="61.5" fill="none" stroke="url(#edge)" stroke-width="2.4"/>
-</g>
+  <circle cx="64" cy="64" r="63" fill="url(#body)"/>
+  <circle cx="64" cy="64" r="63" fill="url(#rim)"/>
+  <circle cx="64" cy="64" r="63" fill="url(#light)"/>
+  <circle cx="64" cy="64" r="63" fill="url(#crescent)"/>
+ </g>
 </svg>
