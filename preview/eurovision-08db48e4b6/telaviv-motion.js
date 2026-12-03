@@ -6,7 +6,7 @@
   // Dialogue/reaction holds are shortened; graphic movement is frame-fitted.
   const timing=Object.freeze({intro:480,listIn:520,listStagger:80,listRead:1280,
     hostOut:480,hostDelay:160,boardDelay:280,boardIn:560,boardStagger:80,count:560,read:360,
-    flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,twelveMove:680,twelveRead:800,dimDelay:120,dim:400,move:1040,hold:800,retire:440,twelveRankEase:'cubic-bezier(.3,0,.7,1)',rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
+    flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,goldParticles:1080,goldEmission:640,twelveMove:680,twelveRead:800,dimDelay:120,dim:400,move:1040,hold:800,retire:440,twelveRankEase:'cubic-bezier(.3,0,.7,1)',rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
   const publicTiming=Object.freeze({badgeIn:240,read:1000,wash:520,countDelay:240,count:640,move:1040,hold:640,retire:200});
   function flightFrames(start,end){
     const x=(start.left-end.left)/end.width*100,y=(start.top-end.top)/end.height*100;
@@ -46,6 +46,31 @@
     {offset:.72,transform:`translate3d(${travel*.8}%,0,0) scaleX(1.3)`},
     {offset:1,transform:`translate3d(${travel}%,0,0) scaleX(1)`}
   ];}
-  function rowFrames(track,from,to,mobile){return [{transform:track.transformAt(from,mobile),opacity:1},{transform:track.transformAt(to,mobile),opacity:1}];}
-  return Object.freeze({timing,publicTiming,flightFrames,flightTurnFrames,rowFrames,compactDelay,sweepFrames});
+  // Azerbaijan's gold row, source 11563.66–11564.34. Track ink x715→221;
+  // its neighbors share the same progress. Fit the final two source frames
+  // explicitly rather than adding a bounce or snapping from an approximate ease.
+  const rankTimes=[0,20,60,100,140,180,220,260,300,340,380,420,460,500,540,580,620,660,680];
+  const rankPixels=[0,1,13,33,59,92,128,167,207,249,290,331,370,406,437,464,483,493,494];
+  function rankProgress(time){
+    const t=Math.max(0,Math.min(680,time));let k=0;
+    while(k<rankTimes.length-2&&rankTimes[k+1]<t)k++;
+    const slope=i=>{
+      if(i===0||i===rankTimes.length-1)return 0;
+      const a=(rankPixels[i]-rankPixels[i-1])/(rankTimes[i]-rankTimes[i-1]);
+      const b=(rankPixels[i+1]-rankPixels[i])/(rankTimes[i+1]-rankTimes[i]);
+      return 2*a*b/(a+b);
+    };
+    const h=rankTimes[k+1]-rankTimes[k],u=(t-rankTimes[k])/h;
+    return ((2*u**3-3*u*u+1)*rankPixels[k]+(u**3-2*u*u+u)*h*slope(k)+(-2*u**3+3*u*u)*rankPixels[k+1]+(u**3-u*u)*h*slope(k+1))/494;
+  }
+  function rowFrames(track,from,to,mobile,settle=false){
+    const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
+    if(!settle)return [{transform:start,opacity:1},{transform:end,opacity:1}];
+    const xy=transform=>transform.match(/[-\d.]+(?=%)/g).map(Number),a=xy(start),b=xy(end);
+    return Array.from({length:69},(_,i)=>{
+      const u=rankProgress(i*10),position=a.map((v,j)=>Number((v+(b[j]-v)*u).toFixed(8)));
+      return {offset:i/68,opacity:1,transform:i===0?start:i===68?end:`translate(${position[0]}%, ${position[1]}%)`};
+    });
+  }
+  return Object.freeze({timing,publicTiming,flightFrames,flightTurnFrames,rowFrames,rankProgress,compactDelay,sweepFrames});
 });

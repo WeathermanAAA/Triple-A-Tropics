@@ -28,6 +28,7 @@
   // The dense appearance comes from independent subpixel grains and brief
   // streaks; no repeated clusters, box shadows, or shared particle motion.
   const profiles=Object.freeze({
+    telavivGold:{count:1800,color:'#fff4d3',life:[220,580],size:[.65,2.1],brightness:1.5},
     telaviv:{count:360,color:'#89e6ff',life:[90,240],size:[.6,1.9],brightness:1.25},
     rise:{count:620,color:'#b4f6ff',life:[300,720],size:[.8,2.1],brightness:1.2},
     stockholm:{count:720,color:'#efffff',life:[200,450],size:[.7,1.9],brightness:1.2},
@@ -35,9 +36,29 @@
     gold:{count:260,color:'#fffddd',life:[110,260],size:[.4,1.4],brightness:.8},
     public:{count:360,color:'#b4fff0',life:[180,380],size:[.45,1.6],brightness:.8}
   });
-  function build({kind,seed,duration,width,height,emission=duration*.8,anchor,scale=1,mobile=false}){
+  // KAN 2019: a moving cream front sheds a fine wake, then the right rim
+  // continues to sparkle briefly. Emission and decay have separate clocks;
+  // finishing the bar must not cut the remaining grains off in one frame.
+  function goldField({seed,duration,width,height,emission,scale,mobile,sweep=440,inlet=.19747899}){
+    const profile=profiles.telavivGold,rand=random(seed),count=Math.round(profile.count*(mobile?.5:1));
+    return Array.from({length:count},(_,i)=>{
+      const birth=Math.min(emission,duration-1)*(i+rand()*.8)/count;
+      const u=clamp(birth/sweep),edge=(inlet+(1-inlet)*u)*width;
+      const y=(rand()*1.12-.06)*height,side=y<height*.5?-1:1;
+      const size=(profile.size[0]+rand()**2*(profile.size[1]-profile.size[0]))*scale;
+      const glint=rand()<.22;
+      return {birth,life:Math.min(duration-birth,220+rand()*360),
+        x:edge+(rand()-.7)*12*scale,y,dx:(rand()-.58)*18*scale,
+        dy:side*(4+rand()*20)*scale,eddy:(rand()-.5)*12*scale,
+        width:size*(glint?1.4:1),height:size,
+        peak:(.55+rand()*.5)*profile.brightness,phase:rand()*Math.PI*2,frequency:1+rand()*3,
+        glint,color:profile.color};
+    });
+  }
+  function build({kind,seed,duration,width,height,emission=duration*.8,anchor,scale=1,mobile=false,sweep,inlet}){
     const profile=profiles[kind];if(!profile)throw new RangeError('Unknown particle profile');
     if(![duration,width,height,scale].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Particle geometry and duration must be positive');
+    if(kind==='telavivGold')return goldField({seed,duration,width,height,emission,scale,mobile,sweep,inlet});
     const rand=random(seed),count=Math.round(profile.count*(mobile?.5:1)),particles=[];
     for(let i=0;i<count;i++){
       const birth=Math.min(emission,duration-1)*Math.pow((i+rand()*.7)/count,kind==='rise'?1.25:1);
@@ -73,7 +94,7 @@
     const box=parent.getBoundingClientRect();if(!box.width||!box.height)return true;
     const scale=Math.max(options.scale||1,options.mobile?.55:0);
     const specs=build({...options,scale,width:box.width,height:box.height});
-    const canvas=document.createElement('canvas');canvas.className='esc-particle-field';canvas.setAttribute('aria-hidden','true');
+    const canvas=document.createElement('canvas');canvas.className='esc-particle-field';canvas.dataset.kind=options.kind;canvas.setAttribute('aria-hidden','true');
     const dpr=Math.min(2,typeof devicePixelRatio==='number'?devicePixelRatio:1);
     // Include the full wake, even after its tile slides sideways. A canvas
     // cannot overflow its bitmap like the old DOM particles could.
@@ -94,6 +115,7 @@
     const point={},shift=[0,0];
     const draw=time=>{
       ctx.clearRect(0,0,width,height);ctx.fillStyle=profiles[options.kind].color;
+      ctx.globalCompositeOperation=options.kind==='telavivGold'?'lighter':'source-over';
       const offset=options.anchor?options.anchor(time):[0,0];shift[0]=offset[0]*box.width/100;shift[1]=offset[1]*box.height/100;
       for(const p of specs){
         sample(p,time,shift,point);if(point.alpha<.012)continue;
@@ -101,7 +123,11 @@
         ctx.globalAlpha=point.alpha;
         ctx.fillRect(x,y,Math.max(.35*scale,point.width),Math.max(.35*scale,point.height));
         // Rare, very low-opacity halos soften bright pinpoints, not clusters.
-        if(p.glint&&point.alpha>.3){ctx.globalAlpha=point.alpha*.065;ctx.fillRect(x-1.1*scale,y-1.1*scale,point.width+2.2*scale,point.height+2.2*scale);}
+        if(p.glint&&point.alpha>.3){
+          const warm=options.kind==='telavivGold',radius=(warm?2:1.1)*scale;
+          ctx.globalAlpha=point.alpha*(warm?.11:.065);
+          ctx.fillRect(x-radius,y-radius,point.width+radius*2,point.height+radius*2);
+        }
       }
       ctx.globalAlpha=1;
     };

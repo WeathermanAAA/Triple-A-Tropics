@@ -76,7 +76,7 @@
 [data-theme="2019"] .broadcast[data-phase="public"] .award-fill{background:linear-gradient(90deg,#10528d,#126fb8)}
 [data-theme="2019"] .telaviv-public-sweep{position:absolute;left:0;top:0;width:19.747899%;height:100%;z-index:7;pointer-events:none;transform-origin:left center;background:linear-gradient(90deg,#eefbffb8,#f6eeb8eb 12%,#f5ecb6eb 90%,#fffceaba);box-shadow:0 0 .3cqw #fff6b999}
 [data-theme="2019"] .telaviv-gold>.lisbon-mask{background:linear-gradient(90deg,#fffde0,#f4edbb);overflow:hidden;box-shadow:0 0 .5cqw #fff4bb80}
-[data-theme="2019"] .telaviv-gold-front{position:absolute;right:-1%;top:-12%;width:22%;height:124%;pointer-events:none;background:linear-gradient(90deg,transparent,#fffefa9c 28%,#fffef2f5 70%,#fffce28c 91%,transparent);filter:blur(.16cqw)}
+[data-theme="2019"] .telaviv-gold-front{position:absolute;right:-1%;top:-12%;width:22%;height:124%;pointer-events:none;background:linear-gradient(90deg,transparent,#fffefa9c 28%,#fffef2f5 70%,#fffce28c 91%,transparent);filter:blur(.22cqw)}
 [data-theme="2019"] .telaviv-gold .lisbon-surface{z-index:1}
 [data-theme="2019"] .row-body .score-total[data-digits="4"]{font-size:1.2cqw}
 [data-theme="2019"] .broadcast[data-phase="public"]{background:radial-gradient(ellipse at 17% 80%,#174e7d,transparent 62%),radial-gradient(ellipse at 70% 12%,#153d64,transparent 70%),#07162f}
@@ -130,3 +130,10 @@
 /* Unawarded rows recede behind the twelve-point result before it moves.
    A navy veil preserves the glass beneath; row opacity would erase it. */
 [data-theme="2019"] .telaviv-dim{position:absolute;inset:0;z-index:8;background:#102746;opacity:0;pointer-events:none}
+
+/* The glitter is a live, separately decaying field, outside the cream mask.
+   Its soft front can spill over a row without clipping the type or flags. */
+[data-theme="2019"] .broadcast .scoreboard{overflow-clip-margin:1.6cqw}
+[data-theme="2019"] .telaviv-gold-sparks{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:9}
+[data-theme="2019"] .telaviv-gold-bloom{position:absolute;top:-95%;width:14%;height:290%;opacity:0;transform:translate3d(-50%,0,0);background:radial-gradient(ellipse,#fffef2d9 0,#fff9d480 22%,#fff2bd38 44%,transparent 72%);filter:blur(.22cqw)}
+[data-theme="2019"] .point-chip:last-child.used{background:transparent;color:#24b4ed;box-shadow:inset 0 -.42cqw #fffdce;opacity:1}

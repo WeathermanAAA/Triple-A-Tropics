@@ -271,7 +271,7 @@
     const card=row.querySelector('.rotterdam-card');if(card)card.style.transform='';
     if(document.documentElement.dataset.theme==='2021'){const total=row.querySelector('.score-total');total.style.transform='';total.style.opacity='';}
     row.querySelectorAll('.rotterdam-depth,.rotterdam-completion').forEach(n=>n.remove());
-    row.querySelectorAll('.public-sweep,.telaviv-dim').forEach(n=>n.remove());
+    row.querySelectorAll('.public-sweep,.telaviv-dim,.telaviv-gold-sparks').forEach(n=>n.remove());
     if(fill.classList.contains('lisbon-twelve-wash')){fill.classList.remove('lisbon-twelve-wash','telaviv-gold');fill.replaceChildren();}
     row.querySelectorAll('.baku-row-flash,.malmo-shimmer,.malmo-row-crystal,.malmo-score-live').forEach(n=>n.remove());
     row.querySelectorAll('.liverpool-cue,.liverpool-score-cover,.liverpool-completion').forEach(n=>n.remove());
@@ -1848,6 +1848,23 @@
     if(done&&token===runToken){const badge=row.querySelector('.award-tile');active.add(id);row.classList.add('twelve','lisbon-twelve-reveal');badge.textContent='12';badge.style.clipPath='inset(0)';}
     tile.remove();return done&&token===runToken;
   }
+  async function telavivGoldWake(id,clock,token){
+    if(reduced||document.documentElement.dataset.theme!=='2019')return true;
+    const t=telaviv.timing,row=rows.get(id),box=row.getBoundingClientRect();
+    const inlet=row.querySelector('.flag-slot').getBoundingClientRect().width/box.width;
+    const field=document.createElement('span');field.className='telaviv-gold-sparks';field.setAttribute('aria-hidden','true');
+    const bloom=document.createElement('span');bloom.className='telaviv-gold-bloom';bloom.style.left=`${inlet*100}%`;field.append(bloom);row.append(field);
+    const travel=(1-inlet)/.14*100;
+    try{
+      const result=await Promise.all([
+        particles.play(field,clock,{kind:'telavivGold',seed:`gold-${id}-${cursor}`,duration:t.goldParticles,emission:t.goldEmission,
+          sweep:t.twelveFill,inlet,mobile:isMobile(),scale:$('broadcast').getBoundingClientRect().width/1920}),
+        clock.animate(bloom,[{transform:'translate3d(-50%,0,0)'},{transform:`translate3d(${travel-50}%,0,0)`}],{duration:t.twelveFill,easing:'linear'}),
+        clock.animate(bloom,[{opacity:0},{opacity:.9,offset:.07},{opacity:.75,offset:t.twelveFill/t.goldParticles},{opacity:.2,offset:.7},{opacity:0}],{duration:t.goldParticles,easing:'linear'})
+      ]);
+      return !result.includes(false)&&token===runToken;
+    }finally{field.remove();}
+  }
   async function telavivGold(id,clock,token){
     if(document.documentElement.dataset.theme!=='2019')return goldAward(id,12,clock,token,{...telaviv.timing,twelveFillEase:'linear',twelveCountDelay:0});
     const t=telaviv.timing,row=rows.get(id),fill=row.querySelector('.award-fill'),tile=row.querySelector('.award-tile');
@@ -1870,13 +1887,13 @@
     row.classList.remove('lisbon-twelve-reveal');fill.classList.remove('lisbon-twelve-wash','telaviv-gold');fill.replaceChildren();
     return lisbonCount(id,12,clock,token,t.twelveCount);
   }
-  async function telavivReorder(clock,token,duration,easing=telaviv.timing.rankEase){
+  async function telavivReorder(clock,token,duration,settle=false){
     const next=ranked(),moves=[];
     next.forEach((c,to)=>{
       const from=order.findIndex(old=>old.id===c.id);if(from===to)return;
       // Original bars stay 476px wide. Their overlap during a crossing is
       // occlusion, not a shrinking body or a separately moving score.
-      moves.push(clock.animate(rows.get(c.id),telaviv.rowFrames(track,from,to,isMobile()),{duration,easing}));
+      moves.push(clock.animate(rows.get(c.id),telaviv.rowFrames(track,from,to,isMobile(),settle),{duration,easing:settle?'linear':telaviv.timing.rankEase}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
@@ -1924,13 +1941,18 @@
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12);focusAward(id);tone('twelve');
       if(!await telavivFlight(id,clock,token))return;
-      if(!await telavivGold(id,clock,token))return;
-      $('pointsTray').lastElementChild.classList.add('used');juryCount++;
-      if((await Promise.all([clock.wait(t.hold),telavivDim(clock,token)])).includes(false)||token!==runToken)return;
-      if(!await telavivReorder(clock,token,t.twelveMove,t.twelveRankEase))return;
-      if(!await clock.wait(t.twelveRead)||token!==runToken)return;
-      focusAward(id);
-      if((await Promise.all([retireJuryAwards(clock,token,t.retire,true),telavivDim(clock,token,true)])).includes(false)||token!==runToken)return;
+      // The particle wake continues through the count/read without delaying
+      // either cue. Both branches belong to this cancellable reveal clock.
+      const completed=await Promise.all([telavivGoldWake(id,clock,token),(async()=>{
+        if(!await telavivGold(id,clock,token))return false;
+        $('pointsTray').lastElementChild.classList.add('used');juryCount++;
+        if((await Promise.all([clock.wait(t.hold),telavivDim(clock,token)])).includes(false)||token!==runToken)return false;
+        if(!await telavivReorder(clock,token,t.twelveMove,true))return false;
+        if(!await clock.wait(t.twelveRead)||token!==runToken)return false;
+        focusAward(id);
+        return (await Promise.all([retireJuryAwards(clock,token,t.retire,true),telavivDim(clock,token,true)])).every(Boolean);
+      })()]);
+      if(completed.includes(false)||token!==runToken)return;
       setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
     }
   }
