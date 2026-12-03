@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'));
-  else root.ESC2016Engine = factory(root.ESCOddsArchive);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'), require('./replay-archive.js'));
+  else root.ESC2016Engine = factory(root.ESCOddsArchive, root.ESCReplayArchive);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives, replayArchives) {
   'use strict';
 
   const POINTS = Object.freeze([12, 10, 8, 7, 6, 5, 4, 3, 2, 1]);
@@ -165,9 +165,66 @@
     return 0;
   }
 
+  function getReplayArchive(data, year = 2016) {
+    const archive = replayArchives?.[String(year)];
+    if (!archive) throw new Error('No verified replay is available for ' + year + '.');
+    // Preserve the established 2016 record byte-for-byte, including its tie order.
+    return Number(year) === 2016 ? {...archive, ...data, sources:archive.sources, year:2016} : archive;
+  }
+
+  function createReplay(data, options) {
+    const source = getReplayArchive(data, options.replayYear ?? 2016);
+    const omitted = options.omittedIds ?? [];
+    const known = new Set(source.contestants.map(c => c.id));
+    if (!Array.isArray(omitted) || new Set(omitted).size !== omitted.length || omitted.some(id => !known.has(id))) {
+      throw new Error('Choose omitted countries from this year’s finalists.');
+    }
+    const omittedIds = [...omitted].sort(), absent = new Set(omittedIds);
+    const contestants = copy(source.contestants.filter(c => !absent.has(c.id)));
+    if (contestants.length < 11) throw new Error('Keep at least 11 finalists so every delegation can award a full ballot without self-voting.');
+    const voters = copy(source.voters), seed = String(options.seed ?? 'replay-' + source.year);
+    const archive = getOddsArchive(source.year);
+    if (omittedIds.length && !archive) throw new Error('Archived odds are required to redistribute this year’s points.');
+    const reallocation = [];
+    const redistribute = (ballots, stage) => Object.fromEntries(Object.entries(ballots).map(([voter, original]) => {
+      const ballot = Object.fromEntries(Object.entries(original).filter(([id]) => !absent.has(id)));
+      const freed = Object.entries(original).filter(([id]) => absent.has(id)).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+      for (const [omitted, points] of freed) {
+        const market = stage === 'public' ? 'televote' : 'jury';
+        const eligible = contestants.filter(c => c.id !== voter && !Object.hasOwn(ballot,c.id));
+        const candidates = eligible.map(c => {
+          const overall = archive.odds[c.id] ?? archive.neutralOdds;
+          const stagePrice = source.format === 'combined' ? overall : archive.markets?.[market]?.odds[c.id] ?? overall;
+          const random = seededRandom(JSON.stringify([seed,'replay',source.year,stage,voter,omitted,c.id]))();
+          // Existing awards never move. Only a vacant award is drawn, using
+          // the same 95/5 stage/overall log blend as the contest odds model.
+          return {id:c.id, score:-.05*Math.log(overall)-.95*Math.log(stagePrice)-Math.log(-Math.log(Math.max(1e-9,random)))};
+        }).sort((a,b) => b.score-a.score || a.id.localeCompare(b.id));
+        if (!candidates.length) throw new Error('Not enough eligible finalists to redistribute an award.');
+        const recipient = candidates[0].id;
+        ballot[recipient] = points;
+        reallocation.push({stage,voter,omitted,recipient,points});
+      }
+      return [voter,ballot];
+    }));
+    const juryVotes = redistribute(source.juryVotes,'jury'), televoteVotes = redistribute(source.televoteVotes,'public');
+    const juryTotals = totals(contestants,juryVotes), televoteTotals = totals(contestants,televoteVotes);
+    const settings = {...normalizedSettings(contestants,voters,{},'historical',seed),replayYear:source.year,omittedIds};
+    const contest = {mode:'historical',seed,settings,year:source.year,city:source.city,format:source.format,
+      modified:omittedIds.length>0,publicOrderRule:source.publicOrderRule,contestants,voters,juryVotes,televoteVotes,
+      combinedVotes:source.format==='combined'?juryVotes:null,juryTotals,televoteTotals,reallocation};
+    if (!contest.modified) contest.televoteOrder = [...source.televoteOrder];
+    else if (source.format === 'combined') contest.televoteOrder = [];
+    else if (source.publicOrderRule === 'jury-ascending') contest.televoteOrder = rank(contest,juryTotals,{phase:'jury'}).reverse().map(c=>c.id);
+    else contest.televoteOrder = [...contestants].sort((a,b)=>televoteTotals[a.id]-televoteTotals[b.id] ||
+      -compareCountback(televoteVotes,a.id,b.id) || b.runningOrder-a.runningOrder).map(c=>c.id);
+    return contest;
+  }
+
   function createContest(data, options = {}) {
     const mode = options.mode || 'historical';
     if (!['historical', 'random'].includes(mode)) throw new Error('Unknown contest mode: ' + mode);
+    if (mode === 'historical') return createReplay(data,options);
     const contestants = mode === 'historical' ? copy(data.contestants) :
       selectCountries(data, options.finalistIds === undefined ? data.contestants.map(country => country.id) : options.finalistIds, 'Finalist', 11)
         .map((country, index) => ({...country, artist: country.artist || '', song: country.song || '', runningOrder: index + 1}));
@@ -264,11 +321,15 @@
       const difference = score(b.id) - score(a.id);
       if (difference) return difference;
       if (juryComplete || finalComplete) {
-        if (contest.mode === 'historical') {
+        if (contest.mode === 'historical' && !contest.modified) {
           const key = finalComplete ? 'finalPlace' : 'juryPlace';
           return a[key] - b[key];
         }
-        const tie = compareCountback(finalComplete ? contest.combinedVotes : contest.juryVotes, a.id, b.id);
+        if (contest.mode === 'historical' && finalComplete && contest.format !== 'combined') {
+          const publicDifference = contest.televoteTotals[b.id] - contest.televoteTotals[a.id];
+          if (publicDifference) return publicDifference;
+        }
+        const tie = compareCountback(finalComplete ? contest.combinedVotes || contest.televoteVotes : contest.juryVotes, a.id, b.id);
         if (tie) return tie;
         return a.runningOrder - b.runningOrder;
       }
@@ -276,5 +337,5 @@
     });
   }
 
-  return Object.freeze({POINTS, TIERS, oddsArchives, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+  return Object.freeze({POINTS, TIERS, oddsArchives, replayArchives, getReplayArchive, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
 });

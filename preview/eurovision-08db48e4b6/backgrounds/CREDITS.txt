@@ -597,3 +597,14 @@ Turin clean-render pass, 2026-12-03
   referenced to that broadcast. The older cleaned optical atlases are retained
   for attribution/history but are no longer loaded or displayed by the app.
   Country names, scores and point boxes are always live simulator elements.
+
+Turin source-wire restoration and GPU country tint, 2026-12-03
+- turin-2022-entry-wave-clean.webp: 49 frames derived from the previously
+  credited entry-wave.webp (RAI/EBU official final, source10969.4–10971.0s).
+  Low-frequency surface changes and fixed right-hand total ink excluded;
+  premultiplied light resampled2x. Used as a rolling optical field over live
+  entrance/award bars, with a separate live point box. No production-master
+  resolution is claimed. The generic translated vector sweep is retired.
+- Country source and national colour treatment unchanged; a single WebGL
+  fragment shader replaces the multiple SVG filter surfaces at runtime.
+Original artwork: Flopicco. Broadcast: RAI/EBU/Eurovision Song Contest.
