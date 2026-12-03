@@ -2696,7 +2696,7 @@
       odds.append(input,level,fallback);weight.dataset.weight=country.id;appealCell.append(appeal);row.append(name,odds,weight,appealCell);$('oddsRows').append(row);
       oddsNodes.set(country.id,{row,country,input,level,weight,appeal});
     });
-    $('marketNote').textContent=$('oddsMarket').value==='overall'?'Overall prices set the shared baseline. Jury and televote prices shape their own vote.':'Independent '+($('oddsMarket').value==='jury'?'jury':'televote')+' prices take priority in this vote, with a smaller overall baseline. “From overall” means no separate price is set.';
+    $('marketNote').textContent='Overall, jury and televote odds all apply together. This menu only changes which values you edit. “From overall” means no separate stage price is set.';
     refreshOddsSummary();updateOddsView();filterOdds();
   }
   const archiveGroup=document.createElement('optgroup');archiveGroup.label='Eurovisionworld archived odds';
