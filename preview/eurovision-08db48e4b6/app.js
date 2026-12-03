@@ -174,7 +174,7 @@
     $('broadcast').dataset.broadcastView='full';
     $('broadcastSmall').replaceChildren();broadcastRows.clear();
     $('broadcastInset').style.opacity='';
-    $('broadcastSmall').style.overflow='';$('broadcastSmall').style.clipPath='';$('turinHostWindow').style.clipPath='';
+    $('broadcastSmall').style.overflow='';$('broadcastSmall').style.opacity='';$('broadcastSmall').style.clipPath='';$('turinHostWindow').style.clipPath='';
     const hostWindow=$('lisbonHostWindow');hostWindow.classList.remove('lisbon-host-exiting');
     const hostMask=hostWindow.querySelector('.lisbon-mask');
     if(hostMask){hostMask.style.transform='translate3d(0,0,0)';hostMask.querySelector('.lisbon-surface').style.transform='translate3d(0,0,0)';}
@@ -1676,39 +1676,53 @@
   }
   function turinWave(row,id,bright=false) {
     const window=document.createElement('span');window.className='turin-wave-window';window.setAttribute('aria-hidden','true');
+    const field=document.createElement('span');field.className='turin-wave-field';
     const wave=document.createElement('span');wave.className=`turin-wave${bright?' bright':''}`;
     const image=document.createElement('img');image.src=turin.waveImage(bright?undefined:liverpool.flagColours(id),bright);image.alt='';
-    wave.append(image);window.append(wave);row.append(window);return {window,wave};
+    const scan=document.createElement('span');scan.className='turin-wave-scan';
+    const wash=document.createElement('span');wash.className='turin-wave-wash';
+    const bloom=document.createElement('span');bloom.className='turin-wave-bloom';
+    wave.append(image);field.append(wash,wave,scan);window.append(bloom,field);row.append(window);return {window,wave,scan,wash,bloom};
+  }
+  function turinWaveTasks(parts,clock,duration,delay=0) {
+    return [clock.animate(parts.wave,turin.waveFrames(),{duration,delay,easing:'linear'}),
+      clock.animate(parts.scan,turin.scanFrames(),{duration:duration*.43,delay,easing:'linear'}),
+      clock.animate(parts.wash,turin.washFrames(),{duration,delay,easing:'linear'}),
+      clock.animate(parts.bloom,turin.washFrames(),{duration,delay,easing:'linear'})];
   }
   async function turinEnter(row,id,clock,token,duration,delay=0) {
-    const {window,wave}=turinWave(row,id);row.style.opacity='1';
+    const parts=turinWave(row,id);row.style.clipPath='inset(0 100% 0 0)';row.style.opacity='1';
     const results=await Promise.all([
       clock.animate(row,turin.entryFrames(),{duration,delay,easing:'linear'}),
-      clock.animate(wave,turin.waveFrames(),{duration,delay,easing:'linear'})
+      ...turinWaveTasks(parts,clock,duration,delay)
     ]);
-    window.remove();if(results.includes(false)||token!==runToken)return false;
+    parts.window.remove();if(results.includes(false)||token!==runToken)return false;
     row.style.clipPath='none';return true;
   }
   async function turinCountry(voter,clock,token,handoff) {
     if(isMobile()||reduced||document.documentElement.dataset.theme!=='2022'){handoff();return true;}
     const t=turin.timing,stage=document.createElement('div');stage.className='turin-country-transition';stage.setAttribute('aria-hidden','true');
-    const mesh=document.createElement('img');mesh.className='turin-country-mesh';mesh.src='backgrounds/turin-2022-sting.svg';mesh.alt='';
+    const mesh=document.createElement('img');mesh.className='turin-country-mesh';mesh.src='backgrounds/turin-2022-sting.svg?v=20261203-turin3';mesh.alt='';
     const disc=document.createElement('div');disc.className='turin-country-disc';disc.textContent=voter.name;
     stage.append(mesh,disc);$('broadcast').append(stage);
     try{
       let done=await Promise.all([
         clock.animate(stage,[{opacity:0},{opacity:1}],{duration:t.stingIn,easing:'linear'}),
-        clock.animate(mesh,[{transform:'scale(.8) rotate(-8deg)'},{transform:'scale(1) rotate(0deg)'}],{duration:t.stingIn,easing:t.easing}),
-        clock.animate(disc,[{transform:'scale(.25)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing})
+        clock.animate(mesh,[{transform:'scale(1.3)',opacity:.2},{transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing}),
+        clock.animate(disc,[{transform:'scale(.18)',opacity:0},{transform:'scale(.73)',opacity:1}],{duration:t.stingIn,easing:t.easing})
       ]);
       if(done.includes(false)||token!==runToken)return false;
-      if(!await clock.wait(t.stingRead)||token!==runToken)return false;
+      done=await Promise.all([
+        clock.animate(disc,[{transform:'scale(.73)'},{transform:'scale(1.02)'}],{duration:t.stingRead,easing:'cubic-bezier(.15,.55,.3,1)'}),
+        clock.animate(mesh,[{transform:'scale(1)'},{transform:'scale(1.04)'}],{duration:t.stingRead,easing:'linear'})
+      ]);
+      if(done.includes(false)||token!==runToken)return false;
       // Replace the previous jury beneath the opaque country medallion.
       handoff();
       done=await Promise.all([
-        clock.animate(stage,[{opacity:1},{opacity:0}],{duration:t.stingOut,easing:'linear'}),
-        clock.animate(mesh,[{transform:'scale(1)'},{transform:'scale(1.8)'}],{duration:t.stingOut,easing:t.easing}),
-        clock.animate(disc,[{transform:'scale(1)',opacity:1},{transform:'scale(2)',opacity:0}],{duration:t.stingOut,easing:t.easing})
+        clock.animate(stage,turin.apertureFrames(),{duration:t.stingOut,easing:'linear'}),
+        clock.animate(mesh,[{transform:'scale(1.04)'},{transform:'scale(1.7)'}],{duration:t.stingOut,easing:'linear'}),
+        clock.animate(disc,[{transform:'scale(1.02)',opacity:1},{transform:'scale(1.1)',opacity:0}],{duration:160,easing:'linear'})
       ]);
       return !done.includes(false)&&token===runToken;
     }finally{stage.remove();}
@@ -1718,7 +1732,8 @@
     if(isMobile()||document.documentElement.dataset.theme!=='2022'){clearBroadcastInset();return true;}
     const t=turin.timing;rows.forEach(row=>{row.style.opacity='0';});
     $('broadcast').dataset.broadcastView='expanding';syncBackdrop();
-    const tasks=[$('turinHostWindow'),$('broadcastSmall')].map(el=>clock.animate(el,[{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],{duration:t.hostOut,easing:'linear'}));
+    const tasks=[clock.animate($('turinHostWindow'),turin.hostFrames(),{duration:t.hostOut,easing:'linear'}),
+      clock.animate($('broadcastSmall'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'})];
     order.forEach((c,i)=>tasks.push(turinEnter(rows.get(c.id),c.id,clock,token,t.boardIn,t.boardDelay+(i%track.geometry.rowsPerColumn)*t.boardStagger)));
     if((await Promise.all(tasks)).includes(false)||token!==runToken)return false;
     clearBroadcastInset();layout();syncBackdrop();return true;
@@ -1746,12 +1761,12 @@
     if(document.documentElement.dataset.theme!=='2022'){
       const done=await commit();tile.style.opacity='1';return done;
     }
-    const {window,wave}=turinWave(row,id,true);
+    const parts=turinWave(row,id,true);
     const done=await Promise.all([
-      clock.animate(wave,turin.waveFrames(),{duration:t.twelve,easing:'linear'}),
+      ...turinWaveTasks(parts,clock,t.twelve),
       clock.animate(tile,turin.badgeFrames(),{duration:t.badge,delay:t.badgeDelay,easing:t.easing}),commit()
     ]);
-    window.remove();return !done.includes(false)&&token===runToken;
+    parts.window.remove();return !done.includes(false)&&token===runToken;
   }
   async function performTurin(event,token,clock) {
     const t=turin.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
