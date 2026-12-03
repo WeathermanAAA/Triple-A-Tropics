@@ -617,3 +617,13 @@ Turin reconstructed rolling strands, 2026-12-03
   in these fields. These are reconstructions, not original Flopicco masters.
   The prior extracted wire atlases remain archived but are no longer loaded.
 All other footage, original identity, flag, sound and font credits remain.
+
+Turin actual-source restoration, 2026-12-03
+The generated entry-threads/award-threads replacements are removed. The app
+again displays turin-2022-entry-wave-hd.webp, credited above, and
+- turin-2022-point-source-aligned.webp: the credited point-wave-hd.webp
+  RAI/EBU source extraction, with x348..406 aligned to the simulator's
+  x350..410 point plate. No wire artwork is generated or substituted.
+Original visual identity/motion: Flopicco. Broadcast: RAI/EBU/Eurovision
+Song Contest, VhyLh5sGRRI. These remain processed broadcast excerpts,
+not production masters. All existing footage/font/flag/sound credits remain.

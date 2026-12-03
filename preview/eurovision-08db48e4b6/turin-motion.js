@@ -34,7 +34,7 @@
     });
   }
   const preparedWaves=new WeakMap();
-  function waveScale(texture){const scale=texture?.naturalWidth/3682;return scale===1||scale===2?scale:0;}
+  function waveScale(texture){const scale=texture?.naturalWidth/3402;return scale===1||scale===2?scale:0;}
   // Match the physical display pixels, avoiding a fixed-size intermediate
   // surface followed by a second browser resize. The light extends 10px above
   // and below the native 60px bar; changing density never changes bar geometry.
@@ -52,7 +52,7 @@
         if(typeof texture.decode==='function')await texture.decode();
         const scale=waveScale(texture);if(!scale){preparedWaves.delete(texture);return false;}
         source=await makeBitmap(texture);
-        for(let i=0;i<49;i++)frames.push(await makeBitmap(source,(i%7*526+2)*scale,(Math.floor(i/7)*84+2)*scale,522*scale,80*scale));
+        for(let i=0;i<49;i++)frames.push(await makeBitmap(source,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale));
         entry.frames=frames;return true;
       }catch{for(const f of frames)f.close?.();preparedWaves.delete(texture);return false;}
       finally{source?.close?.();}
@@ -68,19 +68,23 @@
     palette.forEach((colour,i)=>gradient.addColorStop(i/(palette.length-1),colour));
     waveTints.set(ctx,{key,gradient});return gradient;
   }
+  // The 30fps recording repeats native 25fps images. Blend unique SOURCE
+  // images on an even clock; do not invent a travelling shape or translate
+  // the pixels using the speed of the discarded procedural reconstruction.
+  const sourceFrames=Object.freeze({
+    entry:Object.freeze(Array.from({length:49},(_,i)=>i).filter(i=>![5,11,12,17,23,29,35,41,47].includes(i))),
+    award:Object.freeze(Array.from({length:49},(_,i)=>i).filter(i=>![1,7,13,19,25,31,37,43].includes(i)))
+  });
   function drawWave(ctx,p,w,h,texture,tint){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
     const scale=waveScale(texture);if(p<=0||p>=1||!scale)return;
-    const f=Math.max(0,Math.min(48,p*48)),a=Math.floor(f),b=Math.min(48,a+1),mix=f-a;
+    const sequence=tint?sourceFrames.entry:sourceFrames.award;
+    const f=p*(sequence.length-1),at=Math.floor(f),a=sequence[at],b=sequence[Math.min(sequence.length-1,at+1)],mix=f-at;
     ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalCompositeOperation='lighter';
     for(const [i,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){
       ctx.globalAlpha=alpha;const frame=preparedWaves.get(texture)?.frames?.[i];
-      // Align both adjacent meshes to the exact current sweep position before
-      // blending their changing curvature. Ordinary crossfade produced two
-      // separated sets of strands between frames, especially at slow speeds.
-      const dx=((p-i/48)*(tint?770:680)-20)*w/482,dw=522*w/482;
-      if(frame)ctx.drawImage(frame,0,0,522*scale,80*scale,dx,0,dw,h);
-      else ctx.drawImage(texture,(i%7*526+2)*scale,(Math.floor(i/7)*84+2)*scale,522*scale,80*scale,dx,0,dw,h);
+      if(frame)ctx.drawImage(frame,0,0,482*scale,80*scale,0,0,w,h);
+      else ctx.drawImage(texture,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale,0,0,w,h);
     }
     if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.82;ctx.fillStyle=colourField(ctx,w,h,tint);ctx.fillRect(0,0,w,h);}
     ctx.restore();

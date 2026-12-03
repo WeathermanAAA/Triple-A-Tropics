@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-03T20:49:27Z"
+updated: "2026-12-03T21:08:32Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Official replays with odds-weighted finalist omissions and original voting delegations. Turin now has separate clean rolling entry/award wire fields with aligned frame blending and edge overscan, preserving its cached GPU country transitions. Simulator tests and desktop/mobile checks recorded; unlisted and noindexed."
+    note: "Official replays with odds-weighted finalist omissions and original voting delegations. Actual RAI/EBU Turin wire extracts restored; generated replacements removed. Separate entry/award footage, aligned plate reflection, corrected repeat-frame cadence and cached GPU country transitions. All five simulator tests and desktop/mobile checks pass; unlisted and noindexed."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps
