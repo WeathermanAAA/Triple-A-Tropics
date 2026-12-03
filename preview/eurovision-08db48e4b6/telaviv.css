@@ -116,3 +116,6 @@
    running with the ambient backdrop, including between manual cues. */
 [data-theme="2019"] .broadcast-panel::before{content:"";position:absolute;inset:0;background:url('backgrounds/telaviv-2019-ambient.svg') center/100% 100%;pointer-events:none;opacity:.65}
 @media(prefers-reduced-motion:reduce){[data-theme="2019"] .broadcast-panel::before{display:none}}
+
+/* Native cue time owns the badge mask; no unpausable global CSS transition. */
+[data-theme="2019"] .score-row .award-tile{transition:none}
