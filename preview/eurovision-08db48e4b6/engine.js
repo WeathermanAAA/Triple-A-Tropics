@@ -81,7 +81,22 @@
   // forecast. The result-inspired preset and archived bookmaker inputs stay
   // separate; archived prices never import historical results or votes.
   function getOddsArchive(key){return oddsArchives?.[String(key).replace(/^eurovisionworld-/, '')]||null;}
+  function getArchiveLineup(key, seed = 'new-contest') {
+    const archive=getOddsArchive(key);
+    if(!archive)throw new Error('Unknown odds archive: '+key);
+    // The source table is ranked by market strength. Start from country IDs,
+    // then draw a separate running order without consulting prices or results.
+    const ids=[...archive.finalistIds].sort();
+    const random=seededRandom(JSON.stringify([seed,'archive-running-order',archive.year]));
+    for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+    return ids;
+  }
   function isOddsPreset(key){return ['random','open','frontrunner','even','custom','2016-inspired','reverse'].includes(key)||/^eurovisionworld-/.test(key)&&Boolean(getOddsArchive(key));}
+  function getOddsProfile(data,key,seed,finalistIds){
+    const odds=getOddsPreset(data,key,seed,finalistIds),archive=getOddsArchive(key);
+    const market=kind=>Object.fromEntries(Object.keys(odds).filter(id=>archive?.markets?.[kind]?.odds[id]!==undefined).map(id=>[id,archive.markets[kind].odds[id]]));
+    return {odds,juryOdds:market('jury'),televoteOdds:market('televote')};
+  }
   function getOddsPreset(data, key, seed = 'Stockholm odds', finalistIds) {
     const countries = finalistIds === undefined ? data.contestants : selectCountries(data, finalistIds, 'Finalist', 0);
     if (!countries.length) return {};
@@ -117,7 +132,8 @@
       return [country.id, Number.isFinite(supplied) && supplied >= 1.01 ? supplied : contestants.length];
     }));
     const appeal=Object.fromEntries(contestants.map(country=>{const value=Number(options.appeal?.[country.id]);return [country.id,Number.isFinite(value)?Math.min(100,Math.max(-100,value)):0];}));
-    return {mode, seed, odds, appeal, surprise: clampPercent(options.surprise, 45), split: clampPercent(options.split, 35),
+    const stageOdds=key=>Object.fromEntries(contestants.filter(c=>Number.isFinite(Number(options[key]?.[c.id]))&&Number(options[key][c.id])>=1.01).map(c=>[c.id,Number(options[key][c.id])]));
+    return {mode, seed, odds, juryOdds:stageOdds('juryOdds'),televoteOdds:stageOdds('televoteOdds'),appeal, surprise: clampPercent(options.surprise, 45), split: clampPercent(options.split, 35),
       finalistIds: contestants.map(country => country.id), voterIds: voters.map(country => country.id)};
   }
 
@@ -187,8 +203,13 @@
         // can break through instead of independent ballot noise averaging out.
         const common = -Math.log(settings.odds[country.id]) * oddsInfluence + normal(stream('song',country.id)) * breakthroughScale;
         const taste = normal(stream('taste',country.id)) * Math.pow(split, 1.25) * 1.8 + settings.appeal[country.id]/100*1.5;
-        juryStrength[country.id] = common + taste;
-        publicStrength[country.id] = common - taste;
+        // Each stage market supplies its own signal; overall odds retain a
+        // smaller shared baseline. Missing stage quotes inherit overall odds.
+        // The 95/5 log blend is a simulation model, not implied point shares.
+        const stageBias=key=>settings[key][country.id]===undefined?0:
+          oddsInfluence*.95*Math.log(settings.odds[country.id]/settings[key][country.id]);
+        juryStrength[country.id] = common + stageBias('juryOdds') + taste;
+        publicStrength[country.id] = common + stageBias('televoteOdds') - taste;
       }
       juryVotes = {};
       televoteVotes = {};
@@ -255,5 +276,5 @@
     });
   }
 
-  return Object.freeze({POINTS, TIERS, oddsArchives, getOddsArchive, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+  return Object.freeze({POINTS, TIERS, oddsArchives, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
 });

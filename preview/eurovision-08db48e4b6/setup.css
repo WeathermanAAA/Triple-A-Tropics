@@ -37,3 +37,5 @@
 @media(max-width:760px){.setup-mode-row{flex-wrap:wrap;gap:0;margin-bottom:18px}#settingsDialog .setup-mode-row .mode-switch{margin-bottom:0}.setup-fresh{padding-top:12px}}
 
 #settingsDialog .odds-scroll td:first-child{white-space:normal;overflow-wrap:break-word}
+
+.odds-editor-mode{flex-wrap:wrap}.odds-inherited{display:block;font-size:10px;color:#95aabc;margin-top:5px}.archive-stage-links{display:flex;gap:15px}.archive-stage-links a{color:#9ce9d8;font-size:11px;text-underline-offset:3px}

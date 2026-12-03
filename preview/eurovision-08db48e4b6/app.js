@@ -11,9 +11,9 @@
   const soundPlayer=new window.ESCSound();
   let seedCounter=0;
   const freshSeed=()=>`contest-${Date.now().toString(36)}-${++seedCounter}-${Math.random().toString(36).slice(2,8)}`;
-  const emptySimulation=()=>{const seed=freshSeed();return {preset:'random',odds:{},appeal:{},surprise:45,split:35,seed,oddsSeed:seed,finalistIds:[],voterIds:[],voterMode:'finalists'};};
+  const emptySimulation=()=>{const seed=freshSeed();return {preset:'random',odds:{},juryOdds:{},televoteOdds:{},appeal:{},surprise:45,split:35,seed,oddsSeed:seed,finalistIds:[],voterIds:[],voterMode:'finalists'};};
   let simulation=emptySimulation();
-  let draftOdds={},draftFinalistIds=[],draftVoterIds=[],rosterEditor;
+  let draftOdds={},draftJuryOdds={},draftTelevoteOdds={},draftFinalistIds=[],draftVoterIds=[],rosterEditor;
   const draftCountries=()=>draftFinalistIds.map(id=>data.catalog.find(c=>c.id===id));
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('reducedMotion').checked = reduced;
@@ -2664,34 +2664,39 @@
     oddsNodes.forEach(node=>{node.input.hidden=!decimal;node.level.hidden=decimal;});
     $('oddsColumnTitle').textContent=decimal?'Decimal odds':'Level';
   }
+  function marketMap(){return $('oddsMarket').value==='jury'?draftJuryOdds:$('oddsMarket').value==='televote'?draftTelevoteOdds:draftOdds;}
+  function marketOdds(){return {...draftOdds,...marketMap()};}
+  function setDraftProfile(profile){draftOdds=profile.odds;draftJuryOdds=profile.juryOdds;draftTelevoteOdds=profile.televoteOdds;}
   function refreshOddsSummary(){
-    const shares=engine.oddsShares(draftOdds,draftFinalistIds);
-    oddsNodes.forEach((node,id)=>{node.weight.textContent=`${((shares[id]||0)*100).toFixed(1)}%`;node.level.value=engine.oddsTier(Number(draftOdds[id])||draftFinalistIds.length,draftFinalistIds.length);});
-    const countries=draftCountries(),favourites=[...countries].sort((a,b)=>draftOdds[a.id]-draftOdds[b.id]).slice(0,3);
-    const equal=countries.every(c=>draftOdds[c.id]===draftOdds[draftFinalistIds[0]]);
+    const odds=marketOdds(),shares=engine.oddsShares(odds,draftFinalistIds);
+    oddsNodes.forEach((node,id)=>{node.weight.textContent=`${((shares[id]||0)*100).toFixed(1)}%`;node.level.value=engine.oddsTier(Number(odds[id])||draftFinalistIds.length,draftFinalistIds.length);});
+    const countries=draftCountries(),favourites=[...countries].sort((a,b)=>odds[a.id]-odds[b.id]).slice(0,3);
+    const equal=countries.every(c=>odds[c.id]===odds[draftFinalistIds[0]]);
     $('favouritesSummary').textContent=!countries.length?'':equal?'An even field. Every entrant starts with the same support.':`Leading the field: ${favourites.map(c=>c.name).join(', ')}.`;
     $('setupSummary').textContent=draftFinalistIds.length?`${draftFinalistIds.length} finalists · ${draftVoterIds.length} voting countries`:'Choose your countries';
   }
   function buildOddsEditor(){
     $('oddsRows').replaceChildren();oddsNodes.clear();
-    const countries=draftCountries(),sort=$('oddsSort').value;
+    const countries=draftCountries(),sort=$('oddsSort').value,prices=marketOdds(),market=marketMap();
     if(sort==='name')countries.sort((a,b)=>a.name.localeCompare(b.name));
-    else if(sort!=='order')countries.sort((a,b)=>draftOdds[a.id]-draftOdds[b.id]||a.name.localeCompare(b.name));
+    else if(sort!=='order')countries.sort((a,b)=>prices[a.id]-prices[b.id]||a.name.localeCompare(b.name));
     countries.forEach(country=>{
       const row=document.createElement('tr'),name=document.createElement('td'),odds=document.createElement('td'),weight=document.createElement('td'),appealCell=document.createElement('td');
       flag(country.id,name);name.append(document.createTextNode(country.name));
-      const input=document.createElement('input');input.type='number';input.min='1.01';input.max='1000000';input.step='0.01';input.required=true;input.value=draftOdds[country.id];input.dataset.odds=country.id;input.setAttribute('aria-label',`${country.name} decimal odds`);
+      const input=document.createElement('input');input.type='number';input.min='1.01';input.max='1000000';input.step='0.01';input.required=true;input.value=prices[country.id];input.dataset.odds=country.id;input.setAttribute('aria-label',`${country.name} decimal odds`);
       const level=document.createElement('select');level.setAttribute('aria-label',`${country.name} favourite level`);
       engine.TIERS.forEach(t=>{const option=document.createElement('option');option.value=t.id;option.textContent=t.label;level.append(option);});
-      const edit=()=>{$('preset').value='custom';$('oddsValidation').textContent='';updatePresetNote();refreshOddsSummary();};
-      input.addEventListener('input',()=>{draftOdds[country.id]=Number(input.value);edit();});
-      level.addEventListener('change',()=>{draftOdds[country.id]=engine.tierOdds(level.value,draftFinalistIds.length);input.value=draftOdds[country.id];edit();});
+      const fallback=document.createElement('small');fallback.className='odds-inherited';fallback.textContent='From overall';fallback.hidden=$('oddsMarket').value==='overall'||Object.hasOwn(market,country.id);
+      const edit=()=>{fallback.hidden=true;$('preset').value='custom';$('oddsValidation').textContent='';updatePresetNote();refreshOddsSummary();};
+      input.addEventListener('input',()=>{market[country.id]=Number(input.value);edit();});
+      level.addEventListener('change',()=>{market[country.id]=engine.tierOdds(level.value,draftFinalistIds.length);input.value=market[country.id];edit();});
       const appeal=document.createElement('select');appeal.setAttribute('aria-label',`${country.name} appeal`);
       for(const [value,label] of [[0,'Both'],[60,'Jury'],[-60,'Public']]){const option=document.createElement('option');option.value=String(value);option.textContent=label;appeal.append(option);}
       appeal.value=String(draftAppeal[country.id]||0);appeal.addEventListener('change',()=>{draftAppeal[country.id]=Number(appeal.value);});
-      odds.append(input,level);weight.dataset.weight=country.id;appealCell.append(appeal);row.append(name,odds,weight,appealCell);$('oddsRows').append(row);
+      odds.append(input,level,fallback);weight.dataset.weight=country.id;appealCell.append(appeal);row.append(name,odds,weight,appealCell);$('oddsRows').append(row);
       oddsNodes.set(country.id,{row,country,input,level,weight,appeal});
     });
+    $('marketNote').textContent=$('oddsMarket').value==='overall'?'Overall prices set the shared baseline. Jury and televote prices shape their own vote.':'Independent '+($('oddsMarket').value==='jury'?'jury':'televote')+' prices take priority in this vote, with a smaller overall baseline. “From overall” means no separate price is set.';
     refreshOddsSummary();updateOddsView();filterOdds();
   }
   const archiveGroup=document.createElement('optgroup');archiveGroup.label='Eurovisionworld archived odds';
@@ -2703,7 +2708,8 @@
     $('archiveTools').hidden=!archive;
     if(archive){
       const matched=draftFinalistIds.filter(id=>Object.hasOwn(archive.odds,id)).length,missing=draftFinalistIds.length-matched;
-      $('presetNote').textContent=`${archive.year} archived winner market. Median listed bookmaker price per country. ${matched} of ${draftFinalistIds.length} entrants matched.${missing?` ${missing} unlisted: neutral odds ${archive.neutralOdds.toFixed(2)}.`:''} Works with any theme.`;
+      $('presetNote').textContent=`${archive.year} archived winner market. Median listed bookmaker price per country. ${matched} of ${draftFinalistIds.length} entrants matched.${missing?` ${missing} unlisted: neutral odds ${archive.neutralOdds.toFixed(2)}.`:''} ${archive.markets.jury&&archive.markets.televote?'Separate jury and televote markets included.':'Overall only: separate jury and televote archives unavailable.'} Works with any theme.`;
+      for(const [kind,id] of [['jury','archiveJurySource'],['televote','archiveTeleSource']]){const market=archive.markets[kind];$(id).hidden=!market;if(market)$(id).href=market.source;}
       $('archiveSource').href=archive.source;$('archiveSource').textContent=`View ${archive.year} odds on Eurovisionworld`;
       $('loadArchiveLineup').textContent=`Use ${archive.year} finalists (${archive.finalistIds.length})`;
     }else $('presetNote').textContent=notes[$('preset').value]||notes.custom;
@@ -2724,7 +2730,7 @@
     $('splitValue').textContent=`${split} · ${split<25?'Aligned':split<65?'Mixed':'Divided'}`;
   }
   function openSettings(){
-    pause();$('freshContest').hidden=!contest;draftOdds={...simulation.odds};draftAppeal={...simulation.appeal};draftOddsSeed=simulation.oddsSeed||simulation.seed;
+    pause();$('freshContest').hidden=!contest;draftOdds={...simulation.odds};draftJuryOdds={...simulation.juryOdds};draftTelevoteOdds={...simulation.televoteOdds};draftAppeal={...simulation.appeal};draftOddsSeed=simulation.oddsSeed||simulation.seed;
     document.querySelector(`input[name="mode"][value="${contest?.mode||'random'}"]`).checked=true;
     $('preset').value=simulation.preset;$('seed').value=simulation.seed;$('surprise').value=simulation.surprise;$('split').value=simulation.split;$('reducedMotion').checked=reduced;
     $('oddsValidation').textContent='';$('drawError').textContent='';
@@ -2734,7 +2740,7 @@
   function applyPreset(reshuffle=false){
     const key=$('preset').value;if(key==='custom'){updatePresetNote();return;}
     if(reshuffle)draftOddsSeed=freshSeed();
-    draftOdds=engine.getOddsPreset(data,key,draftOddsSeed,draftFinalistIds);if(engine.getOddsArchive(key))$('oddsView').value='decimal';buildOddsEditor();updatePresetNote();$('oddsValidation').textContent='';
+    setDraftProfile(engine.getOddsProfile(data,key,draftOddsSeed,draftFinalistIds));if(engine.getOddsArchive(key))$('oddsView').value='decimal';buildOddsEditor();updatePresetNote();$('oddsValidation').textContent='';
   }
   function beginEmptyContest(){
     runToken++;soundPlayer.stop();motion.cancel();motion.pause();playing=false;busy=false;document.querySelectorAll('.liverpool-country-transition,.turin-country-transition').forEach(n=>n.remove());
@@ -2770,7 +2776,8 @@
   for(const id of ['countrySearch','oddsSearch'])$(id).addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
   $('oddsSort').addEventListener('change',buildOddsEditor);
   $('oddsView').addEventListener('change',updateOddsView);
-  $('drawPool').value='eurovision';$('drawCount').value='26';$('oddsSort').value='strength';$('oddsView').value='levels';
+  $('oddsMarket').addEventListener('change',buildOddsEditor);
+  $('drawPool').value='eurovision';$('drawCount').value='26';$('oddsSort').value='strength';$('oddsView').value='levels';$('oddsMarket').value='overall';
   $('drawLineup').addEventListener('click',()=>{
     try{const pool=$('drawPool').value,draw=engine.drawLineup(data,{pool,count:Number($('drawCount').value),seed:freshSeed()});
       $('drawError').textContent='';rosterEditor.load({...draw,voterMode:pool==='world'?'finalists':'eurovision'});
@@ -2784,7 +2791,7 @@
   $('shuffleOdds').addEventListener('click',()=>applyPreset(true));
   $('loadArchiveLineup').addEventListener('click',()=>{
     const archive=engine.getOddsArchive($('preset').value);if(!archive)return;
-    rosterEditor.load({finalistIds:[...archive.finalistIds],voterIds:[...draftVoterIds],voterMode:draftVoterMode});
+    rosterEditor.load({finalistIds:engine.getArchiveLineup($('preset').value,$('seed').value.trim()||simulation.seed),voterIds:[...draftVoterIds],voterMode:draftVoterMode});
     applyPreset();updatePresetNote();
   });
   $('surprise').addEventListener('input',updateSliders);$('split').addEventListener('input',updateSliders);
@@ -2793,9 +2800,10 @@
     e.preventDefault();const mode=new FormData(e.currentTarget).get('mode');
     if(mode==='random'&&!rosterEditor.valid()){setupStepTo('countries');return;}
     if(mode==='random'){
-      const invalid=draftFinalistIds.find(id=>!Number.isFinite(draftOdds[id])||draftOdds[id]<1.01||draftOdds[id]>1000000);
-      if(invalid){$('oddsValidation').textContent='Enter decimal odds from 1.01 to 1,000,000, or choose a quick level.';setupStepTo('favourites');$('oddsSearch').value='';filterOdds();$('oddsView').value='decimal';updateOddsView();oddsNodes.get(invalid)?.input.focus?.();return;}
-      simulation={preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
+      const invalidEntry=[['overall',draftOdds],['jury',draftJuryOdds],['televote',draftTelevoteOdds]].flatMap(([market,values])=>draftFinalistIds.filter(id=>(market==='overall'||Object.hasOwn(values,id))&&(!Number.isFinite(values[id])||values[id]<1.01||values[id]>1000000)).map(id=>({id,market})))[0];
+      const invalid=invalidEntry?.id;
+      if(invalid){$('oddsMarket').value=invalidEntry.market;buildOddsEditor();$('oddsValidation').textContent='Enter decimal odds from 1.01 to 1,000,000, or choose a quick level.';setupStepTo('favourites');$('oddsSearch').value='';filterOdds();$('oddsView').value='decimal';updateOddsView();oddsNodes.get(invalid)?.input.focus?.();return;}
+      simulation={preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),juryOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftJuryOdds,id)).map(id=>[id,draftJuryOdds[id]])),televoteOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftTelevoteOdds,id)).map(id=>[id,draftTelevoteOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
         finalistIds:[...draftFinalistIds],voterIds:[...draftVoterIds],voterMode:draftVoterMode,surprise:Number($('surprise').value),split:Number($('split').value),seed:$('seed').value.trim()||freshSeed()};
     }
     reduced=$('reducedMotion').checked;
@@ -2814,7 +2822,7 @@
     const changed=selection.finalistIds.join(',')!==draftFinalistIds.join(',');
     draftFinalistIds=selection.finalistIds;draftVoterIds=selection.voterIds;draftVoterMode=selection.voterMode;
     const preset=$('preset').value||'random';
-    if(changed&&!loadingSetup&&preset!=='custom')draftOdds=engine.getOddsPreset(data,preset,draftOddsSeed||simulation.oddsSeed,draftFinalistIds);
+    if(changed&&!loadingSetup&&preset!=='custom')setDraftProfile(engine.getOddsProfile(data,preset,draftOddsSeed||simulation.oddsSeed,draftFinalistIds));
     else for(const id of draftFinalistIds)if(draftOdds[id]===undefined)draftOdds[id]=engine.tierOdds('mix',draftFinalistIds.length);
     buildOddsEditor();updateMode();updatePresetNote();
   }});
@@ -2828,9 +2836,23 @@
       const stored=saved.simulation,known=new Set(data.catalog.map(c=>c.id));
       for(const key of ['finalistIds','voterIds'])if(!Array.isArray(stored[key])||new Set(stored[key]).size!==stored[key].length||stored[key].some(id=>!known.has(id)))throw new Error('Invalid saved roster');
       if(!['finalists','eurovision','all','custom'].includes(stored.voterMode))throw new Error('Invalid voting mode');
+      // Repair the old importer only when a saved lineup is still in the
+      // archive table's exact order. Keep deliberate custom running orders.
+      const archive=engine.getOddsArchive(stored.preset);
+      const tableOrder=ids=>archive&&Array.isArray(ids)&&ids.length===archive.finalistIds.length&&ids.every((id,i)=>id===archive.finalistIds[i]);
+      let repairedOrder=false;
+      if(archive&&!Object.hasOwn(stored,'juryOdds')&&!Object.hasOwn(stored,'televoteOdds')){
+        for(const settings of [stored,...(saved.active.mode==='random'?[saved.active]:[])]){const profile=engine.getOddsProfile(data,stored.preset,settings.seed,settings.finalistIds);settings.juryOdds=profile.juryOdds;settings.televoteOdds=profile.televoteOdds;}
+        repairedOrder=true;
+      }
+      for(const settings of [stored,...(saved.active.mode==='random'?[saved.active]:[])])if(tableOrder(settings.finalistIds)){
+        settings.finalistIds=engine.getArchiveLineup(stored.preset,settings.seed);
+        if(stored.voterMode==='finalists'&&tableOrder(settings.voterIds))settings.voterIds=[...settings.finalistIds];
+        repairedOrder=true;
+      }
       const normalized=stored.finalistIds.length?engine.createContest(data,{...stored,mode:'random'}).settings:simulation;
       if(!engine.isOddsPreset(saved.simulation.preset))throw new Error('Invalid preset');
-      simulation={...normalized,preset:stored.preset,voterMode:stored.voterMode,oddsSeed:String(stored.oddsSeed||normalized.seed)};reset(saved.active);restored=true;
+      simulation={...normalized,preset:stored.preset,voterMode:stored.voterMode,oddsSeed:String(stored.oddsSeed||normalized.seed)};reset(saved.active);restored=true;if(repairedOrder)saveSetup();
     }
   }catch{}
   if(!restored){
