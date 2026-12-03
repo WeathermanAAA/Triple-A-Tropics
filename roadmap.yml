@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: 2026-12-03T04:20Z
+updated: 2026-12-03T04:23Z
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Existing simulator remains an isolated noindex/nofollow preview. Frame-checked 2019 ranking glides, mid-flight twelve-point turn and flat landing, distinct 680ms final reorder, and smoothly dimmed unawarded rows. Playback and whole-jury cleanup checks pass. Fixed 2023 point-tile loss after theme switches, with native DOM reparenting regression coverage. No navigation, sitemap or roadmap link; URL shared directly. Credits retained."
+    note: "Existing simulator remains an isolated noindex/nofollow preview. Frame-checked 2019 ranking glides, mid-flight twelve-point projection with upright edges and a flat landing, distinct 680ms final reorder, and smoothly dimmed unawarded rows. Playback and whole-jury cleanup checks pass. Fixed 2023 point-tile loss after theme switches, with native DOM reparenting regression coverage. No navigation, sitemap or roadmap link; URL shared directly. Credits retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

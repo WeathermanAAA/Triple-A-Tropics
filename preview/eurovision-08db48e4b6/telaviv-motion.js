@@ -26,7 +26,8 @@
   function flightTurnFrames(){
     // Portugal 106.80–107.48, one sample per 25fps frame. The half-turn
     // happens in the middle of the flight, then the open plate glides home.
-    // Banking follows the projected top edge; Hermite interpolation avoids
+    // A projected shear tilts the top edge while keeping the side edges
+    // upright, as in the source plate. Hermite interpolation avoids
     // changes of angular velocity at the source-frame boundaries.
     const yaw=[0,0,0,0,15,49,82,90,96,118,141,158,173,180,180,180,180,180];
     const bank=[0,-1.5,-3.5,-6.5,-9.5,-15,-20,0,20,20,8.5,4,1,0,0,0,0,0];
@@ -36,7 +37,7 @@
       return (2*q**3-3*q*q+1)*values[k]+(q**3-2*q*q+q)*slope(k)+(-2*q**3+3*q*q)*values[k+1]+(q**3-q*q)*slope(k+1);
     };
     return Array.from({length:69},(_,i)=>({offset:i/68,
-      transform:`rotateZ(${Number(at(bank,i/68).toFixed(4))}deg) rotateY(${-Number(at(yaw,i/68).toFixed(4))}deg)`}));
+      transform:`skewY(${Number(at(bank,i/68).toFixed(4))}deg) rotateY(${-Number(at(yaw,i/68).toFixed(4))}deg)`}));
   }
   function compactDelay(index){return (index%5)*timing.listStagger;}
   function sweepFrames(travel){return [
