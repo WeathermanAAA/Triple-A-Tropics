@@ -16,7 +16,7 @@
     {offset:.09,opacity:1},{offset:.76,opacity:1},
     {offset:1,transform:'translate3d(100%,0,0)',opacity:0}
   ];}
-  function badgeFrames(){return [{transform:'translate3d(220%,0,0)',opacity:0},{offset:.14,opacity:1},{transform:'translate3d(0,0,0)',opacity:1}];}
+  function badgeFrames(){return [{transform:'translate3d(100%,0,0)',opacity:0},{offset:.14,opacity:1},{transform:'translate3d(0,0,0)',opacity:1}];}
   function rankFrames(track,from,to,mobile=false){
     return [{transform:track.transformAt(from,mobile),opacity:1},{transform:track.transformAt(to,mobile),opacity:1}];
   }
