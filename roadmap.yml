@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: 2026-12-03T05:27Z
+updated: "2026-12-03T06:05:35Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Existing simulator remains an isolated noindex/nofollow preview. Frame-checked 2019 ranking glides, mid-flight twelve-point projection with upright edges and a flat landing, a source-tracked 680ms final settle, warm twelve-point sparks with independent decay, and smoothly dimmed unawarded rows. Playback and whole-jury cleanup checks pass. Fixed 2023 point-tile loss after theme switches, with native DOM reparenting regression coverage. No navigation, sitemap or roadmap link; URL shared directly. Credits retained."
+    note: "Existing isolated noindex/nofollow preview now includes Turin 2022: circular country transitions, wire-wave jury reveals, green point plates beside totals, whole-row ranking and orange public completion. Dedicated 2019 flag plates correct emblem proportions. Five simulator test files pass, including pause/rate/reset, theme handoff and complete results; desktop and mobile verified. Existing 2019 particle/settlement work and 2023 switching fix preserved. No navigation, sitemap or roadmap link. Credits and free-font licenses retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

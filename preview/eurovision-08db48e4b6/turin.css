@@ -1,0 +1,90 @@
+/* Turin2022 — RAI/EBU Netherlands jury, 1920×1080 source coordinates. */
+@font-face{font-family:TurinGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400}
+@font-face{font-family:TurinGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500 700}
+@font-face{font-family:TurinSerif;src:url('fonts/BodoniModa-Turin.ttf') format('truetype');font-weight:400 900;font-display:swap}
+.turin-background,.turin-host-window,.turin-reaction,.turin-country-transition{display:none}
+[data-theme="2022"] .broadcast{background:#11091b;font-family:TurinGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:#f6f2f7}
+[data-theme="2022"] .turin-background{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-theme="2022"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
+[data-theme="2022"] .broadcast .broadcast-content,[data-theme="2022"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
+[data-theme="2022"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:51.041667%;height:80.648148%;overflow:visible;background:none}
+[data-theme="2022"] .score-row{border:0;border-radius:0;box-shadow:none;overflow:visible;background:none;color:#f6f2f7}
+[data-theme="2022"] .row-body,[data-theme="2022"] .broadcast-small-row{background:linear-gradient(174deg,#552137 0,#3b172d 22%,#1b1027 65%,#110d20 100%);border:0;border-radius:0;box-shadow:inset 0 .052083cqw #8d4b5b55;overflow:visible}
+[data-theme="2022"] .flag-slot{position:absolute;inset:0 auto 0 0;width:17.427386%;height:100%;background:none;box-shadow:none;z-index:3}
+[data-theme="2022"] .flag-slot .flag-image{width:3.75cqw;height:2.5cqw;max-height:none;object-fit:fill;border:0;border-radius:0;box-shadow:0 0 .15cqw #100518}
+[data-theme="2022"] .row-body .country-name{left:17.427386%;right:27.6%;padding-left:.35%;font-size:1.666667cqw;line-height:1;font-weight:400;letter-spacing:-.025cqw;transform:none;overflow:hidden;text-overflow:ellipsis;z-index:5}
+[data-theme="2022"] .row-body .score-total{width:15.352697%;padding-right:1.9%;font-size:1.5625cqw;line-height:1;font-weight:500;color:inherit;z-index:5}
+[data-theme="2022"] .row-body .score-total[data-digits="4"]{font-size:1.3cqw}
+[data-theme="2022"] .score-row .award-tile{inset:0 auto 0 72.614108%;width:12.448133%;height:100%;font:500 1.5625cqw/1 TurinGotham,LisbonMontserrat,Arial,sans-serif;color:#f6fbf1;background:linear-gradient(130deg,#77947d,#54947e 45%,#b6bc92);border:0;border-radius:0;box-shadow:inset .05cqw 0 #c9dab75c;transition:none;z-index:6}
+[data-theme="2022"] .award-tile[data-point-digits="3"]{font-size:1.35cqw}
+[data-theme="2022"] .award-tile[data-point-digits="4"]{font-size:1.05cqw}
+[data-theme="2022"] .award-fill,[data-theme="2022"] .score-row.twelve .award-fill,[data-theme="2022"] .score-row.public-active .award-fill{background:transparent;box-shadow:none}
+[data-theme="2022"] .score-row.public-done .row-body{background:#cd3900;box-shadow:inset 0 .06cqw #ea753a}
+[data-theme="2022"] .score-row.public-done .flag-slot{background:transparent}
+[data-theme="2022"] .broadcast .on-air{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.416667%;height:74.722222%;z-index:2}
+[data-theme="2022"] .country-card{position:absolute;inset:0 0 auto;height:88.104089%;padding:0;border:0;border-radius:0;background:#150d23;overflow:hidden}
+[data-theme="2022"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.895911%;margin:0;padding:1cqw 1.041667cqw 0;display:block;background:#150d23;text-align:left;color:#fff;font-size:1.5625cqw;line-height:1;font-weight:500}
+[data-theme="2022"] .main-flag{left:15%;width:70%;height:55%;top:23%;margin:0}
+[data-theme="2022"] .main-flag img{width:100%;height:100%;object-fit:contain}
+[data-theme="2022"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none;z-index:3}
+[data-theme="2022"] .points-tray{position:absolute;left:63.333333%;top:84.907407%;width:30.416667%;height:5.555556%;display:flex;flex-direction:row-reverse;gap:0;background:#375d4e}
+[data-theme="2022"] .point-chip{flex:1;width:auto;height:100%;border:0;border-radius:0;background:none;color:#fff;box-shadow:none;opacity:1;font:500 1.666667cqw/1 TurinGotham,LisbonMontserrat,Arial,sans-serif}
+[data-theme="2022"] .point-chip:last-child{background:linear-gradient(130deg,#7ba58c,#95b496)}
+[data-theme="2022"] .point-chip.used{opacity:1;background:transparent;color:#eef6e9}
+[data-theme="2022"] .broadcast .broadcast-progress{position:absolute;left:64.375%;top:81.481481%;width:28.333333%;text-align:left;font-size:1.145833cqw;line-height:1;font-weight:500;color:#fff}
+[data-theme="2022"] .broadcast-inset{position:absolute;left:11.666667%;top:10.185185%;width:51.041667%;height:80.648148%;z-index:5;pointer-events:none}
+[data-theme="2022"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+[data-theme="2022"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+[data-theme="2022"] .turin-host-window{display:block;position:absolute;inset:0 0 auto;height:61.079219%;overflow:hidden}
+[data-theme="2022"] .turin-host-window video{display:block;width:100%;height:100%;object-fit:fill}
+[data-theme="2022"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
+[data-theme="2022"] .broadcast-small-row{position:absolute;width:49.183673%;height:17.910448%;color:#f6f2f7;overflow:visible}
+[data-theme="2022"] .broadcast-small-flag{position:absolute;left:1.244813%;top:10%;width:14.937759%;height:80%;display:block;z-index:3}
+[data-theme="2022"] .broadcast-small-flag img{width:100%;height:100%;object-fit:fill}
+[data-theme="2022"] .broadcast-small-name{position:absolute;left:17.8%;right:27.6%;top:0;bottom:0;display:flex;align-items:center;justify-content:flex-start;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:400;line-height:1;letter-spacing:-.025cqw;z-index:5}
+[data-theme="2022"] .broadcast-small-total{position:absolute;inset:0 1.9% 0 auto;display:flex;align-items:center;justify-content:flex-end;width:13.452697%;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:5}
+[data-theme="2022"] .broadcast-small-badge{position:absolute;inset:0 auto 0 72.614108%;width:12.448133%;display:flex;align-items:center;justify-content:center;background:linear-gradient(130deg,#77947d,#54947e 45%,#b6bc92);font-size:1.5625cqw;font-weight:500;line-height:1;z-index:6}
+[data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;mix-blend-mode:screen}
+[data-theme="2022"] .turin-wave{position:absolute;inset:-20% 0;width:100%;height:140%;opacity:0;will-change:transform,opacity}
+[data-theme="2022"] .turin-wave img{width:100%;height:100%;display:block}
+[data-theme="2022"] .turin-wave.bright{filter:drop-shadow(0 0 .15cqw #e8fcff) drop-shadow(0 0 .3cqw #c6ecff)}
+[data-theme="2022"] .turin-wave.bright::before{content:"";position:absolute;inset:5% 10%;background:radial-gradient(ellipse,#d6efff66,transparent 70%)}
+[data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
+[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#150d29;opacity:0}
+[data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-theme="2022"] .turin-country-disc{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:.13cqw solid #b5d9ef;background:#150d29;border-radius:50%;box-shadow:inset 0 0 0 .5cqw #150d29,inset 0 0 0 .59cqw #bfd2e799;color:#fff;font:800 4.2cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
+[data-theme="2022"] .turin-reaction{display:none;position:absolute;inset:auto 0 0;height:38%;background:#100b1d;overflow:hidden}
+[data-theme="2022"] .turin-reaction img{width:100%;height:100%;object-fit:cover}
+[data-theme="2022"] .broadcast[data-turin-reaction="true"] .turin-reaction{display:block}
+[data-theme="2022"] .broadcast[data-turin-reaction="true"] .country-card{height:61%}
+[data-theme="2022"] .broadcast[data-turin-reaction="true"] :is(.country-caption,.points-tray,.broadcast-progress){visibility:hidden!important}
+[data-theme="2022"] .broadcast[data-turin-reaction="true"] .on-air{height:80.648148%}
+[data-theme="2022"] .broadcast[data-phase="public"] .on-air{display:none}
+[data-theme="2022"] .broadcast[data-phase="public"] .turin-public-hosts{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.416667%;height:80.37037%;object-fit:fill;z-index:1}
+[data-theme="2022"] .broadcast[data-phase="public"] .broadcast-progress{top:92.2%;font-size:1.05cqw}
+[data-theme="2022"] .broadcast[data-phase="final"] .on-air{display:none}
+[data-theme="2022"] .broadcast[data-phase="final"] .scoreboard{left:24.479167%}
+[data-theme="2022"] .winner-banner{background:#365c4d;border:0;border-radius:0}
+[data-theme="2022"].reduced-motion .turin-background{display:none}
+@media(prefers-reduced-motion:reduce){[data-theme="2022"] .turin-background{display:none}}
+@media(max-width:650px){
+ [data-theme="2022"] .broadcast{padding:28px 12px 60px;background:radial-gradient(ellipse at 100% 45%,#4b0e29,#11091b 75%)}
+ [data-theme="2022"] :is(.turin-background,.turin-host-window,.broadcast-inset,.turin-public-hosts,.turin-reaction){display:none!important}
+ [data-theme="2022"] .broadcast .broadcast-content,[data-theme="2022"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
+ [data-theme="2022"] .broadcast[data-phase] .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible!important}
+ [data-theme="2022"] .score-row{height:31px;width:100%}
+ [data-theme="2022"] .flag-slot{width:43px}
+ [data-theme="2022"] .flag-slot .flag-image{width:36px;height:24px}
+ [data-theme="2022"] .row-body .country-name{left:45px;right:78px;font-size:12px;padding-left:0;letter-spacing:-.15px}
+ [data-theme="2022"] .row-body .score-total{width:40px;font-size:14px;padding-right:4px}
+ [data-theme="2022"] .row-body .score-total[data-digits="4"]{font-size:12px}
+ [data-theme="2022"] .score-row .award-tile{left:auto;right:42px;width:32px;font-size:17px}
+ [data-theme="2022"] .score-row .award-tile[data-point-digits="3"]{font-size:13px}
+ [data-theme="2022"] .score-row .award-tile[data-point-digits="4"]{font-size:11px}
+ [data-theme="2022"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px!important;margin-top:12px}
+ [data-theme="2022"] .country-card{height:82%!important}
+ [data-theme="2022"] .country-caption{height:18%;font-size:16px;padding:12px}
+ [data-theme="2022"] .broadcast .broadcast-bottom{position:relative;inset:auto;margin-top:14px}
+ [data-theme="2022"] .points-tray{display:none}
+ [data-theme="2022"] .broadcast[data-phase] .broadcast-progress{position:relative;inset:auto;font-size:11px;width:100%;visibility:visible}
+}

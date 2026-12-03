@@ -19,9 +19,9 @@
     // Country count determines the column split, never the row size or pitch.
     // Thirteen slots per screen is the calibrated 26-country broadcast board.
     const visibleRows = 13;
-    const rowFraction = theme==='2013' ? 36/37 / visibleRows : theme==='2021' ? 60/67 / visibleRows : theme==='2023' ? 50/60 / visibleRows : theme==='2019' ? 56/59 / visibleRows : theme==='2017' ? 52/55 / visibleRows : theme==='2018' ? 52/56 / visibleRows : theme==='2010' ? .8846153846 / visibleRows : ['2014','2012','2011','2009'].includes(theme) ? 1 / visibleRows : .0663;
-    const rowWidth = theme==='2013' ? 294/596 : theme==='2021' ? 480/976 : theme==='2023' ? .48 : theme==='2019' ? 476/970 : ['2017','2018'].includes(theme) ? 510/1026 : theme==='2010' ? 474/984 : ['2009','2011','2012'].includes(theme) ? .5 : theme === '2014' ? 431 / 868 : .479;
-    const columnX = theme==='2013' ? 302/294*100 : theme==='2021' ? 496/480*100 : theme==='2023' ? 520/480*100 : theme==='2019' ? 494/476*100 : ['2017','2018'].includes(theme) ? 516/510*100 : theme==='2010' ? 510/474*100 : ['2009','2011','2012'].includes(theme) ? 100 : theme === '2014' ? 435 / 431 * 100 : COLUMN_X;
+    const rowFraction = theme==='2013' ? 36/37 / visibleRows : ['2021','2022'].includes(theme) ? 60/67 / visibleRows : theme==='2023' ? 50/60 / visibleRows : theme==='2019' ? 56/59 / visibleRows : theme==='2017' ? 52/55 / visibleRows : theme==='2018' ? 52/56 / visibleRows : theme==='2010' ? .8846153846 / visibleRows : ['2014','2012','2011','2009'].includes(theme) ? 1 / visibleRows : .0663;
+    const rowWidth = theme==='2013' ? 294/596 : theme==='2022' ? 482/980 : theme==='2021' ? 480/976 : theme==='2023' ? .48 : theme==='2019' ? 476/970 : ['2017','2018'].includes(theme) ? 510/1026 : theme==='2010' ? 474/984 : ['2009','2011','2012'].includes(theme) ? .5 : theme === '2014' ? 431 / 868 : .479;
+    const columnX = theme==='2013' ? 302/294*100 : theme==='2022' ? 496/482*100 : theme==='2021' ? 496/480*100 : theme==='2023' ? 520/480*100 : theme==='2019' ? 494/476*100 : ['2017','2018'].includes(theme) ? 516/510*100 : theme==='2010' ? 510/474*100 : ['2009','2011','2012'].includes(theme) ? 100 : theme === '2014' ? 435 / 431 * 100 : COLUMN_X;
     const mobileStep = ['2009','2011'].includes(theme) ? 100 : MOBILE_STEP;
     const DESKTOP_STEP = 1 / visibleRows / rowFraction * 100;
     const geometry = Object.freeze({count, rowsPerColumn, visibleRows, rowFraction, rowWidth});

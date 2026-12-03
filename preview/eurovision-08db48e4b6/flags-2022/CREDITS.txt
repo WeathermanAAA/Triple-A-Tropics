@@ -1,0 +1,7 @@
+2022 broadcast flag plates
+
+Adapted from the existing Flagpedia/Wikimedia and flag-icons SVG artwork.
+Sources and licenses: ../flags-native/CREDITS.txt and ../flags/LICENSE.txt.
+Uniform 72:48 broadcast fields. Switzerland, Japan and Israel are recomposed
+with undistorted geometric emblems. Flat plates match the RAI 2022 scoreboard.
+This is newly adapted artwork, not an extracted television flag pack.

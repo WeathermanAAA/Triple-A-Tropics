@@ -1,0 +1,7 @@
+2019 broadcast flag plates
+
+Adapted from the existing Flagpedia/Wikimedia and flag-icons SVG artwork.
+Sources and licenses: ../flags-native/CREDITS.txt and ../flags/LICENSE.txt.
+Uniform 80:46 broadcast fields. Switzerland, Japan and Israel are recomposed
+with undistorted geometric emblems. Subtle neutral lighting matches the KAN 2019 plate finish.
+This is newly adapted artwork, not an extracted television flag pack.

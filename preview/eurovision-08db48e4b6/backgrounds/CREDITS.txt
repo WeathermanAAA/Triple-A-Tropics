@@ -540,3 +540,17 @@ The original procedural telaviv-2019-ambient.svg was refined with finer blue
 field grains and sparse outlined triangles, grouped for continuous low-cost
 motion. This remains an approximation inside the reconstructed panel; it is
 not an original KAN graphics master. All source-footage credits above remain.
+
+Turin 2022 (2026-12-03)
+Reference and silent host excerpts: Eurovision Song Contest / RAI / EBU,
+Eurovision Song Contest 2022 — Grand Final — Full Show — Turin.
+https://www.youtube.com/watch?v=VhyLh5sGRRI
+- turin-2022-hosts.mp4 / .jpg: source10957–10966s; hosts window only.
+- turin-2022-public-hosts.mp4 / .jpg: source13464–13468.3s; public hosts window.
+All broadcast footage remains copyright its respective rights holders.
+Used as short silent visual-reference inserts; no official affiliation implied.
+- turin-2022-background.svg / turin-2022-sting.svg: newly coded procedural
+  cymatic wire meshes, matched to the reference palette/composition. These
+  are reconstructions, not original RAI/EBU graphics masters.
+Existing Stockholm2016 rehearsal photos retain their original credits and
+visible archive labels when used with this theme.
