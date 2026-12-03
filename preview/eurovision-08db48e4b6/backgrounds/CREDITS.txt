@@ -608,3 +608,12 @@ Turin source-wire restoration and GPU country tint, 2026-12-03
 - Country source and national colour treatment unchanged; a single WebGL
   fragment shader replaces the multiple SVG filter surfaces at runtime.
 Original artwork: Flopicco. Broadcast: RAI/EBU/Eurovision Song Contest.
+
+Turin reconstructed rolling strands, 2026-12-03
+- turin-2022-entry-threads.webp / turin-2022-award-threads.webp: newly drawn
+  parametric woven curves, authored with tools/render-turin-wires.py from
+  frame studies of the RAI/EBU final above (source10969.4–10971.0 and
+  11002.13–11003.73). No footage pixels, lettering, or point plates are used
+  in these fields. These are reconstructions, not original Flopicco masters.
+  The prior extracted wire atlases remain archived but are no longer loaded.
+All other footage, original identity, flag, sound and font credits remain.
