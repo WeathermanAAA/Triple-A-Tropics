@@ -34,6 +34,14 @@
     });
   }
   const preparedWaves=new WeakMap();
+  function waveScale(texture){const scale=texture?.naturalWidth/3402;return scale===1||scale===2?scale:0;}
+  // Match the physical display pixels, avoiding a fixed-size intermediate
+  // surface followed by a second browser resize. The light extends 10px above
+  // and below the native 60px bar; changing density never changes bar geometry.
+  function waveSize(width,height,dpr=1){
+    const density=Math.max(1,Math.min(4,Number.isFinite(dpr)?dpr:1));
+    return {width:Math.max(1,Math.ceil(width*density)),height:Math.max(1,Math.ceil(height*4/3*density))};
+  }
   function prepareWave(texture,makeBitmap=typeof createImageBitmap==='function'?createImageBitmap:null){
     if(!texture||!makeBitmap)return Promise.resolve(false);
     const cached=preparedWaves.get(texture);if(cached)return cached.ready;
@@ -42,9 +50,9 @@
       const frames=[];let source;
       try{
         if(typeof texture.decode==='function')await texture.decode();
-        if(texture.naturalWidth!==3402){preparedWaves.delete(texture);return false;}
+        const scale=waveScale(texture);if(!scale){preparedWaves.delete(texture);return false;}
         source=await makeBitmap(texture);
-        for(let i=0;i<49;i++)frames.push(await makeBitmap(source,i%7*486+2,Math.floor(i/7)*84+2,482,80));
+        for(let i=0;i<49;i++)frames.push(await makeBitmap(source,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale));
         entry.frames=frames;return true;
       }catch{for(const f of frames)f.close?.();preparedWaves.delete(texture);return false;}
       finally{source?.close?.();}
@@ -61,17 +69,17 @@
   }
   function drawWave(ctx,p,w,h,texture,tint){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
-    if(p<=0||p>=1||!texture||texture.naturalWidth!==3402)return;
+    const scale=waveScale(texture);if(p<=0||p>=1||!scale)return;
     const f=Math.max(0,Math.min(48,p*48)),a=Math.floor(f),b=Math.min(48,a+1),mix=f-a;
-    ctx.save();ctx.globalCompositeOperation='lighter';
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalCompositeOperation='lighter';
     for(const [i,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){
       ctx.globalAlpha=alpha;const frame=preparedWaves.get(texture)?.frames?.[i];
-      if(frame)ctx.drawImage(frame,0,0,482,80,0,0,w,h);
-      else ctx.drawImage(texture,i%7*486+2,Math.floor(i/7)*84+2,482,80,0,0,w,h);
+      if(frame)ctx.drawImage(frame,0,0,482*scale,80*scale,0,0,w,h);
+      else ctx.drawImage(texture,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale,0,0,w,h);
     }
     if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.82;ctx.fillStyle=colourField(ctx,w,h,tint);ctx.fillRect(0,0,w,h);}
     ctx.restore();
   }
   function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'none'}];}
-  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,flagLightFrames});
+  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
 });

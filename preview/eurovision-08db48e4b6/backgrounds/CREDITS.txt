@@ -581,3 +581,9 @@ Turin entrance and reflection polish (2026-12-03)
   plate and total. Sampled digits and green plate colour are removed.
 Earlier atlas retained for provenance. Original artwork: Flopicco;
 broadcast: RAI / EBU / Eurovision Song Contest. No official affiliation.
+
+Turin density/surface polish,2026-12-03: turin-2022-entry-wave-hd.webp and
+turin-2022-point-wave-hd.webp are2x edge-restored, lossless derivatives of
+the existing credited RAI/EBU optical extractions. This does not add detail
+from an unavailable production master. Country/cymatics-hq.mp4 use the same
+credited source moments and masking, with higher-qualityCRF14 encodes.

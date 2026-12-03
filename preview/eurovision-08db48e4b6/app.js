@@ -1685,12 +1685,13 @@
   function prepareTurinWaves(){return Promise.all(['turinWaveTexture','turinEntryTexture'].map(id=>turin.prepareWave($(id))));}
   function turinWave(row,id,bright=false) {
     const window=document.createElement('span');window.className='turin-wave-window';window.setAttribute('aria-hidden','true');
-    const wave=document.createElement('canvas');wave.className='turin-wave turin-wave-canvas';wave.width=964;wave.height=160;
+    const wave=document.createElement('canvas');wave.className='turin-wave turin-wave-canvas';
+    const rect=row.getBoundingClientRect(),size=turin.waveSize(rect.width,rect.height,globalThis.devicePixelRatio);wave.width=size.width;wave.height=size.height;
     window.append(wave);row.append(window);
     return {window,wave,bright,ctx:wave.getContext('2d'),flag:row.querySelector('.flag-slot')||row.querySelector('.broadcast-small-flag'),tint:bright?null:liverpool.countryColours(id)};
   }
   function turinWaveTasks(parts,clock,duration,delay=0) {
-    const tasks=[clock.animate(parts.wave,[{opacity:1},{opacity:1}],{duration,delay,easing:'linear',onFrame:ms=>turin.drawWave(parts.ctx,reduced?1:ms/duration,964,160,$(parts.bright?'turinWaveTexture':'turinEntryTexture'),parts.tint)})];
+    const tasks=[clock.animate(parts.wave,[{opacity:1},{opacity:1}],{duration,delay,easing:'linear',onFrame:ms=>turin.drawWave(parts.ctx,reduced?1:ms/duration,parts.wave.width,parts.wave.height,$(parts.bright?'turinWaveTexture':'turinEntryTexture'),parts.tint)})];
     if(parts.flag)tasks.push(clock.animate(parts.flag,turin.flagLightFrames(parts.bright),{duration,delay,easing:'linear'}));
     return tasks;
   }
@@ -1709,7 +1710,7 @@
   async function turinCountry(voter,clock,token,handoff) {
     if(isMobile()||reduced||document.documentElement.dataset.theme!=='2022'){handoff();return true;}
     const t=turin.timing,stage=document.createElement('div');stage.className='turin-country-transition';stage.setAttribute('aria-hidden','true');
-    const mesh=document.createElement('video');mesh.className='turin-country-mesh turin-country-video';mesh.src='backgrounds/turin-2022-country.mp4';mesh.poster='backgrounds/turin-2022-country.jpg';mesh.muted=true;mesh.loop=true;mesh.playsInline=true;mesh.preload='auto';
+    const mesh=document.createElement('video');mesh.className='turin-country-mesh turin-country-video';mesh.src='backgrounds/turin-2022-country-hq.mp4';mesh.poster='backgrounds/turin-2022-country.jpg';mesh.muted=true;mesh.loop=true;mesh.playsInline=true;mesh.preload='auto';
     const disc=document.createElement('div');disc.className='turin-country-disc';disc.textContent=voter.name;
     stage.append(mesh,disc);$('broadcast').append(stage);syncTurinCountryMedia();
     try{
