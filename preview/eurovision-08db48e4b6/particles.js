@@ -28,6 +28,7 @@
   // The dense appearance comes from independent subpixel grains and brief
   // streaks; no repeated clusters, box shadows, or shared particle motion.
   const profiles=Object.freeze({
+    telaviv:{count:360,color:'#89e6ff',life:[90,240],size:[.6,1.9],brightness:1.25},
     rise:{count:620,color:'#b4f6ff',life:[300,720],size:[.8,2.1],brightness:1.2},
     stockholm:{count:720,color:'#efffff',life:[200,450],size:[.7,1.9],brightness:1.2},
     flight:{count:220,color:'#b4fff0',life:[180,360],size:[.45,1.5],brightness:.65},

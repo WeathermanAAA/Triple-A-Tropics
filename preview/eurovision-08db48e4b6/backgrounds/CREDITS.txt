@@ -527,3 +527,10 @@ malmo-2013-plate-low.svg and malmo-2013-plate-high.svg: newly coded scalable
 folded-glass surfaces matched to the source palette and rim proportions.
 Live point numerals use the existing licensed/local font stack. Earlier
 numbered crops are retained as study assets but are no longer used by the app.
+
+Tel Aviv refinement, 2026-12-02
+File: telaviv-2019-ambient.svg. Original procedural vector animation of
+independently drifting grains and triangular glints. Reconstructs the
+background visible through the scoreboard after source graphics are removed.
+It is not an original KAN/EBU production asset. Existing official silent
+clip credits above are unchanged.

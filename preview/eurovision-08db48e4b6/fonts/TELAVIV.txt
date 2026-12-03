@@ -4,7 +4,7 @@ The scoreboard reference uses uppercase geometric sans lettering, regular
 numerals and a lighter mixed-case voter caption. The implementation uses
 locally installed Gotham Medium/Book when available. No commercial font
 is bundled or downloaded. Free Montserrat (the existing Lisbon variable
-font, SIL OFL in MONTSERRAT-LISBON-OFL.txt) is fitted at weight 500 for rows
+font, SIL OFL in MONTSERRAT-LISBON-OFL.txt) is fitted at weight 400 for rows
 and 400 for the caption. This is a visual approximation, not a claim to
 have identified or licensed the original production font files.
 Reference: https://www.youtube.com/watch?v=Dsx4pVjUth0&t=11480
