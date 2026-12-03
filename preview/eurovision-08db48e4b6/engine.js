@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.ESC2016Engine = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'));
+  else root.ESC2016Engine = factory(root.ESCOddsArchive);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives) {
   'use strict';
 
   const POINTS = Object.freeze([12, 10, 8, 7, 6, 5, 4, 3, 2, 1]);
@@ -78,10 +78,15 @@
   }
 
   // These are simulation weights written as decimal odds, not a calibrated
-  // forecast. The historical preset uses final points, never bookmaker data.
+  // forecast. The result-inspired preset and archived bookmaker inputs stay
+  // separate; archived prices never import historical results or votes.
+  function getOddsArchive(key){return oddsArchives?.[String(key).replace(/^eurovisionworld-/, '')]||null;}
+  function isOddsPreset(key){return ['random','open','frontrunner','even','custom','2016-inspired','reverse'].includes(key)||/^eurovisionworld-/.test(key)&&Boolean(getOddsArchive(key));}
   function getOddsPreset(data, key, seed = 'Stockholm odds', finalistIds) {
     const countries = finalistIds === undefined ? data.contestants : selectCountries(data, finalistIds, 'Finalist', 0);
     if (!countries.length) return {};
+    const archive=getOddsArchive(key);
+    if(archive)return Object.fromEntries(countries.map(country=>[country.id,archive.odds[country.id]??archive.neutralOdds]));
     if (key === 'even') return Object.fromEntries(countries.map(country => [country.id, Math.max(1.01, countries.length)]));
     if (!['2016-inspired', 'reverse', 'random', 'open', 'frontrunner'].includes(key)) throw new Error('Unknown odds preset: ' + key);
     const knownTotals = data.contestants.map(country => country.total).filter(Number.isFinite).sort((a, b) => a - b);
@@ -91,7 +96,7 @@
     const neutral = knownTotals.length ? (knownTotals[middle] + knownTotals[Math.max(0, Math.ceil(knownTotals.length / 2) - 1)]) / 2 : 100;
     const draw=countries.map(country=>({id:country.id,value:seededRandom(JSON.stringify([seed,'odds',country.id]))()})).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id));
     const weights = countries.map(country => ['random','open','frontrunner'].includes(key) ?
-      (key==='frontrunner'&&country.id===draw[0].id?countries.length*.65:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
+      (key==='frontrunner'&&country.id===draw[0].id?countries.length*1.15:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
       Math.pow(Math.max(0, Number.isFinite(country.total) ? country.total : neutral) + 20, 1.75));
     const sum = weights.reduce((a, b) => a + b, 0);
     const decimalOdds = weights.map(weight => Math.max(1.01, Math.round(sum / weight * 100) / 100));
@@ -170,14 +175,18 @@
       const normal = random => Math.sqrt(-2 * Math.log(Math.max(1e-9, random()))) * Math.cos(2 * Math.PI * random());
       const surprise = settings.surprise / 100, split = settings.split / 100;
       const juryStrength = {}, publicStrength = {};
-      const oddsInfluence = 1.3 - 0.35 * surprise;
-      const breakthroughScale = 0.04 + 3 * Math.pow(surprise, 1.6);
-      const ballotNoise = 0.65 + surprise;
+      // Winner odds describe a whole contest, not unanimous national ballots.
+      // Temper their log-strength and the shared song shock; ballot variation
+      // remains substantial even when surprises are low. A separate seeded
+      // agreement draw permits both divided fields and occasional landslides.
+      const oddsInfluence = 0.9 - 0.15 * surprise;
+      const breakthroughScale = 0.05 + 2 * Math.pow(surprise, 1.6);
+      const ballotNoise = (1.15 + 0.65 * surprise) * (0.85 + 0.35 * stream('agreement')());
       for (const country of contestants) {
         // A contest-wide shock persists across the voters: a surprise song
         // can break through instead of independent ballot noise averaging out.
         const common = -Math.log(settings.odds[country.id]) * oddsInfluence + normal(stream('song',country.id)) * breakthroughScale;
-        const taste = normal(stream('taste',country.id)) * split * 1.8 + settings.appeal[country.id]/100*1.5;
+        const taste = normal(stream('taste',country.id)) * Math.pow(split, 1.25) * 1.8 + settings.appeal[country.id]/100*1.5;
         juryStrength[country.id] = common + taste;
         publicStrength[country.id] = common - taste;
       }
@@ -246,5 +255,5 @@
     });
   }
 
-  return Object.freeze({POINTS, TIERS, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+  return Object.freeze({POINTS, TIERS, oddsArchives, getOddsArchive, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
 });

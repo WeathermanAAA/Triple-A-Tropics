@@ -2694,9 +2694,19 @@
     });
     refreshOddsSummary();updateOddsView();filterOdds();
   }
+  const archiveGroup=document.createElement('optgroup');archiveGroup.label='Eurovisionworld archived odds';
+  Object.keys(engine.oddsArchives).sort((a,b)=>b-a).forEach(year=>{const option=document.createElement('option');option.value=`eurovisionworld-${year}`;option.textContent=`${year} · Eurovisionworld`;archiveGroup.append(option);});
+  $('preset').append(archiveGroup);
   function updatePresetNote(){
     const notes={'2016-inspired':'Uses the 2016 results as a starting point; new countries receive neutral support.',even:'Equal starting support. Individual ballots can still differ.',reverse:'The 2016 underdogs lead this field.',random:'A fresh spread of favourites and outsiders, independent of 2016 results.',open:'A close field with no overwhelming favourite.',frontrunner:'One strong favourite, with room for challengers.',custom:'Your own levels and odds. Adding a country keeps your existing choices.'};
-    $('presetNote').textContent=notes[$('preset').value]||notes.custom;
+    const archive=engine.getOddsArchive($('preset').value);
+    $('archiveTools').hidden=!archive;
+    if(archive){
+      const matched=draftFinalistIds.filter(id=>Object.hasOwn(archive.odds,id)).length,missing=draftFinalistIds.length-matched;
+      $('presetNote').textContent=`${archive.year} archived winner market. Median listed bookmaker price per country. ${matched} of ${draftFinalistIds.length} entrants matched.${missing?` ${missing} unlisted: neutral odds ${archive.neutralOdds.toFixed(2)}.`:''} Works with any theme.`;
+      $('archiveSource').href=archive.source;$('archiveSource').textContent=`View ${archive.year} odds on Eurovisionworld`;
+      $('loadArchiveLineup').textContent=`Use ${archive.year} finalists (${archive.finalistIds.length})`;
+    }else $('presetNote').textContent=notes[$('preset').value]||notes.custom;
     $('shuffleOdds').hidden=!['random','open','frontrunner'].includes($('preset').value);
   }
   function updateMode(){
@@ -2724,7 +2734,7 @@
   function applyPreset(reshuffle=false){
     const key=$('preset').value;if(key==='custom'){updatePresetNote();return;}
     if(reshuffle)draftOddsSeed=freshSeed();
-    draftOdds=engine.getOddsPreset(data,key,draftOddsSeed,draftFinalistIds);buildOddsEditor();updatePresetNote();$('oddsValidation').textContent='';
+    draftOdds=engine.getOddsPreset(data,key,draftOddsSeed,draftFinalistIds);if(engine.getOddsArchive(key))$('oddsView').value='decimal';buildOddsEditor();updatePresetNote();$('oddsValidation').textContent='';
   }
   function beginEmptyContest(){
     runToken++;soundPlayer.stop();motion.cancel();motion.pause();playing=false;busy=false;document.querySelectorAll('.liverpool-country-transition,.turin-country-transition').forEach(n=>n.remove());
@@ -2772,6 +2782,11 @@
   document.querySelectorAll('input[name="mode"]').forEach(input=>input.addEventListener('change',updateMode));
   $('preset').addEventListener('change',()=>applyPreset(true));
   $('shuffleOdds').addEventListener('click',()=>applyPreset(true));
+  $('loadArchiveLineup').addEventListener('click',()=>{
+    const archive=engine.getOddsArchive($('preset').value);if(!archive)return;
+    rosterEditor.load({finalistIds:[...archive.finalistIds],voterIds:[...draftVoterIds],voterMode:draftVoterMode});
+    applyPreset();updatePresetNote();
+  });
   $('surprise').addEventListener('input',updateSliders);$('split').addEventListener('input',updateSliders);
   $('newSeed').addEventListener('click',()=>{$('seed').value=freshSeed();});
   $('settingsForm').addEventListener('submit',e=>{
@@ -2801,7 +2816,7 @@
     const preset=$('preset').value||'random';
     if(changed&&!loadingSetup&&preset!=='custom')draftOdds=engine.getOddsPreset(data,preset,draftOddsSeed||simulation.oddsSeed,draftFinalistIds);
     else for(const id of draftFinalistIds)if(draftOdds[id]===undefined)draftOdds[id]=engine.tierOdds('mix',draftFinalistIds.length);
-    buildOddsEditor();updateMode();
+    buildOddsEditor();updateMode();updatePresetNote();
   }});
   let restored=false;
   try{
@@ -2814,7 +2829,7 @@
       for(const key of ['finalistIds','voterIds'])if(!Array.isArray(stored[key])||new Set(stored[key]).size!==stored[key].length||stored[key].some(id=>!known.has(id)))throw new Error('Invalid saved roster');
       if(!['finalists','eurovision','all','custom'].includes(stored.voterMode))throw new Error('Invalid voting mode');
       const normalized=stored.finalistIds.length?engine.createContest(data,{...stored,mode:'random'}).settings:simulation;
-      if(!['random','open','frontrunner','even','custom','2016-inspired','reverse'].includes(saved.simulation.preset))throw new Error('Invalid preset');
+      if(!engine.isOddsPreset(saved.simulation.preset))throw new Error('Invalid preset');
       simulation={...normalized,preset:stored.preset,voterMode:stored.voterMode,oddsSeed:String(stored.oddsSeed||normalized.seed)};reset(saved.active);restored=true;
     }
   }catch{}
