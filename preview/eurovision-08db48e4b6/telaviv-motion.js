@@ -6,7 +6,7 @@
   // Dialogue/reaction holds are shortened; graphic movement is frame-fitted.
   const timing=Object.freeze({intro:480,listIn:520,listStagger:80,listRead:1280,
     hostOut:480,hostDelay:160,boardDelay:280,boardIn:560,boardStagger:80,count:560,read:360,
-    flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,move:1040,hold:800,retire:440,rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
+    flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,twelveMove:680,twelveRead:800,dimDelay:120,dim:400,move:1040,hold:800,retire:440,twelveRankEase:'cubic-bezier(.3,0,.7,1)',rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
   const publicTiming=Object.freeze({badgeIn:240,read:1000,wash:520,countDelay:240,count:640,move:1040,hold:640,retire:200});
   function flightFrames(start,end){
     const x=(start.left-end.left)/end.width*100,y=(start.top-end.top)/end.height*100;
@@ -23,11 +23,21 @@
         `translate3d(${n(x*(1-u))}%,${n(y*(1-u))}%,0) scale(${n(sx+(1-sx)*u)},${n(sy+(1-sy)*u)}) rotate(0deg)`};
     });
   }
-  function flightTurnFrames(){return [
-    {offset:0,transform:'rotateY(0deg)'},
-    {offset:7/17,transform:'rotateY(-90deg)'},
-    {offset:1,transform:'rotateY(-180deg)'}
-  ];}
+  function flightTurnFrames(){
+    // Portugal 106.80–107.48, one sample per 25fps frame. The half-turn
+    // happens in the middle of the flight, then the open plate glides home.
+    // Banking follows the projected top edge; Hermite interpolation avoids
+    // changes of angular velocity at the source-frame boundaries.
+    const yaw=[0,0,0,0,15,49,82,90,96,118,141,158,173,180,180,180,180,180];
+    const bank=[0,-1.5,-3.5,-6.5,-9.5,-15,-20,0,20,20,8.5,4,1,0,0,0,0,0];
+    const at=(values,t)=>{
+      const k=Math.min(16,Math.floor(t*17)),q=t*17-k;
+      const slope=i=>i===0||i===17||values[i]===values[i-1]||values[i]===values[i+1]?0:(values[i+1]-values[i-1])/2;
+      return (2*q**3-3*q*q+1)*values[k]+(q**3-2*q*q+q)*slope(k)+(-2*q**3+3*q*q)*values[k+1]+(q**3-q*q)*slope(k+1);
+    };
+    return Array.from({length:69},(_,i)=>({offset:i/68,
+      transform:`rotateZ(${Number(at(bank,i/68).toFixed(4))}deg) rotateY(${-Number(at(yaw,i/68).toFixed(4))}deg)`}));
+  }
   function compactDelay(index){return (index%5)*timing.listStagger;}
   function sweepFrames(travel){return [
     {offset:0,transform:'translate3d(0,0,0) scaleX(1)'},

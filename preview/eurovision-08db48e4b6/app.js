@@ -271,7 +271,7 @@
     const card=row.querySelector('.rotterdam-card');if(card)card.style.transform='';
     if(document.documentElement.dataset.theme==='2021'){const total=row.querySelector('.score-total');total.style.transform='';total.style.opacity='';}
     row.querySelectorAll('.rotterdam-depth,.rotterdam-completion').forEach(n=>n.remove());
-    row.querySelectorAll('.public-sweep').forEach(n=>n.remove());
+    row.querySelectorAll('.public-sweep,.telaviv-dim').forEach(n=>n.remove());
     if(fill.classList.contains('lisbon-twelve-wash')){fill.classList.remove('lisbon-twelve-wash','telaviv-gold');fill.replaceChildren();}
     row.querySelectorAll('.baku-row-flash,.malmo-shimmer,.malmo-row-crystal,.malmo-score-live').forEach(n=>n.remove());
     row.querySelectorAll('.liverpool-cue,.liverpool-score-cover,.liverpool-completion').forEach(n=>n.remove());
@@ -1835,7 +1835,7 @@
     const t=telaviv.timing,row=rows.get(id),chip=$('pointsTray').lastElementChild;
     if(reduced||isMobile()||document.documentElement.dataset.theme!=='2019')return clock.wait(t.flight);
     const box=$('broadcast').getBoundingClientRect(),start=chip.getBoundingClientRect(),end=row.querySelector('.flag-slot').getBoundingClientRect();
-    const tile=document.createElement('div');tile.className='flying-tile telaviv-flying';
+    const tile=document.createElement('div');tile.className='flying-tile telaviv-flying';tile.setAttribute('aria-hidden','true');
     const turn=document.createElement('span');turn.className='telaviv-flight-turn';
     for(const side of ['front','back']){const face=document.createElement('span');face.className=`telaviv-flight-face telaviv-flight-${side}`;face.textContent='12';turn.append(face);}
     tile.append(turn);tile.style.perspective=`${end.width*5}px`;
@@ -1870,16 +1870,31 @@
     row.classList.remove('lisbon-twelve-reveal');fill.classList.remove('lisbon-twelve-wash','telaviv-gold');fill.replaceChildren();
     return lisbonCount(id,12,clock,token,t.twelveCount);
   }
-  async function telavivReorder(clock,token,duration){
+  async function telavivReorder(clock,token,duration,easing=telaviv.timing.rankEase){
     const next=ranked(),moves=[];
     next.forEach((c,to)=>{
       const from=order.findIndex(old=>old.id===c.id);if(from===to)return;
       // Original bars stay 476px wide. Their overlap during a crossing is
       // occlusion, not a shrinking body or a separately moving score.
-      moves.push(clock.animate(rows.get(c.id),telaviv.rowFrames(track,from,to,isMobile()),{duration,easing:telaviv.timing.rankEase}));
+      moves.push(clock.animate(rows.get(c.id),telaviv.rowFrames(track,from,to,isMobile()),{duration,easing}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
+  }
+  async function telavivDim(clock,token,out=false){
+    if(!out&&document.documentElement.dataset.theme!=='2019')return true;
+    const t=telaviv.timing,layers=[];
+    rows.forEach((row,id)=>{
+      let layer=row.querySelector('.telaviv-dim');
+      if(!out&&!active.has(id)){
+        layer=document.createElement('span');layer.className='telaviv-dim';layer.setAttribute('aria-hidden','true');row.append(layer);
+      }
+      if(layer)layers.push(layer);
+    });
+    const done=(await Promise.all(layers.map(layer=>clock.animate(layer,
+      [{opacity:out ? .82 : 0},{opacity:out ? 0 : .82}],{duration:out?t.retire:t.dim,delay:out?0:t.dimDelay,easing:'linear'})))).every(Boolean);
+    if(out||!done||token!==runToken)layers.forEach(layer=>layer.remove());
+    return done&&token===runToken;
   }
   async function performTelAviv(event,token,clock) {
     const t=telaviv.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
@@ -1911,9 +1926,11 @@
       if(!await telavivFlight(id,clock,token))return;
       if(!await telavivGold(id,clock,token))return;
       $('pointsTray').lastElementChild.classList.add('used');juryCount++;
-      if(!await clock.wait(t.hold)||token!==runToken)return;
-      if(!await telavivReorder(clock,token,t.move))return;
-      focusAward(id);if(!await retireJuryAwards(clock,token,t.retire,true))return;
+      if((await Promise.all([clock.wait(t.hold),telavivDim(clock,token)])).includes(false)||token!==runToken)return;
+      if(!await telavivReorder(clock,token,t.twelveMove,t.twelveRankEase))return;
+      if(!await clock.wait(t.twelveRead)||token!==runToken)return;
+      focusAward(id);
+      if((await Promise.all([retireJuryAwards(clock,token,t.retire,true),telavivDim(clock,token,true)])).includes(false)||token!==runToken)return;
       setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
     }
   }

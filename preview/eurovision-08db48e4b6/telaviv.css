@@ -126,3 +126,7 @@
 [data-theme="2019"] .telaviv-flight-turn{position:absolute;inset:0;transform-style:preserve-3d}
 [data-theme="2019"] .telaviv-flight-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#ffffdf;color:#071426;backface-visibility:hidden;box-shadow:0 0 .55cqw #fff4ae99}
 [data-theme="2019"] .telaviv-flight-back{transform:rotateY(180deg)}
+
+/* Unawarded rows recede behind the twelve-point result before it moves.
+   A navy veil preserves the glass beneath; row opacity would erase it. */
+[data-theme="2019"] .telaviv-dim{position:absolute;inset:0;z-index:8;background:#102746;opacity:0;pointer-events:none}
