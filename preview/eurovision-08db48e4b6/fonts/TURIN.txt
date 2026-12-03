@@ -3,7 +3,8 @@ Turin 2022 typography
 Scoreboard: locally installed Gotham Book/Medium where available; existing
 bundled Montserrat is the portable free approximation. No Gotham font file
 is distributed with the app.
-Country medallion: Bodoni Moda, Google Fonts / indestructible type,
-SIL Open Font License 1.1 (see BODONI-MODA-OFL.txt).
-https://github.com/google/fonts/tree/main/ofl/bodonimoda
-This free serif approximates the broadcast's Arsenica; it is not Arsenica.
+Country medallion: DM Serif Display Regular, Colophon Foundry / Google Fonts,
+SIL Open Font License 1.1 (see DM-SERIF-DISPLAY-OFL.txt).
+https://github.com/google/fonts/tree/main/ofl/dmserifdisplay
+This free serif approximates the broadcast lettering; it is not Arsenica.
+The earlier Bodoni Moda asset/license is retained but no longer used here.

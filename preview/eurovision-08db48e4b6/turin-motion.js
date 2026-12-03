@@ -11,15 +11,6 @@
     twelveMove:600,retire:400,easing:'cubic-bezier(.3,0,.2,1)'});
   const publicTiming=Object.freeze({read:600,reveal:1600,awardRead:700,move:700,hold:600,retire:430});
   function entryFrames(){return [{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.43,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0)',opacity:1}];}
-  function waveFrames(){return [
-    {offset:0,transform:'translate3d(-95%,0,0)',opacity:0},
-    {offset:.12,transform:'translate3d(-76%,0,0)',opacity:.9},
-    {offset:.45,transform:'translate3d(-19%,0,0)',opacity:1},
-    {offset:.7,transform:'translate3d(25%,0,0)',opacity:1},
-    {offset:1,transform:'translate3d(80%,0,0)',opacity:0}
-  ];}
-  function scanFrames(){return [{transform:'translate3d(-100%,0,0)',opacity:0},{offset:.1,opacity:1},{offset:.85,opacity:1},{transform:'translate3d(1250%,0,0)',opacity:0}];}
-  function washFrames(){return [{offset:0,opacity:0},{offset:.24,opacity:0},{offset:.55,opacity:.32},{offset:.78,opacity:.2},{offset:1,opacity:0}];}
   function hostFrames(){return [{clipPath:'inset(0)'},{clipPath:'inset(0 0 100% 0)'}];}
   // Even-odd aperture reveals the actual next jury, without a duplicate UI or
   // raster screenshot. Every vertex interpolates on the shared native clock.
@@ -34,25 +25,36 @@
   function rankFrames(track,from,to,mobile=false){
     return [{transform:track.transformAt(from,mobile),opacity:1},{transform:track.transformAt(to,mobile),opacity:1}];
   }
-  // Fine interlaced curves, kept transparent so the live flag/name/score remain
-  // part of the same bar. No raster snapshot or duplicate scoreboard lettering.
-  const waveCache=new Map();
-  function waveImage(colours=['#d8f6ff','#91c8e1'],bright=false){
-    const palette=colours.filter(c=>/^#[\da-f]{3,8}$/i.test(c));if(!palette.length)palette.push('#a6d6e5');
-    const key=palette.join(',')+bright;if(waveCache.has(key))return waveCache.get(key);
-    let paths='';
-    for(let i=0;i<28;i++){
-      const phase=(i-13.5)*.12,points=[];
-      for(let j=0;j<=128;j++){
-        const a=j/128*Math.PI*2;
-        const x=300+225*Math.cos(a)+63*Math.cos(3*a+phase);
-        const y=50+(32+i*.35)*Math.sin(a)-25*Math.sin(3*a+phase);
-        points.push(`${x.toFixed(2)},${y.toFixed(2)}`);
-      }
-      paths+=`<path d="M${points.join(' L')}Z" stroke="${i%3===0?'#f8ffff':palette[i%palette.length]}" stroke-opacity="${bright?.74:.55}"/>`;
-    }
-    const uri='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 100" preserveAspectRatio="none"><g fill="none" stroke-width="${bright?.75:.6}">${paths}</g></svg>`);
-    waveCache.set(key,uri);return uri;
+  const preparedWaves=new WeakMap();
+  function prepareWave(texture,makeBitmap=typeof createImageBitmap==='function'?createImageBitmap:null){
+    if(!texture||!makeBitmap)return Promise.resolve(false);
+    const cached=preparedWaves.get(texture);if(cached)return cached.ready;
+    const entry={frames:null,ready:null};preparedWaves.set(texture,entry);
+    entry.ready=(async()=>{
+      const frames=[];let source;
+      try{
+        if(typeof texture.decode==='function')await texture.decode();
+        if(texture.naturalWidth!==3402){preparedWaves.delete(texture);return false;}
+        source=await makeBitmap(texture);
+        for(let i=0;i<49;i++)frames.push(await makeBitmap(source,i%7*486+2,Math.floor(i/7)*84+2,482,80));
+        entry.frames=frames;return true;
+      }catch{for(const f of frames)f.close?.();preparedWaves.delete(texture);return false;}
+      finally{source?.close?.();}
+    })();return entry.ready;
   }
-  return Object.freeze({timing,publicTiming,entryFrames,waveFrames,scanFrames,washFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,waveImage});
+  function drawWave(ctx,p,w,h,texture,tint){
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+    if(p<=0||p>=1||!texture||texture.naturalWidth!==3402)return;
+    const f=Math.max(0,Math.min(48,p*48)),a=Math.floor(f),b=Math.min(48,a+1),mix=f-a;
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    for(const [i,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){
+      ctx.globalAlpha=alpha;const frame=preparedWaves.get(texture)?.frames?.[i];
+      if(frame)ctx.drawImage(frame,0,0,482,80,0,0,w,h);
+      else ctx.drawImage(texture,i%7*486+2,Math.floor(i/7)*84+2,482,80,0,0,w,h);
+    }
+    if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.32;ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);}
+    ctx.restore();
+  }
+  function flagLightFrames(){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:'brightness(1.7)'},{offset:.7,filter:'brightness(1.15)'},{offset:1,filter:'none'}];}
+  return Object.freeze({timing,publicTiming,entryFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,flagLightFrames});
 });

@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-03T06:44:27Z"
+updated: "2026-12-03T08:03:04Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Existing isolated noindex/nofollow preview: Turin refined with an expanding circular jury aperture, interlocking cymatic strands, upward host exit, clear-board beat, masked staggered entrances, layered twelve-point light and glass point plates. Five simulator test files pass with aperture pause/rate/reset and entrance-mask regressions; desktop/public and390px mobile verified. Dedicated2019 flags and prior theme fixes preserved. No navigation, sitemap or roadmap link; credits and free-font licenses intact."
+    note: "Existing isolated noindex/nofollow preview: Turin now uses cleaned original cymatic motion and circle border, a source-derived optical row sweep with live lettering and scores, and free DM Serif Display country titles. Small prepared frames interpolate on the playback clock; ambient motion continues during pause. Five simulator test files pass, including bitmap retry and media/canvas lifecycle checks; desktop public and390px mobile verified. Earlier themes, credits and licenses retained. No navigation, sitemap or roadmap link."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

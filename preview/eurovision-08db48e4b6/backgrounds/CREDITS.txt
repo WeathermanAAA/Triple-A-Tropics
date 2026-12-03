@@ -554,3 +554,18 @@ Used as short silent visual-reference inserts; no official affiliation implied.
   are reconstructions, not original RAI/EBU graphics masters.
 Existing Stockholm2016 rehearsal photos retain their original credits and
 visible archive labels when used with this theme.
+
+Turin source-motion revision (2026-12-03)
+Original visual identity and motion design: Flopicco.
+Studio reference: https://flopicco.com/eurovision-the-sound-of-music/
+Source footage: official RAI/EBU final linked above.
+- turin-2022-cymatics.mp4/.jpg and turin-2022-country.mp4/.jpg:
+  source10952.4–10954.2s, cleaned country lettering. Separate ambient and
+  country treatments; sampled back-and-forth with eased endpoints into an
+  eight-second silent loop. The country variant retains the original ring.
+- turin-2022-point-wave.webp: source11002.133–11003.733s,49 cleaned frames
+  of the twelve-point light treatment. Original flag, lettering, badge and
+  total removed; only the optical texture is composited over live UI.
+  This is a source-derived approximation, not a production graphics master.
+Earlier procedural SVG meshes remain archived and are no longer displayed.
+All original broadcast artwork remains copyright its respective owners.

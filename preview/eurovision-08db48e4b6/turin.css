@@ -1,10 +1,10 @@
 /* Turin2022 — RAI/EBU Netherlands jury, 1920×1080 source coordinates. */
 @font-face{font-family:TurinGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400}
 @font-face{font-family:TurinGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500 700}
-@font-face{font-family:TurinSerif;src:url('fonts/BodoniModa-Turin.ttf') format('truetype');font-weight:400 900;font-display:swap}
+@font-face{font-family:TurinSerif;src:url('fonts/DMSerifDisplay-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 .turin-background,.turin-host-window,.turin-reaction,.turin-country-transition{display:none}
-[data-theme="2022"] .broadcast{background:#11091b;font-family:TurinGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:#f6f2f7}
-[data-theme="2022"] .turin-background{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-theme="2022"] .broadcast{background:radial-gradient(ellipse at 100% 54%,#560019 0,transparent 65%),#100919;font-family:TurinGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:#f6f2f7}
+[data-theme="2022"] .turin-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.4;pointer-events:none}
 [data-theme="2022"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
 [data-theme="2022"] .broadcast .broadcast-content,[data-theme="2022"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2022"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:51.041667%;height:80.648148%;overflow:visible;background:none}
@@ -45,17 +45,11 @@
 [data-theme="2022"] .broadcast-small-total{position:absolute;inset:0 1.9% 0 auto;display:flex;align-items:center;justify-content:flex-end;width:13.452697%;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:5}
 [data-theme="2022"] .broadcast-small-badge{position:absolute;inset:0 auto 0 72.614108%;width:12.448133%;display:flex;align-items:center;justify-content:center;background:linear-gradient(131deg,transparent 38%,#d4dcaf38 49%,transparent 64%),linear-gradient(150deg,#738e76,#64a08a 58%,#91a888);font-size:1.5625cqw;font-weight:500;line-height:1;z-index:6}
 [data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:4;mix-blend-mode:screen}
-[data-theme="2022"] .turin-wave-field{position:absolute;inset:0;overflow:hidden}
-[data-theme="2022"] .turin-wave{position:absolute;left:0;top:-14%;width:145%;height:128%;opacity:0;will-change:transform,opacity}
-[data-theme="2022"] .turin-wave img{width:100%;height:100%;display:block}
-[data-theme="2022"] .turin-wave.bright{filter:drop-shadow(0 0 .045cqw #e8fcff)}
-[data-theme="2022"] .turin-wave-scan{position:absolute;top:-35%;left:0;width:8%;height:170%;border-right:.09cqw solid #e5f8ff;border-radius:50%;box-shadow:.08cqw 0 .22cqw #b3ddff;opacity:0;will-change:transform,opacity}
-[data-theme="2022"] .turin-wave-wash{position:absolute;inset:0;background:linear-gradient(90deg,#c7e9ff,#f2e7ff 55%,#badbff);opacity:0}
-[data-theme="2022"] .turin-wave-bloom{position:absolute;inset:-12% -1%;background:radial-gradient(ellipse,#c7e6ff 0,transparent 72%);filter:blur(.12cqw);opacity:0}
+[data-theme="2022"] .turin-wave-canvas{position:absolute;left:0;top:-16.666667%;width:100%;height:133.333333%;opacity:1;pointer-events:none}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#130c28;opacity:0}
 [data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-[data-theme="2022"] .turin-country-disc{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:.13cqw solid #b5d9ef;background:#130c28;border-radius:50%;box-shadow:inset 0 0 0 .5cqw #130c28,inset 0 0 0 .59cqw #bfd2e799;color:#fff;font:800 4.2cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
+[data-theme="2022"] .turin-country-disc{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;border-radius:0;box-shadow:none;color:#fff;font:400 4.2cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
 [data-theme="2022"] .turin-reaction{display:none;position:absolute;inset:auto 0 0;height:38%;background:#100b1d;overflow:hidden}
 [data-theme="2022"] .turin-reaction img{width:100%;height:100%;object-fit:cover}
 [data-theme="2022"] .broadcast[data-turin-reaction="true"] .turin-reaction{display:block}
