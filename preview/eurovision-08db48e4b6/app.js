@@ -1279,7 +1279,12 @@
       const surface=document.createElement('div');surface.className='lisbon-surface';
       surface.append(...children);mask.append(surface);row.append(mask);
     }
-    return [mask,mask.querySelector('.lisbon-surface')];
+    const surface=mask.querySelector('.lisbon-surface');
+    // Theme changes can move the point tile out of a retained row mask.
+    // Include those live children in the next wipe rather than losing them
+    // when that wipe releases its surface.
+    for(const child of [...row.children])if(child!==mask)surface.append(child);
+    return [mask,surface];
   }
   async function lisbonWipe(row,clock,duration,delay=0) {
     const [mask,surface]=lisbonSurface(row),end={transform:'translate3d(0,0,0)'};
@@ -1830,10 +1835,16 @@
     const t=telaviv.timing,row=rows.get(id),chip=$('pointsTray').lastElementChild;
     if(reduced||isMobile()||document.documentElement.dataset.theme!=='2019')return clock.wait(t.flight);
     const box=$('broadcast').getBoundingClientRect(),start=chip.getBoundingClientRect(),end=row.querySelector('.flag-slot').getBoundingClientRect();
-    const tile=document.createElement('div');tile.className='flying-tile telaviv-flying';tile.textContent='12';
+    const tile=document.createElement('div');tile.className='flying-tile telaviv-flying';
+    const turn=document.createElement('span');turn.className='telaviv-flight-turn';
+    for(const side of ['front','back']){const face=document.createElement('span');face.className=`telaviv-flight-face telaviv-flight-${side}`;face.textContent='12';turn.append(face);}
+    tile.append(turn);tile.style.perspective=`${end.width*5}px`;
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`});
     $('broadcast').append(tile);chip.classList.add('used');
-    const done=await clock.animate(tile,telaviv.flightFrames(start,end),{duration:t.flight,easing:'linear'});
+    const done=(await Promise.all([
+      clock.animate(tile,telaviv.flightFrames(start,end),{duration:t.flight,easing:'linear'}),
+      clock.animate(turn,telaviv.flightTurnFrames(),{duration:t.flight,easing:'linear'})
+    ])).every(Boolean);
     if(done&&token===runToken){const badge=row.querySelector('.award-tile');active.add(id);row.classList.add('twelve','lisbon-twelve-reveal');badge.textContent='12';badge.style.clipPath='inset(0)';}
     tile.remove();return done&&token===runToken;
   }
@@ -1847,7 +1858,7 @@
     const [mask,ink]=lisbonSurface(fill),closed=(1-row.querySelector('.flag-slot').getBoundingClientRect().width/row.getBoundingClientRect().width)*100;
     const start={transform:lisbon.clippedTransform(-closed)},counter={transform:lisbon.clippedTransform(closed)},end={transform:'translate3d(0,0,0)'};
     const flash=document.createElement('span');flash.className='telaviv-gold-front';mask.append(flash);
-    mask.style.transform=start.transform;ink.style.transform=counter.transform;fill.style.clipPath='inset(-30% 0)';row.querySelector('.row-body').style.clipPath='inset(-30% -2%)';
+    mask.style.transform=start.transform;ink.style.transform=counter.transform;ink.style.clipPath='inset(0 100% 0 0)';fill.style.clipPath='inset(-30% 0)';row.querySelector('.row-body').style.clipPath='inset(-30% -2%)';
     // The cream plane leads its dark lettering by four 25fps frames.
     const result=await Promise.all([
       clock.animate(mask,[start,end],{duration:t.twelveFill,easing:'linear'}),
@@ -1860,19 +1871,15 @@
     return lisbonCount(id,12,clock,token,t.twelveCount);
   }
   async function telavivReorder(clock,token,duration){
-    const next=ranked(),moves=[],bodies=[];
+    const next=ranked(),moves=[];
     next.forEach((c,to)=>{
       const from=order.findIndex(old=>old.id===c.id);if(from===to)return;
-      const row=rows.get(c.id);moves.push(clock.animate(row,telaviv.rowFrames(track,from,to,isMobile()),{duration,easing:'cubic-bezier(.42,0,.25,1)'}));
-      if(isMobile()||document.documentElement.dataset.theme!=='2019')return;
-      const body=row.querySelector('.row-body'),total=row.querySelector('.score-total');bodies.push([body,total]);
-      // The 2019 bars briefly shorten during their diagonal crossing. The
-      // lettering/flag remain full size; only the far edge and total tuck in.
-      moves.push(clock.animate(body,[{clipPath:'inset(0)'},{clipPath:'inset(0 18% 0 0)',offset:.3},{clipPath:'inset(0 18% 0 0)',offset:.65},{clipPath:'inset(0)'}],{duration,easing:'linear'}));
-      moves.push(clock.animate(total,[{transform:'translateX(0)'},{transform:'translateX(-90%)',offset:.3},{transform:'translateX(-90%)',offset:.65},{transform:'translateX(0)'}],{duration,easing:'linear'}));
+      // Original bars stay 476px wide. Their overlap during a crossing is
+      // occlusion, not a shrinking body or a separately moving score.
+      moves.push(clock.animate(rows.get(c.id),telaviv.rowFrames(track,from,to,isMobile()),{duration,easing:telaviv.timing.rankEase}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
-    bodies.forEach(([body,total])=>{body.style.clipPath='none';total.style.transform='';});order=next;layout();return true;
+    order=next;layout();return true;
   }
   async function performTelAviv(event,token,clock) {
     const t=telaviv.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
@@ -1990,7 +1997,12 @@
     }
     const done=(await Promise.all(transitions)).every(Boolean);
     layers.forEach(layer=>layer.remove());row.classList.remove('liverpool-entering');
-    if(done){row.replaceChildren(...ink.children);row.classList.remove('liverpool-bar-revealing');}
+    if(done){
+      // A theme can also change during the native animation. Preserve nodes
+      // reparented outside this mask while its promise was pending.
+      row.replaceChildren(...ink.children,...[...row.children].filter(child=>child!==mask));
+      row.classList.remove('liverpool-bar-revealing');
+    }
     return done&&token===runToken;
   }
   async function liverpoolReorder(clock,token,duration,publicId=null,juryId=null) {

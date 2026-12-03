@@ -6,23 +6,28 @@
   // Dialogue/reaction holds are shortened; graphic movement is frame-fitted.
   const timing=Object.freeze({intro:480,listIn:520,listStagger:80,listRead:1280,
     hostOut:480,hostDelay:160,boardDelay:280,boardIn:560,boardStagger:80,count:560,read:360,
-    flight:600,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,move:1000,hold:800,retire:440,easing:'cubic-bezier(.25,.1,.25,1)'});
-  const publicTiming=Object.freeze({badgeIn:240,read:1000,wash:520,countDelay:240,count:640,move:1000,hold:640,retire:200});
+    flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,move:1040,hold:800,retire:440,rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
+  const publicTiming=Object.freeze({badgeIn:240,read:1000,wash:520,countDelay:240,count:640,move:1040,hold:640,retire:200});
   function flightFrames(start,end){
     const x=(start.left-end.left)/end.width*100,y=(start.top-end.top)/end.height*100;
     const sx=start.width/end.width,sy=start.height/end.height;
-    // 25fps source: 106.84–107.44. The face turns edge-on at 107.08,
-    // opens from the other side and settles squarely over the flag inlet.
-    // A positive projected width keeps the reverse face's ink readable.
+    // 25fps source 106.80–107.48. Track the tile centre independently
+    // of its projected face: the far side stays readable after the half-turn.
+    const travel=[0,.024,.084,.139,.196,.275,.352,.43,.503,.57,.633,.703,.772,.828,.902,.949,.98,1];
     const n=value=>Number(value.toFixed(5));
-    return Array.from({length:31},(_,i)=>{
-      const t=i/30,u=t*t*(3-2*t),bank=Math.sin(Math.PI*t);
-      const turn=t<.4?t/.4*.5:.5+(t-.4)/.6*.5;
-      const face=Math.max(.025,Math.abs(Math.cos(Math.PI*turn)));
-      return {offset:t,transform:i===30?'translate3d(0,0,0) scale(1,1) rotate(0deg)':
-        `translate3d(${n(x*(1-u))}%,${n(y*(1-t))}%,0) scale(${n((sx+(1-sx)*u)*face)},${n(sy+(1-sy)*u+bank*.08)}) skewY(${n(-18*Math.sin(2*Math.PI*turn))}deg) rotate(${n(-4*bank)}deg)`};
+    const slopes=travel.map((v,i)=>i===0?0:i===17?0:(travel[i+1]-travel[i-1])/2);
+    return Array.from({length:69},(_,i)=>{
+      const t=i/68,k=Math.min(16,Math.floor(t*17)),q=t*17-k;
+      const u=(2*q**3-3*q*q+1)*travel[k]+(q**3-2*q*q+q)*slopes[k]+(-2*q**3+3*q*q)*travel[k+1]+(q**3-q*q)*slopes[k+1];
+      return {offset:t,transform:i===68?'translate3d(0,0,0) scale(1,1) rotate(0deg)':
+        `translate3d(${n(x*(1-u))}%,${n(y*(1-u))}%,0) scale(${n(sx+(1-sx)*u)},${n(sy+(1-sy)*u)}) rotate(0deg)`};
     });
   }
+  function flightTurnFrames(){return [
+    {offset:0,transform:'rotateY(0deg)'},
+    {offset:7/17,transform:'rotateY(-90deg)'},
+    {offset:1,transform:'rotateY(-180deg)'}
+  ];}
   function compactDelay(index){return (index%5)*timing.listStagger;}
   function sweepFrames(travel){return [
     {offset:0,transform:'translate3d(0,0,0) scaleX(1)'},
@@ -31,5 +36,5 @@
     {offset:1,transform:`translate3d(${travel}%,0,0) scaleX(1)`}
   ];}
   function rowFrames(track,from,to,mobile){return [{transform:track.transformAt(from,mobile),opacity:1},{transform:track.transformAt(to,mobile),opacity:1}];}
-  return Object.freeze({timing,publicTiming,flightFrames,rowFrames,compactDelay,sweepFrames});
+  return Object.freeze({timing,publicTiming,flightFrames,flightTurnFrames,rowFrames,compactDelay,sweepFrames});
 });
