@@ -587,3 +587,13 @@ turin-2022-point-wave-hd.webp are2x edge-restored, lossless derivatives of
 the existing credited RAI/EBU optical extractions. This does not add detail
 from an unavailable production master. Country/cymatics-hq.mp4 use the same
 credited source moments and masking, with higher-qualityCRF14 encodes.
+
+Turin clean-render pass, 2026-12-03
+- turin-2022-country-linear.mp4: same RAI/EBU VhyLh5sGRRI source,
+  10952.4–10954.2s. Country caption removed inside its dark medallion;
+  native forward motion with 600ms head /650ms tail and 60fps frame blending.
+  National colours are applied to separate source-light channels at runtime.
+- Bar reveal optics are newly drawn vector cymatic curves in turin-motion.js,
+  referenced to that broadcast. The older cleaned optical atlases are retained
+  for attribution/history but are no longer loaded or displayed by the app.
+  Country names, scores and point boxes are always live simulator elements.

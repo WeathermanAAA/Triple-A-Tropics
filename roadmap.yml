@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-03T15:32:38Z"
+updated: "2026-12-03T19:05:23Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Archived year lineups use an independent running order, with saved-order repair. Overall, jury and televote prices apply simultaneously across themes; the editor selector only changes the values being edited; six years include all three markets and earlier archives show their limitations. All five simulator suites and desktop/mobile checks pass."
+    note: "Turin animation cleanup: full-row vector light, one correctly sized point plate, stable country names and forward national-colour stings. All three odds markets still apply simultaneously across themes. Five simulator test files and desktop/mobile checks pass; the preview remains unlisted and noindexed."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps
