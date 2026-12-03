@@ -569,3 +569,15 @@ Source footage: official RAI/EBU final linked above.
   This is a source-derived approximation, not a production graphics master.
 Earlier procedural SVG meshes remain archived and are no longer displayed.
 All original broadcast artwork remains copyright its respective owners.
+
+Turin entrance and reflection polish (2026-12-03)
+- turin-2022-entry-wave.webp: source10969.4–10971.0s from the official
+  RAI/EBU final above, France neutral scoreboard row. Original flag, label
+  and total removed; optical wire detail converted to neutral light for
+  live country-palette colouring.49 frames, each482x80 with transparent
+  padding. This is distinct from the twelve-point effect.
+- turin-2022-point-wave-v2.webp: same source11002.133–11003.733s as the
+  previous twelve-point texture, now retaining reflections over the award
+  plate and total. Sampled digits and green plate colour are removed.
+Earlier atlas retained for provenance. Original artwork: Flopicco;
+broadcast: RAI / EBU / Eurovision Song Contest. No official affiliation.

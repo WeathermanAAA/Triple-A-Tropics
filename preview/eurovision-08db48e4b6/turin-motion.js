@@ -6,11 +6,12 @@
   // Rows keep their flags. A narrow green award plate arrives beside the total.
   const timing=Object.freeze({stingIn:600,stingRead:1600,stingOut:650,intro:200,
     listIn:1100,listStagger:100,listRead:700,hostOut:330,boardDelay:730,
-    boardIn:1400,boardStagger:65,read:600,move:700,hold:500,
-    twelve:1600,badge:430,badgeDelay:230,scoreDelay:300,twelveRead:450,
-    twelveMove:600,retire:400,easing:'cubic-bezier(.3,0,.2,1)'});
-  const publicTiming=Object.freeze({read:600,reveal:1600,awardRead:700,move:700,hold:600,retire:430});
+    boardIn:1400,boardStagger:65,read:600,move:400,hold:500,
+    twelve:1600,badge:430,badgeDelay:230,scoreDelay:300,twelveRead:300,
+    twelveMove:400,retire:400,easing:'cubic-bezier(.3,0,.2,1)'});
+  const publicTiming=Object.freeze({read:600,reveal:1600,awardRead:700,move:400,hold:600,retire:430});
   function entryFrames(){return [{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.43,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0)',opacity:1}];}
+  function entryInkFrames(name){return [{offset:0,opacity:0},{offset:name?.45:.7,opacity:0},{offset:name?.65:.87,opacity:1},{offset:1,opacity:1}];}
   function hostFrames(){return [{clipPath:'inset(0)'},{clipPath:'inset(0 0 100% 0)'}];}
   // Even-odd aperture reveals the actual next jury, without a duplicate UI or
   // raster screenshot. Every vertex interpolates on the shared native clock.
@@ -23,7 +24,14 @@
   }
   function badgeFrames(){return [{transform:'translate3d(100%,0,0)',opacity:0},{offset:.14,opacity:1},{transform:'translate3d(0,0,0)',opacity:1}];}
   function rankFrames(track,from,to,mobile=false){
-    return [{transform:track.transformAt(from,mobile),opacity:1},{transform:track.transformAt(to,mobile),opacity:1}];
+    const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
+    const values=t=>t.match(/[-\d.]+(?=%)/g).map(Number),a=values(start),b=values(end);
+    // Source flag positions trace a symmetric cosine glide over ten 25fps frames.
+    return Array.from({length:41},(_,i)=>{
+      const offset=i/40,p=(1-Math.cos(Math.PI*offset))/2;
+      const transform=i===0?start:i===40?end:`translate(${a.map((v,k)=>(v+(b[k]-v)*p).toFixed(8)+'%').join(', ')})`;
+      return {offset,transform,opacity:1};
+    });
   }
   const preparedWaves=new WeakMap();
   function prepareWave(texture,makeBitmap=typeof createImageBitmap==='function'?createImageBitmap:null){
@@ -42,6 +50,15 @@
       finally{source?.close?.();}
     })();return entry.ready;
   }
+  const waveTints=new WeakMap();
+  function colourField(ctx,w,h,colours){
+    const key=[w,h,...colours].join('|'),cached=waveTints.get(ctx);
+    if(cached?.key===key)return cached.gradient;
+    const gradient=ctx.createLinearGradient(0,0,w*.45,h);
+    const palette=[...colours,...colours.slice().reverse()];
+    palette.forEach((colour,i)=>gradient.addColorStop(i/(palette.length-1),colour));
+    waveTints.set(ctx,{key,gradient});return gradient;
+  }
   function drawWave(ctx,p,w,h,texture,tint){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
     if(p<=0||p>=1||!texture||texture.naturalWidth!==3402)return;
@@ -52,9 +69,9 @@
       if(frame)ctx.drawImage(frame,0,0,482,80,0,0,w,h);
       else ctx.drawImage(texture,i%7*486+2,Math.floor(i/7)*84+2,482,80,0,0,w,h);
     }
-    if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.32;ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);}
+    if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.82;ctx.fillStyle=colourField(ctx,w,h,tint);ctx.fillRect(0,0,w,h);}
     ctx.restore();
   }
-  function flagLightFrames(){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:'brightness(1.7)'},{offset:.7,filter:'brightness(1.15)'},{offset:1,filter:'none'}];}
-  return Object.freeze({timing,publicTiming,entryFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,flagLightFrames});
+  function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'none'}];}
+  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,flagLightFrames});
 });

@@ -44,7 +44,7 @@
 [data-theme="2022"] .broadcast-small-name{position:absolute;left:17.8%;right:27.6%;top:0;bottom:0;display:flex;align-items:center;justify-content:flex-start;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:400;line-height:1;letter-spacing:-.025cqw;z-index:5}
 [data-theme="2022"] .broadcast-small-total{position:absolute;inset:0 1.9% 0 auto;display:flex;align-items:center;justify-content:flex-end;width:13.452697%;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:5}
 [data-theme="2022"] .broadcast-small-badge{position:absolute;inset:0 auto 0 72.614108%;width:12.448133%;display:flex;align-items:center;justify-content:center;background:linear-gradient(131deg,transparent 38%,#d4dcaf38 49%,transparent 64%),linear-gradient(150deg,#738e76,#64a08a 58%,#91a888);font-size:1.5625cqw;font-weight:500;line-height:1;z-index:6}
-[data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:4;mix-blend-mode:screen}
+[data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:7;mix-blend-mode:screen}
 [data-theme="2022"] .turin-wave-canvas{position:absolute;left:0;top:-16.666667%;width:100%;height:133.333333%;opacity:1;pointer-events:none}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#130c28;opacity:0}
