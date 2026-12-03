@@ -48,10 +48,13 @@
 [data-theme="2022"] .broadcast-small-total{position:absolute;inset:0 1.9% 0 auto;display:flex;align-items:center;justify-content:flex-end;width:13.452697%;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:5}
 [data-theme="2022"] .broadcast-small-badge{position:absolute;inset:0 auto 0 72.614108%;width:12.448133%;display:flex;align-items:center;justify-content:center;background:var(--turin-point-surface);font-size:1.5625cqw;font-weight:500;line-height:1;z-index:6}
 [data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:visible;pointer-events:none;z-index:7;mix-blend-mode:screen}
+[data-theme="2022"] .turin-wave-window[data-bright="true"]{overflow:hidden}
 [data-theme="2022"] .turin-wave-canvas{position:absolute;left:0;top:-16.666667%;width:100%;height:133.333333%;opacity:1;pointer-events:none}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#130c28;opacity:0}
-[data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;isolation:isolate}
+[data-theme="2022"] .turin-country-video,[data-theme="2022"] .turin-country-colour{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-theme="2022"] .turin-country-colour{mix-blend-mode:color;mask-image:radial-gradient(circle,transparent 0 25%,#000 34%);pointer-events:none}
 [data-theme="2022"] .turin-country-disc{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;border-radius:0;box-shadow:none;color:#fff;font:400 4.2cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
 [data-theme="2022"] .turin-reaction{display:none;position:absolute;inset:auto 0 0;height:38%;background:#100b1d;overflow:hidden}
 [data-theme="2022"] .turin-reaction img{width:100%;height:100%;object-fit:cover}

@@ -1684,7 +1684,7 @@
   }
   function prepareTurinWaves(){return Promise.all(['turinWaveTexture','turinEntryTexture'].map(id=>turin.prepareWave($(id))));}
   function turinWave(row,id,bright=false) {
-    const window=document.createElement('span');window.className='turin-wave-window';window.setAttribute('aria-hidden','true');
+    const window=document.createElement('span');window.className='turin-wave-window';window.dataset.bright=String(bright);window.setAttribute('aria-hidden','true');
     const wave=document.createElement('canvas');wave.className='turin-wave turin-wave-canvas';
     const rect=row.getBoundingClientRect(),size=turin.waveSize(rect.width,rect.height,globalThis.devicePixelRatio);wave.width=size.width;wave.height=size.height;
     window.append(wave);row.append(window);
@@ -1710,7 +1710,9 @@
   async function turinCountry(voter,clock,token,handoff) {
     if(isMobile()||reduced||document.documentElement.dataset.theme!=='2022'){handoff();return true;}
     const t=turin.timing,stage=document.createElement('div');stage.className='turin-country-transition';stage.setAttribute('aria-hidden','true');
-    const mesh=document.createElement('video');mesh.className='turin-country-mesh turin-country-video';mesh.src='backgrounds/turin-2022-country-hq.mp4';mesh.poster='backgrounds/turin-2022-country.jpg';mesh.muted=true;mesh.loop=true;mesh.playsInline=true;mesh.preload='auto';
+    const mesh=document.createElement('div');mesh.className='turin-country-mesh';
+    const video=document.createElement('video');video.className='turin-country-video';video.src='backgrounds/turin-2022-country-hq.mp4';video.poster='backgrounds/turin-2022-country.jpg';video.muted=true;video.loop=true;video.playsInline=true;video.preload='auto';
+    const colour=document.createElement('div');colour.className='turin-country-colour';colour.style.background=turin.countryField(liverpool.countryColours(voter.id));mesh.append(video,colour);
     const disc=document.createElement('div');disc.className='turin-country-disc';disc.textContent=voter.name;
     stage.append(mesh,disc);$('broadcast').append(stage);syncTurinCountryMedia();
     try{
@@ -1733,7 +1735,7 @@
         clock.animate(disc,[{transform:'scale(1.02)',opacity:1},{transform:'scale(1.1)',opacity:0}],{duration:160,easing:'linear'})
       ]);
       return !done.includes(false)&&token===runToken;
-    }finally{mesh.pause();stage.remove();}
+    }finally{video.pause();stage.remove();}
   }
   async function expandTurin(clock,token) {
     if($('broadcast').dataset.broadcastView!=='compact')return true;

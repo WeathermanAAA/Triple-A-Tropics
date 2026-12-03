@@ -59,6 +59,7 @@
     })();return entry.ready;
   }
   const waveTints=new WeakMap();
+  function countryField(colours){return `linear-gradient(110deg,${colours.map((c,i)=>`${c} ${Math.round(i/(colours.length-1)*100)}%`).join(',')})`;}
   function colourField(ctx,w,h,colours){
     const key=[w,h,...colours].join('|'),cached=waveTints.get(ctx);
     if(cached?.key===key)return cached.gradient;
@@ -81,5 +82,5 @@
     ctx.restore();
   }
   function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'none'}];}
-  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
+  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,countryField,flagLightFrames});
 });
