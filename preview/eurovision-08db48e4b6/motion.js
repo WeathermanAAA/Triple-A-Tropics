@@ -110,6 +110,7 @@
     animate(element, keyframes, options = {}) {
       const timing = typeof options === 'number' ? {duration: options} : {...options};
       const onFrame = timing.onFrame; delete timing.onFrame;
+      const commitStyles = timing.commitStyles !== false; delete timing.commitStyles;
       // Reading holds use wait(); only movement and its native delays collapse.
       if (this.reduced) Object.assign(timing, {duration: 1, delay: 0, endDelay: 0, iterations: 1});
       timing.fill = 'forwards';
@@ -133,7 +134,9 @@
           if (![...this._operations].some(op => op.onFrame)) this._stopFrame();
           if (completed) {
             try {
-              if (typeof animation.commitStyles === 'function') animation.commitStyles();
+              // Fully specified replacement cues can hand off directly to their
+              // endpoint without synchronously resolving the whole effect stack.
+              if (commitStyles && typeof animation.commitStyles === 'function') animation.commitStyles();
               // A nested compositor effect can commit a stale intermediate
               // style in WebKit. Explicit endpoints make the handoff exact.
               applyFinalStyles(element, keyframes);

@@ -89,6 +89,6 @@
     if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.82;ctx.fillStyle=colourField(ctx,w,h,tint);ctx.fillRect(0,0,w,h);}
     ctx.restore();
   }
-  function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'none'}];}
+  function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'brightness(1)'}];}
   return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
 });

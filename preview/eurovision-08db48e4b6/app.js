@@ -327,7 +327,7 @@
         ]).then(results=>results.every(Boolean));
       }
       const opacity=layer.style.opacity===''||layer.style.opacity===undefined?1:Number(layer.style.opacity);
-      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear'});
+      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:document.documentElement.dataset.theme!=='2022'});
     }));
     if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(readingHold&&clock.reduced)fades.push(clock.wait(duration));
@@ -1687,29 +1687,38 @@
     return card;
   }
   function prepareTurinWaves(){return Promise.all(['turinWaveTexture','turinEntryTexture'].map(id=>turin.prepareWave($(id))));}
-  function turinWave(row,id,bright=false) {
+  // All Turin keyframes have explicit replacement endpoints. Keep their
+  // compositor handoff free of synchronous computed-style commits.
+  function turinAnimate(clock,element,frames,options){return clock.animate(element,frames,{...options,commitStyles:false});}
+  function turinWaveSize(row){const rect=row.getBoundingClientRect();return turin.waveSize(rect.width,rect.height,globalThis.devicePixelRatio);}
+  function turinWave(row,id,bright=false,size=turinWaveSize(row)) {
     const window=document.createElement('span');window.className='turin-wave-window';window.dataset.bright=String(bright);window.setAttribute('aria-hidden','true');
     const wave=document.createElement('canvas');wave.className='turin-wave turin-wave-canvas';
-    const rect=row.getBoundingClientRect(),size=turin.waveSize(rect.width,rect.height,globalThis.devicePixelRatio);wave.width=size.width;wave.height=size.height;
+    wave.width=size.width;wave.height=size.height;
     window.append(wave);row.append(window);
     return {window,wave,bright,ctx:wave.getContext('2d'),flag:row.querySelector('.flag-slot')||row.querySelector('.broadcast-small-flag'),tint:bright?null:liverpool.countryColours(id)};
   }
   function turinWaveTasks(parts,clock,duration,delay=0) {
-    const tasks=[clock.animate(parts.wave,[{opacity:1},{opacity:1}],{duration,delay,easing:'linear',onFrame:ms=>turin.drawWave(parts.ctx,reduced?1:ms/duration,parts.wave.width,parts.wave.height,$(parts.bright?'turinWaveTexture':'turinEntryTexture'),parts.tint)})];
-    if(parts.flag)tasks.push(clock.animate(parts.flag,turin.flagLightFrames(parts.bright),{duration,delay,easing:'linear'}));
+    // An untouched canvas is already clear during its staggered delay.
+    let last=-1;
+    const tasks=[turinAnimate(clock,parts.wave,[{opacity:1},{opacity:1}],{duration,delay,easing:'linear',onFrame:ms=>{
+      if(ms===last)return;last=ms;
+      if(ms>0)turin.drawWave(parts.ctx,reduced?1:ms/duration,parts.wave.width,parts.wave.height,$(parts.bright?'turinWaveTexture':'turinEntryTexture'),parts.tint);
+    }})];
+    if(parts.flag)tasks.push(turinAnimate(clock,parts.flag,turin.flagLightFrames(parts.bright),{duration,delay,easing:'linear'}));
     return tasks;
   }
-  async function turinEnter(row,id,clock,token,duration,delay=0) {
-    const parts=turinWave(row,id);row.classList.add('turin-entering');row.style.clipPath='inset(0 100% 0 0)';row.style.opacity='1';
+  async function turinEnter(row,id,clock,token,duration,delay=0,size) {
+    const parts=turinWave(row,id,false,size);row.classList.add('turin-entering');row.style.clipPath='inset(0 100% 0 0)';row.style.opacity='1';
     const results=await Promise.all([
-      clock.animate(row,turin.entryFrames(),{duration,delay,easing:'linear'}),
+      turinAnimate(clock,row,turin.entryFrames(),{duration,delay,easing:'linear'}),
       ...turinWaveTasks(parts,clock,duration,delay),
       ...['.country-name','.broadcast-small-name','.score-total','.broadcast-small-total','.award-tile','.broadcast-small-badge'].map(selector=>{
-        const ink=row.querySelector(selector);return ink&&ink.textContent?clock.animate(ink,turin.entryInkFrames(selector.includes('name')),{duration,delay,easing:'linear'}):true;
+        const ink=row.querySelector(selector);return ink&&ink.textContent?turinAnimate(clock,ink,turin.entryInkFrames(selector.includes('name')),{duration,delay,easing:'linear'}):true;
       })
     ]);
     parts.window.remove();if(results.includes(false)||token!==runToken)return false;
-    row.style.clipPath='none';row.classList.remove('turin-entering');
+    row.style.clipPath='inset(0)';row.classList.remove('turin-entering');
     for(const selector of ['.country-name','.broadcast-small-name','.score-total','.broadcast-small-total']){const ink=row.querySelector(selector);if(ink)ink.style.opacity='1';}
     return true;
   }
@@ -1729,22 +1738,22 @@
     stage.append(mesh,disc);$('broadcast').append(stage);syncTurinCountryMedia();
     try{
       let done=await Promise.all([
-        clock.animate(stage,[{opacity:0},{opacity:1}],{duration:t.stingIn,easing:'linear'}),
-        clock.animate(mesh,[{offset:0,transform:'scale(.08)',opacity:0},{offset:.35,transform:'scale(.72)',opacity:1},{offset:.65,transform:'scale(.93)',opacity:1},{offset:1,transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing}),
-        clock.animate(disc,[{transform:'scale(.18)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing})
+        turinAnimate(clock,stage,[{opacity:0},{opacity:1}],{duration:t.stingIn,easing:'linear'}),
+        turinAnimate(clock,mesh,[{offset:0,transform:'scale(.08)',opacity:0},{offset:.35,transform:'scale(.72)',opacity:1},{offset:.65,transform:'scale(.93)',opacity:1},{offset:1,transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing}),
+        turinAnimate(clock,disc,[{transform:'scale(.18)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:t.stingIn,easing:t.easing})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       done=await Promise.all([
-        clock.animate(disc,[{transform:'scale(1)'},{transform:'scale(1.03)'}],{duration:t.stingRead,easing:'cubic-bezier(.15,.55,.3,1)'}),
-        clock.animate(mesh,[{transform:'scale(1)'},{transform:'scale(1)'}],{duration:t.stingRead,easing:'linear'})
+        turinAnimate(clock,disc,[{transform:'scale(1)'},{transform:'scale(1.03)'}],{duration:t.stingRead,easing:'cubic-bezier(.15,.55,.3,1)'}),
+        turinAnimate(clock,mesh,[{transform:'scale(1)'},{transform:'scale(1)'}],{duration:t.stingRead,easing:'linear'})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       // Replace the previous jury beneath the opaque country medallion.
       handoff();
       done=await Promise.all([
-        clock.animate(stage,turin.apertureFrames(),{duration:t.stingOut,easing:'linear'}),
-        clock.animate(mesh,[{transform:'scale(1)'},{transform:'scale(1.7)'}],{duration:t.stingOut,easing:'linear'}),
-        clock.animate(disc,[{transform:'scale(1.03)',opacity:1},{transform:'scale(1.1)',opacity:0}],{duration:160,easing:'linear'})
+        turinAnimate(clock,stage,turin.apertureFrames(),{duration:t.stingOut,easing:'linear'}),
+        turinAnimate(clock,mesh,[{transform:'scale(1)'},{transform:'scale(1.7)'}],{duration:t.stingOut,easing:'linear'}),
+        turinAnimate(clock,disc,[{transform:'scale(1.03)',opacity:1},{transform:'scale(1.1)',opacity:0}],{duration:160,easing:'linear'})
       ]);
       return !done.includes(false)&&token===runToken;
     }finally{video.pause();renderer?.stop();stage.remove();}
@@ -1752,17 +1761,20 @@
   async function expandTurin(clock,token) {
     if($('broadcast').dataset.broadcastView!=='compact')return true;
     if(isMobile()||document.documentElement.dataset.theme!=='2022'){clearBroadcastInset();return true;}
+    // Measure every plate before attaching canvases or starting animations.
+    // Interleaving reads and writes here forced one layout per country.
+    const sizes=order.map(c=>turinWaveSize(rows.get(c.id)));
     const t=turin.timing;rows.forEach(row=>{row.style.opacity='0';});
     $('broadcast').dataset.broadcastView='expanding';syncBackdrop();
-    const tasks=[clock.animate($('turinHostWindow'),turin.hostFrames(),{duration:t.hostOut,easing:'linear'}),
-      clock.animate($('broadcastSmall'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'})];
-    order.forEach((c,i)=>tasks.push(turinEnter(rows.get(c.id),c.id,clock,token,t.boardIn,t.boardDelay+(i%track.geometry.rowsPerColumn)*t.boardStagger)));
+    const tasks=[turinAnimate(clock,$('turinHostWindow'),turin.hostFrames(),{duration:t.hostOut,easing:'linear'}),
+      turinAnimate(clock,$('broadcastSmall'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'})];
+    order.forEach((c,i)=>tasks.push(turinEnter(rows.get(c.id),c.id,clock,token,t.boardIn,t.boardDelay+(i%track.geometry.rowsPerColumn)*t.boardStagger,sizes[i])));
     if((await Promise.all(tasks)).includes(false)||token!==runToken)return false;
     clearBroadcastInset();layout();syncBackdrop();return true;
   }
   async function turinReorder(clock,token,duration) {
     const next=ranked(),tasks=[];
-    next.forEach((c,to)=>{const from=order.findIndex(old=>old.id===c.id);if(from!==to){const row=rows.get(c.id);row.style.zIndex=row.classList.contains('twelve')||row.classList.contains('public-active')?'14':to<from?'8':'4';tasks.push(clock.animate(row,turin.rankFrames(track,from,to,isMobile()),{duration,easing:'linear'}));}});
+    next.forEach((c,to)=>{const from=order.findIndex(old=>old.id===c.id);if(from!==to){const row=rows.get(c.id);row.style.zIndex=row.classList.contains('twelve')||row.classList.contains('public-active')?'14':to<from?'8':'4';tasks.push(turinAnimate(clock,row,turin.rankFrames(track,from,to,isMobile()),{duration,easing:'linear'}));}});
     if((await Promise.all(tasks)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
@@ -1777,7 +1789,7 @@
   }
   async function turinAward(id,amount,kind,clock,token) {
     const t=turin.timing,row=rows.get(id),tile=row.querySelector('.award-tile');
-    active.add(id);row.classList.add(kind);row.style.zIndex='8';row.style.clipPath='none';
+    active.add(id);row.classList.add(kind);row.style.zIndex='8';row.style.clipPath='inset(0)';
     tile.textContent=String(amount);tile.dataset.pointDigits=String(String(amount).length);tile.style.clipPath='inset(0)';tile.style.opacity='0';
     const commit=async()=>{if(!await clock.wait(t.scoreDelay)||token!==runToken)return false;scores[id]+=amount;numberTo(id,scores[id]);return true;};
     if(document.documentElement.dataset.theme!=='2022'){
@@ -1786,7 +1798,7 @@
     row.classList.add('turin-awarding');const parts=turinWave(row,id,true);
     const done=await Promise.all([
       ...turinWaveTasks(parts,clock,t.twelve),
-      clock.animate(tile,turin.badgeFrames(),{duration:t.badge,delay:t.badgeDelay,easing:'linear'}),commit()
+      turinAnimate(clock,tile,turin.badgeFrames(),{duration:t.badge,delay:t.badgeDelay,easing:'linear'}),commit()
     ]);
     parts.window.remove();row.classList.remove('turin-awarding');return !done.includes(false)&&token===runToken;
   }
@@ -1800,8 +1812,9 @@
         const handoff=()=>{onAirJury=event.index;clearInset();clearAwards();updateProgress();setFeatured(voter,'Turin 2022 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));$('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2022');};
         if(!await turinCountry(voter,clock,token,handoff))return;
         if(!await clock.wait(t.intro)||token!==runToken)return;tone('small');
+        const sizes=awards.map(([id])=>{const row=broadcastRows.get(id);return row?turinWaveSize(row):null;});
         if((await Promise.all(awards.map(async([id,p],i)=>{
-          const row=broadcastRows.get(id);if(row&&!await turinEnter(row,id,clock,token,t.listIn,(i%5)*t.listStagger))return false;
+          const row=broadcastRows.get(id);if(row&&!await turinEnter(row,id,clock,token,t.listIn,(i%5)*t.listStagger,sizes[i]))return false;
           $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
         }))).includes(false)||token!==runToken)return;
         if(!await clock.wait(t.listRead)||token!==runToken)return;
@@ -1838,7 +1851,7 @@
     const row=rows.get(id),tile=row.querySelector('.award-tile');
     if(document.documentElement.dataset.theme==='2022'){
       const face=document.createElement('span');face.className='turin-public-face';face.setAttribute('aria-hidden','true');row.querySelector('.row-body').append(face);
-      const done=await Promise.all([clock.animate(face,[{opacity:0},{opacity:1}],{duration:t.retire,easing:'linear'}),clock.animate(tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'})]);
+      const done=await Promise.all([turinAnimate(clock,face,[{opacity:0},{opacity:1}],{duration:t.retire,easing:'linear'}),turinAnimate(clock,tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'})]);
       if(done.includes(false)||token!==runToken){face.remove();return;}
     }
     clearRowAward(id);setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);

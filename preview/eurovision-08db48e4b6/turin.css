@@ -8,7 +8,7 @@
 [data-theme="2022"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
 [data-theme="2022"] .broadcast .broadcast-content,[data-theme="2022"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2022"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:51.041667%;height:80.648148%;overflow:visible;background:none}
-[data-theme="2022"] .score-row{border:0;border-radius:0;box-shadow:none;overflow:visible;background:none;color:#f6f2f7}
+[data-theme="2022"] .score-row{border:0;border-radius:0;box-shadow:none;overflow:hidden;clip-path:inset(0);background:none;color:#f6f2f7}
 /* Native 482 × 60 plates. The red light belongs to the upper RIGHT corner;
    the flag end stays navy. Shared by the compact and full-board compositions. */
 [data-theme="2022"] .broadcast{--turin-bar-surface:linear-gradient(90deg,#171025 0%,#171025e0 20%,#17102591 50%,#17102500 100%),linear-gradient(180deg,#63243a 0%,#661b37 13%,#511931 30%,#36152b 55%,#251127 77%,#1a0f25 100%);--turin-point-surface:linear-gradient(135deg,#b2b28c66 0%,#b2b28c00 33%,#bfd3a800 57%,#bfd3a83b 69%,#bfd3a800 81%),linear-gradient(90deg,#8f9f88,#609782 31%,#609682 100%)}
@@ -50,7 +50,11 @@
 [data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;mix-blend-mode:screen}
 [data-theme="2022"] .turin-wave-window[data-bright="true"]{overflow:hidden}
 [data-theme="2022"] .turin-wave-canvas{display:block;position:absolute;left:0;top:-16.666667%;width:100%;height:133.333333%;pointer-events:none}
-[data-theme="2022"] .turin-entering :is(.country-name,.score-total,.broadcast-small-name,.broadcast-small-total){will-change:opacity}
+/* Keep the same text and clip layers after the optical layer clears. Tearing
+   these down at each endpoint can briefly blank the cached country ink. */
+[data-theme="2022"] :is(.country-name,.score-total,.broadcast-small-name,.broadcast-small-total){will-change:opacity}
+[data-theme="2022"] .score-row .row-body,[data-theme="2022"] .score-row .award-fill{will-change:auto}
+[data-theme="2022"] :is(.flag-slot,.broadcast-small-flag){filter:brightness(1)}
 [data-theme="2022"] .broadcast-small-row{will-change:transform,clip-path}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#130c28;opacity:0}
@@ -94,5 +98,4 @@
  [data-theme="2022"] .broadcast[data-phase] .broadcast-progress{position:relative;inset:auto;font-size:11px;width:100%;visibility:visible}
 }
 
-/* The point plate enters from the actual row edge; clip its travel, not its type. */
-[data-theme="2022"] .score-row.turin-awarding{overflow:hidden}
+/* Row clipping is stable across entry, point travel, ranking and retirement. */
