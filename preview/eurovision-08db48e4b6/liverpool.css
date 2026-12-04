@@ -4,11 +4,8 @@
 .liverpool-background,.liverpool-host-window,.liverpool-reaction{display:none}
 [data-theme="2023"] .broadcast{--lf-navy:#030052;--lf-blue:#073cf4;--lf-pink:#ed008c;--lf-yellow:#faff00;font-family:LiverpoolType,'Arial Narrow',Arial,sans-serif;font-synthesis:none;background:var(--lf-navy);color:#fff}
 [data-theme="2023"] .liverpool-background{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden}
-[data-theme="2023"] .liverpool-background svg{display:block;width:100%;height:100%}
-[data-theme="2023"] .liverpool-ribbons{transform-origin:50% 50%;animation:liverpool-drift 26s ease-in-out infinite alternate}
-[data-theme="2023"] .liverpool-folds{transform-origin:50% 50%;animation:liverpool-fold 21s ease-in-out infinite alternate}
-@keyframes liverpool-drift{from{transform:translateX(-.3%) rotate(-.3deg)}to{transform:translateX(.3%) rotate(.3deg)}}
-@keyframes liverpool-fold{from{transform:translateX(-1.4%);opacity:.8}to{transform:translateX(1.4%);opacity:1}}
+[data-theme="2023"] .liverpool-background img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+[data-theme="2023"] .liverpool-background .liverpool-bg-still{display:none}
 [data-theme="2023"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
 [data-theme="2023"] .broadcast .broadcast-content,[data-theme="2023"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2023"] .broadcast .scoreboard{position:absolute;left:10.416667%;top:11.111111%;width:52.083333%;height:72.222222%;background:none;overflow:visible}
@@ -100,8 +97,9 @@
 [data-theme="2023"] .winner-banner{background:var(--lf-yellow);color:var(--lf-navy);border:0;border-radius:0;bottom:5%}
 [data-theme="2023"] .winner-banner :is(span,strong){color:inherit;font-weight:700}
 [data-theme="2023"] .broadcast.roster-overflow .scoreboard{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
-[data-theme="2023"].reduced-motion :is(.liverpool-ribbons,.liverpool-folds){animation:none}
-@media(prefers-reduced-motion:reduce){[data-theme="2023"] :is(.liverpool-ribbons,.liverpool-folds){animation:none}}
+[data-theme="2023"].reduced-motion .liverpool-bg-motion{display:none}
+[data-theme="2023"].reduced-motion .liverpool-bg-still{display:block}
+@media(prefers-reduced-motion:reduce){[data-theme="2023"] .liverpool-background .liverpool-bg-motion{display:none}[data-theme="2023"] .liverpool-background .liverpool-bg-still{display:block}}
 @media(max-width:650px){
  [data-theme="2023"] .broadcast{padding:24px 12px 30px}
  [data-theme="2023"] :is(.broadcast-inset,.liverpool-public-hosts,.liverpool-reaction){display:none!important}

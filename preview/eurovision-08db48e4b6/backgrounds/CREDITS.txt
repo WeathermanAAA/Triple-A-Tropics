@@ -627,3 +627,15 @@ again displays turin-2022-entry-wave-hd.webp, credited above, and
 Original visual identity/motion: Flopicco. Broadcast: RAI/EBU/Eurovision
 Song Contest, VhyLh5sGRRI. These remain processed broadcast excerpts,
 not production masters. All existing footage/font/flag/sound credits remain.
+
+Liverpool background refinement — 2026-12-03
+liverpool-2023-ribbons.svg / liverpool-2023-ribbons-still.svg: scalable
+vector reconstructions using ribbon boundary measurements from the official
+BBC/EBU jury clip 0d4VOsvyqy0, 175–181s, at native 1920x1080. The ambient loop
+repeats every six seconds, including through the twelve-point reveal.
+Contour controls are fitted periodically; interior shading is reconstructed.
+The SVG contains no programme pixels, names, flags or result lettering.
+Generator: tools/render-liverpool-background.py (Python standard library).
+Original Eurovision 2023 visual identity/motion: Design Bridge and Partners,
+NorthHouse and the credited broadcast collaborators above. These are fan
+reconstructions, not the original production assets. All earlier credits remain.
