@@ -145,7 +145,7 @@
     clearMalmoInset();clearMoscowInset();clearDusseldorfInset();clearOsloInset();clearBakuInset();
     clearBroadcastInset();
     document.querySelectorAll('.liverpool-rank-echo').forEach(n=>n.remove());
-    $('broadcast').dataset.rotterdamReaction='false';$('rotterdamReaction').replaceChildren();
+    clearRotterdamReaction();
     $('broadcast').dataset.liverpoolPublicReaction='false';
     $('broadcast').dataset.liverpoolReaction='false';$('liverpoolReaction').replaceChildren();$('countryCard').style.clipPath='';
     $('broadcast').dataset.copenhagenView='full';
@@ -1891,17 +1891,26 @@
     rows.forEach(row=>{row.style.clipPath='none';});
     clearBroadcastInset();layout();syncBackdrop();return true;
   }
+  function clearRotterdamReaction() {
+    $('broadcast').dataset.rotterdamReaction='false';
+    $('rotterdamReaction').replaceChildren();$('rotterdamReaction').style.clipPath='';
+    $('onAir').style.clipPath='';
+  }
   function rotterdamReaction(country,clock) {
-    if(document.documentElement.dataset.theme!=='2021')return;
+    if(document.documentElement.dataset.theme!=='2021')return Promise.resolve(true);
     const container=$('rotterdamReaction');container.replaceChildren();
     const photo=replayPhoto(country.id),img=document.createElement('img');
     img.src=photo?photo.src:`flags-native/${country.id}.svg`;
     img.alt=photo?`${country.name} rehearsing at Eurovision 2016`:country.name;
     if(!photo)img.style.objectFit='contain';container.append(img);
     if(photo){const credit=document.createElement('span');credit.className='archive-label';credit.textContent='STOCKHOLM 2016 · REHEARSAL';container.append(credit);}
-    $('countryCaption').textContent=country.name;
+    // Keep the jury caption underneath the incoming wipe. It still names the
+    // spokesperson until covered; the mobile/public view labels its recipient.
+    if(phase==='public'||isMobile())$('countryCaption').textContent=country.name;
+    container.style.clipPath='';
     $('broadcast').dataset.rotterdamReaction='true';
     if(!clock||isMobile())return Promise.resolve(true);
+    if(phase==='public')return rotterdamAnimate(clock,$('onAir'),[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0)'}],{duration:rotterdam.publicTiming.reactionIn,easing:'cubic-bezier(.22,.65,.25,1)'});
     return rotterdamAnimate(clock,container,[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0)'}],{duration:560,easing:'cubic-bezier(.22,.65,.25,1)'});
   }
   async function rotterdamLift(id,amount,kind,clock,token) {
@@ -1983,8 +1992,10 @@
   }
   async function performRotterdamPublic(event,token,clock) {
     const t=rotterdam.publicTiming,id=event.id,amount=contest.televoteTotals[id],country=byId(id);
-    clearAwards();focusAward(id);setFeatured(country,country.song,'THE PUBLIC GIVES',amount);rotterdamReaction(country);tone('public');
-    if(!await clock.wait(t.read)||token!==runToken)return;
+    clearAwards();focusAward(id);setFeatured(country,country.song,'THE PUBLIC GIVES',amount);tone('public');
+    // The reaction rises over the lower host picture during the read, using
+    // the same clock as the award. A reset must cancel both before scoring.
+    if((await Promise.all([rotterdamReaction(country,clock),clock.wait(t.read)])).includes(false)||token!==runToken)return;
     if(!await rotterdamLift(id,amount,'public-active',clock,token))return;
     revealed.add(id);publicCount++;
     if(!await clock.wait(t.awardRead)||token!==runToken)return;
@@ -2000,10 +2011,11 @@
     const done=(await Promise.all([
       rotterdamAnimate(clock,face,[{backgroundColor:'#f3f0ff'},{backgroundColor:'rgba(243,240,255,.4)'}],{duration:t.retire,easing:'linear'}),
       ...['.country-name','.score-total'].map(selector=>rotterdamAnimate(clock,row.querySelector(selector),[{color:'#080809'},{color:'#fff'}],{duration:t.retire,easing:'linear'})),
-      rotterdamAnimate(clock,tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'})
+      rotterdamAnimate(clock,tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'}),
+      isMobile()?true:rotterdamAnimate(clock,$('onAir'),[{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],{duration:t.reactionOut,delay:t.retire-t.reactionOut,easing:'cubic-bezier(.4,0,.8,1)'})
     ])).every(Boolean);
     if(!done||token!==runToken)return;
-    clearRowAward(id);$('broadcast').dataset.rotterdamReaction='false';$('rotterdamReaction').replaceChildren();
+    clearRowAward(id);clearRotterdamReaction();
     setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);
   }
 

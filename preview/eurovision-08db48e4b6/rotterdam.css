@@ -35,11 +35,11 @@
 
 [data-theme="2021"] .score-row.public-done .row-body{background:rgba(243,240,255,.4)}
 [data-theme="2021"] .score-row.public-done :is(.country-name,.score-total){color:#fff}
-[data-theme="2021"] .broadcast .on-air{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:74.444444%;z-index:2}
-[data-theme="2021"] .country-card{position:absolute;inset:0 0 auto;height:88.432836%;padding:0;background:var(--rt-navy);border:0;border-radius:0;overflow:hidden}
+[data-theme="2021"] .broadcast .on-air{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:74.444444%;z-index:auto}
+[data-theme="2021"] .country-card{position:absolute;inset:0 0 auto;height:88.432836%;padding:0;background:var(--rt-navy);border:0;border-radius:0;overflow:hidden;z-index:2}
 [data-theme="2021"] .country-card:before{display:none}
 [data-theme="2021"] .country-card .entry-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-[data-theme="2021"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.567164%;display:flex;align-items:flex-start;justify-content:flex-start;background:var(--rt-navy);font-size:1.666667cqw;font-weight:500;line-height:1;text-transform:none;padding:.8cqw 1cqw;margin:0;color:#fff}
+[data-theme="2021"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.567164%;display:flex;align-items:flex-start;justify-content:flex-start;background:var(--rt-navy);font-size:1.666667cqw;font-weight:500;line-height:1;text-transform:none;padding:.8cqw 1cqw;margin:0;color:#fff;z-index:2}
 [data-theme="2021"] .main-flag{width:75%;height:auto;aspect-ratio:5/3;margin:auto;box-shadow:none}
 [data-theme="2021"] .main-flag img{width:100%;height:100%;object-fit:contain}
 [data-theme="2021"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
@@ -60,19 +60,16 @@
 [data-theme="2021"] .broadcast-small-name{position:absolute;left:15%;right:29%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:500;line-height:1;text-overflow:ellipsis}
 [data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:2}
 [data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:3}
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-card{height:53%}
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-caption{bottom:-7%;height:7%;padding:.4cqw 0;font-size:1.1cqw}
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{display:block;position:absolute;left:0;right:0;top:54%;height:46%;overflow:hidden;background:var(--rt-navy)}
+/* The lower reaction covers the existing picture/caption/tray; it never
+   resizes the spokesperson. z-index:auto lets it cover the separate tray. */
+[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{display:block;position:absolute;left:0;right:0;top:58.457711%;height:49.253731%;overflow:hidden;background:var(--rt-navy);z-index:6;pointer-events:none}
 [data-theme="2021"] .rotterdam-reaction img{width:100%;height:100%;object-fit:cover}
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .points-tray{visibility:hidden!important}
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .broadcast-progress{left:80%;top:90%;width:14%;font-size:.8cqw;text-align:right}
 [data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-public-hosts{display:block;position:absolute;left:63.333333%;top:16.481481%;width:30.208333%;height:73.796296%;object-fit:cover}
 [data-theme="2021"] .broadcast[data-phase="public"] .on-air{display:none}
-[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-public-hosts{clip-path:inset(0 0 50.25% 0)}
-[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air{display:block;top:54%;height:36.5%}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air{display:block;top:54%;height:36.5%;z-index:6;overflow:hidden}
 [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air .country-card{display:none}
 [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-reaction{top:0;height:91%}
-[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .country-caption{bottom:0;height:9%}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .country-caption{bottom:0;height:9%;padding:.4cqw 0;font-size:1.1cqw}
 [data-theme="2021"] .broadcast[data-phase="public"] .broadcast-progress{top:91%;left:63.333333%;width:30.208333%;text-align:right}
 [data-theme="2021"] .broadcast[data-phase="final"] .scoreboard{left:24.583333%}
 [data-theme="2021"] .broadcast[data-phase="final"] :is(.on-air,.broadcast-progress){display:none}
@@ -113,10 +110,3 @@
 @media(prefers-reduced-motion:reduce){[data-theme="2021"] :is(.rotterdam-planes,.rotterdam-lines){animation:none}}
 
 @media(max-width:650px){[data-theme="2021"] .rotterdam-depth{display:none}}
-
-@media(min-width:651px){
- [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .on-air{height:80.648148%;overflow:hidden}
- [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .country-card{height:53.703704%}
- [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] .rotterdam-reaction{top:54.398148%;height:45.601852%}
- [data-theme="2021"] .broadcast[data-phase="jury"][data-rotterdam-reaction="true"] :is(.country-caption,.broadcast-progress){display:none}
-}

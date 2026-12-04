@@ -8,7 +8,7 @@
     hostOut:840,boardDelay:520,boardIn:800,boardStagger:60,read:900,
     move:600,twelveMove:600,lift:800,scoreSwap:560,awardRead:1120,settle:560,hold:560,retire:320,
     easing:'cubic-bezier(.22,.65,.25,1)'});
-  const publicTiming=Object.freeze({read:560,lift:800,awardRead:1200,move:840,settle:560,hold:640,retire:360});
+  const publicTiming=Object.freeze({read:560,lift:800,awardRead:1200,move:840,settle:560,hold:640,retire:360,reactionIn:320,reactionOut:200});
   // 73.56–74.36: the face rises through its bottom edge. Flag/name width
   // relaxes independently of the growing outer edge; nothing scales vertically.
   // [ms, vertical offset in px, visible width in px, horizontal face scale].

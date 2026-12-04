@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-04T01:28:14Z"
+updated: "2026-12-04T03:41:31Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Rotterdam 2021 now has source-timed bottom-up entrances, separate attached twelve-point faces, a complete numeral mask and translucent public completion. Five simulator tests and desktop/mobile playback checks pass. Official replays, odds-weighted omissions and Turin artwork retained; unlisted and noindexed."
+    note: "Rotterdam 2021 reactions now wipe over the original jury picture without a panel-size jump. Public reaction entrances and exits share the pause/rate/reset clock and clear their masks. Five simulator tests and desktop/mobile checks pass. Existing bar motion, art, official replays and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps
