@@ -3,11 +3,10 @@
 .rotterdam-background,.rotterdam-host-window,.rotterdam-reaction{display:none}
 [data-theme="2021"] .broadcast{--rt-navy:#080628;--rt-white:#f3f0ff;--rt-pink:#de62c7;background:var(--rt-navy);font-family:RotterdamGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:white}
 [data-theme="2021"] .rotterdam-background{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
-[data-theme="2021"] .rotterdam-background svg{width:100%;height:100%;display:block}
-[data-theme="2021"] .rotterdam-planes{transform-origin:50% 50%;animation:rotterdam-planes 22s ease-in-out infinite alternate}
-[data-theme="2021"] .rotterdam-lines{transform-origin:78% 80%;animation:rotterdam-lines 16s ease-in-out infinite alternate}
-@keyframes rotterdam-planes{from{transform:translate(-.5%,.2%) rotate(-.3deg)}to{transform:translate(.6%,-.2%) rotate(.3deg)}}
-@keyframes rotterdam-lines{from{transform:translate(-.8%,0);opacity:.6}to{transform:translate(.8%,.4%);opacity:1}}
+[data-theme="2021"] .rotterdam-background img{width:100%;height:100%;display:block;position:absolute;inset:0}
+[data-theme="2021"] .rotterdam-background .rotterdam-bg-still{display:none}
+[data-theme="2021"] .rotterdam-award-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+[data-theme="2021"] .rotterdam-backdrop-facet{position:absolute;inset:0;clip-path:inset(100%);will-change:clip-path;contain:paint}
 [data-theme="2021"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
 [data-theme="2021"] .broadcast .broadcast-content,[data-theme="2021"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2021"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;background:none;overflow:visible}
@@ -106,7 +105,22 @@
 [data-theme="2021"] .rotterdam-reaction .archive-label{position:absolute;right:1cqw;bottom:.5cqw;color:#fff;font:500 .55cqw/1 Arial,sans-serif;letter-spacing:.06em;text-shadow:0 1px 2px #000}
 @media(max-width:650px){[data-theme="2021"] .rotterdam-reaction .archive-label{font-size:7px;right:8px;bottom:6px}}
 
-[data-theme="2021"].reduced-motion :is(.rotterdam-planes,.rotterdam-lines){animation:none}
-@media(prefers-reduced-motion:reduce){[data-theme="2021"] :is(.rotterdam-planes,.rotterdam-lines){animation:none}}
+[data-theme="2021"].reduced-motion .rotterdam-background .rotterdam-bg-motion{display:none}
+[data-theme="2021"].reduced-motion .rotterdam-background .rotterdam-bg-still{display:block}
+@media(prefers-reduced-motion:reduce){[data-theme="2021"] .rotterdam-background .rotterdam-bg-motion{display:none}[data-theme="2021"] .rotterdam-background .rotterdam-bg-still{display:block}}
 
 @media(max-width:650px){[data-theme="2021"] .rotterdam-depth{display:none}}
+
+/* Keep the full 26-row board and reserve the clear strip underneath it. */
+[data-theme="2021"] .broadcast[data-phase="final"] .winner-banner{left:24.583333%;right:24.583333%;top:92.222222%;bottom:auto;min-height:5.555556%;padding:.45cqw .65cqw;gap:1cqw;box-sizing:border-box}
+[data-theme="2021"] .broadcast[data-phase="final"] .winner-banner strong{font-size:1.8cqw;min-width:0;overflow-wrap:anywhere}
+[data-theme="2021"] .broadcast[data-phase="final"] .winner-banner span{font-size:.75cqw;flex-shrink:0;max-width:10cqw}
+[data-theme="2021"] .broadcast[data-phase="final"] .winner-banner p{font-size:.85cqw;min-width:0;text-align:right}
+@media(max-width:650px){
+ [data-theme="2021"] .broadcast[data-phase="final"] .winner-banner{position:relative;inset:auto;margin-top:12px;width:100%;min-height:0;padding:10px;gap:9px;flex-wrap:wrap}
+ [data-theme="2021"] .broadcast[data-phase="final"] .winner-banner strong{font-size:18px}
+ [data-theme="2021"] .broadcast[data-phase="final"] .winner-banner span{font-size:9px;max-width:90px}
+ [data-theme="2021"] .broadcast[data-phase="final"] .winner-banner p{font-size:11px;max-width:none}
+ [data-theme="2021"] .broadcast[data-phase="final"] .broadcast-bottom{display:none}
+ [data-theme="2021"] .broadcast[data-phase="final"] .scoreboard{left:auto}
+}

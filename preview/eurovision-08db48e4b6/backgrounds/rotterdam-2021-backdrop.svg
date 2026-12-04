@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+<!-- Reconstructed from NPO/EBU pfS6SrGS7Bk, 110s. See CREDITS.txt. -->
+<path fill="#000328" d="M0 0H1920V1080H0Z"/>
+<path fill="#01075b" d="M0 135L120 85 449 1080H0Z"/>
+<path fill="#061242" d="M95 0H1045L1400 555 120 85Z"/>
+<path fill="#061242" d="M530 1080L1400 555 1280 1080Z"/>
+<path fill="#091773" d="M1050 0H1228L1400 555 1848 1080H1760L1320 520Z"/>
+<g fill="none" stroke="#000328" stroke-width="7">
+<path d="M1200-30L1080 510 1550 1110M1242-30L1125 510 1620 1110M1290-30L1170 510 1690 1110"/>
+</g>
+<path fill="#061242" d="M1230 0H1920V52L1400 555Z"/>
+<path fill="#000328" d="M1794 0L1743 380 1920 110V0Z"/>
+<g fill="none" stroke="#191d83" stroke-width="7">
+<path d="M1770-30L1685 570 1515 1110M1840-30L1738 570 1600 1110M1910-30L1786 570 1680 1110M1990-30L1840 570 1775 1110"/>
+<animateTransform attributeName="transform" type="translate" values="0 0;8 -3;0 0" dur="12s" repeatCount="indefinite"/>
+</g>
+<path fill="#061242" d="M1400 555L1920 225V610Z"/>
+<path fill="#061242" d="M1400 555L1920 995V1080H1848Z"/>
+<path fill="#061242" d="M1280 1080L1400 555 1710 720 1540 1080Z"/>
+<g fill="none" stroke="#24217c" stroke-width="7">
+<path d="M1450 570L1380 1080M1540 620L1485 1080M1640 680L1545 1080M1690 750L1620 1080M1750 860L1656 1080"/>
+<animateTransform attributeName="transform" type="translate" values="0 0;8 -3;0 0" dur="12s" repeatCount="indefinite"/>
+</g>
+<path fill="#081878" d="M1710 975L1795 975 1848 1080H1760Z"/>
+</svg>

@@ -639,3 +639,14 @@ Generator: tools/render-liverpool-background.py (Python standard library).
 Original Eurovision 2023 visual identity/motion: Design Bridge and Partners,
 NorthHouse and the credited broadcast collaborators above. These are fan
 reconstructions, not the original production assets. All earlier credits remain.
+
+Rotterdam background / national award planes — 2026-12-03
+rotterdam-2021-backdrop.svg and rotterdam-2021-backdrop-still.svg:
+clean vector reconstructions of the NPO/EBU jury background, pfS6SrGS7Bk,
+96–110s. Background layout and colour-event timing also studied at
+110.44–114.08s (Switzerland's twelve points). The original 2021 identity
+was designed by CLEVER°FRANKE; broadcast graphics by the credited production
+collaborators above. The national-colour facets and pink diagonal are
+newly coded approximations in rotterdam-motion.js, not production masters.
+No programme lettering, people, flags or score pixels are in these SVGs.
+The existing flag, photo, typeface and programme-excerpt credits remain.

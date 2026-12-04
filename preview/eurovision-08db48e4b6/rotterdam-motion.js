@@ -78,5 +78,26 @@
     const xy=index=>track.transformAt(index,mobile).match(/[-\d.]+/g).map(Number),a=xy(from),b=xy(to);
     return Array.from({length:61},(_,i)=>{const t=i/60,p=rankProgress(t);return {offset:t,transform:i===0?track.transformAt(from,mobile):i===60?track.transformAt(to,mobile):`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,opacity:1,easing:'linear'};});
   }
-  return Object.freeze({timing,publicTiming,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
+  // NPO/EBU 110.44–112.16: national-colour planes fan out below the
+  // reaction, followed by the pink diagonal. The docking repeats the cue.
+  // All coordinates describe the full 1920×1080 stage, behind the bars.
+  function backdropFrames(part){
+    const shapes={
+      left:[[1285,1080],[1400,840],[1440,890],[1360,1080]],
+      centre:[[1420,820],[1470,820],[1606,1080],[1561,1080]],
+      right:[[1500,700],[1920,946],[1920,1080],[1680,1080]],
+      pink:[[642,0],[830,0],[1270,600],[1200,600]]
+    };
+    const shape=shapes[part],pink=part==='pink',pivot=pink?[1250,600]:[1450,920];
+    const track=pink?[[0,0],[360,0],[600,.25],[920,.9],[1120,1],[1320,1],[1480,.55],[1720,0]]:
+      [[0,0],[240,0],[400,.35],[600,1],[840,1],[1040,.85],[1240,0],[1720,0]];
+    return track.map(([ms,scale])=>{
+      // The trailing edge retreats in the direction of travel, rather than
+      // fading a whole rectangle or reversing the entrance.
+      const end=pink&&ms>1320?[660,-40]:!pink&&ms>840?[1950,1070]:pivot;
+      const points=shape.map(([x,y])=>[end[0]+(x-end[0])*scale,end[1]+(y-end[1])*scale]);
+      return {offset:ms/1720,clipPath:`polygon(${points.map(([x,y])=>`${x/1920*100}% ${y/1080*100}%`).join(',')})`,opacity:1,easing:'cubic-bezier(.25,.1,.25,1)'};
+    });
+  }
+  return Object.freeze({timing,publicTiming,backdropFrames,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
 });
