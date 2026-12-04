@@ -209,7 +209,7 @@
       const total=document.createElement('span');total.className='broadcast-small-total';total.textContent=String(scores[id]+(['2017','2018'].includes(theme)?0:amount));
       const flagBox=document.createElement('span');flagBox.className='broadcast-small-flag';flag(id,flagBox,true);
       const name=document.createElement('span');name.className='broadcast-small-name';name.textContent=countryLabel(byId(id));
-      row.append(badge,total,flagBox,name);
+      if(theme==='2021'){const card=document.createElement('div');card.className='rotterdam-list-card';card.append(badge,total,flagBox,name);row.append(card);}else row.append(badge,total,flagBox,name);
       if(theme==='2016'){const beam=document.createElement('span');beam.className='row-shine';const sparks=document.createElement('span');sparks.className='spark-field';beam.append(sparks);row.append(beam);}
       $('broadcastSmall').append(row);broadcastRows.set(id,row);
     });
@@ -286,6 +286,9 @@
     fill.style.clipPath='inset(0 100% 0 0)';fill.style.opacity='1';fill.style.transform='';
     const card=row.querySelector('.rotterdam-card');if(card)card.style.transform='';
     if(document.documentElement.dataset.theme==='2021'){const total=row.querySelector('.score-total');total.style.transform='';total.style.opacity='';}
+    row.querySelector('.row-body').style.backgroundColor='';
+    for(const selector of ['.country-name','.score-total'])row.querySelector(selector).style.color='';
+    row.classList.remove('rotterdam-completing');
     row.querySelectorAll('.rotterdam-depth,.rotterdam-completion').forEach(n=>n.remove());
     row.querySelectorAll('.public-sweep,.telaviv-dim,.telaviv-gold-sparks,.turin-wave-window,.turin-public-face').forEach(n=>n.remove());
     if(fill.classList.contains('lisbon-twelve-wash')){fill.classList.remove('lisbon-twelve-wash','telaviv-gold');fill.replaceChildren();}
@@ -327,7 +330,7 @@
         ]).then(results=>results.every(Boolean));
       }
       const opacity=layer.style.opacity===''||layer.style.opacity===undefined?1:Number(layer.style.opacity);
-      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:document.documentElement.dataset.theme!=='2022'});
+      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:!['2021','2022'].includes(document.documentElement.dataset.theme)});
     }));
     if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(readingHold&&clock.reduced)fades.push(clock.wait(duration));
@@ -1857,17 +1860,32 @@
     clearRowAward(id);setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);
   }
 
-  async function rotterdamEnter(element,clock,token,delay=0) {
-    const done=await clock.animate(element,rotterdam.barFrames(),{duration:rotterdam.timing.listIn,delay,easing:'linear'});
-    return done&&token===runToken;
+  // Every effect has an explicit endpoint. Apply it before dropping the
+  // animation, without synchronous native style snapshots during settlement.
+  function rotterdamAnimate(clock,element,frames,options){return clock.animate(element,frames,{...options,commitStyles:false});}
+  async function rotterdamEnter(element,clock,token,delay=0,full=false) {
+    const card=element.querySelector(full?'.rotterdam-card':'.rotterdam-list-card');
+    if(!card)return true; // A mid-cue theme change can unwrap the full-board face.
+    const tile=element.querySelector(full?'.award-tile':'.broadcast-small-badge');
+    const total=element.querySelector(full?'.score-total':'.broadcast-small-total');
+    const options={duration:full?rotterdam.timing.boardIn:rotterdam.timing.listIn,delay,easing:'linear'};
+    card.style.transform=rotterdam.entryFaceFrames()[0].transform;total.style.opacity='0';
+    const tasks=[rotterdamAnimate(clock,element,rotterdam.barFrames(),options),
+      rotterdamAnimate(clock,card,rotterdam.entryFaceFrames(),options),
+      rotterdamAnimate(clock,total,rotterdam.entryTotalFrames(),options)];
+    if(!full||active.has(element.dataset.country)){
+      tile.style.transform=rotterdam.entryBadgeFrames()[0].transform;
+      tasks.push(rotterdamAnimate(clock,tile,rotterdam.entryBadgeFrames(),options));
+    }
+    return (await Promise.all(tasks)).every(Boolean)&&token===runToken;
   }
   async function expandRotterdam(clock,token) {
     if($('broadcast').dataset.broadcastView!=='compact')return true;
     if(isMobile()||document.documentElement.dataset.theme!=='2021'){clearBroadcastInset();return true;}
     const t=rotterdam.timing;rows.forEach(row=>{row.style.opacity='0';});
     $('broadcast').dataset.broadcastView='expanding';syncBackdrop();
-    const transitions=[$('rotterdamHostWindow'),$('broadcastSmall')].map(el=>clock.animate(el,[{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],{duration:t.hostOut,easing:'linear'}));
-    order.forEach((c,i)=>transitions.push(clock.animate(rows.get(c.id),rotterdam.barFrames(),{duration:t.boardIn,delay:t.boardDelay+(i%track.geometry.rowsPerColumn)*t.boardStagger,easing:'linear'})));
+    const transitions=[$('rotterdamHostWindow'),$('broadcastSmall')].map(el=>rotterdamAnimate(clock,el,[{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],{duration:t.hostOut,easing:'linear'}));
+    order.forEach((c,i)=>transitions.push(rotterdamEnter(rows.get(c.id),clock,token,t.boardDelay+(i%track.geometry.rowsPerColumn)*t.boardStagger,true)));
     if((await Promise.all(transitions)).includes(false)||token!==runToken)return false;
     $('rotterdamHostWindow').style.clipPath='';$('broadcastSmall').style.clipPath='';
     rows.forEach(row=>{row.style.clipPath='none';});
@@ -1884,7 +1902,7 @@
     $('countryCaption').textContent=country.name;
     $('broadcast').dataset.rotterdamReaction='true';
     if(!clock||isMobile())return Promise.resolve(true);
-    return clock.animate(container,[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0)'}],{duration:560,easing:'cubic-bezier(.22,.65,.25,1)'});
+    return rotterdamAnimate(clock,container,[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0)'}],{duration:560,easing:'cubic-bezier(.22,.65,.25,1)'});
   }
   async function rotterdamLift(id,amount,kind,clock,token) {
     if(document.documentElement.dataset.theme!=='2021'){
@@ -1894,21 +1912,22 @@
     const row=rows.get(id),card=rotterdamCard(row),tile=row.querySelector('.award-tile');
     row.style.clipPath='none'; // Entry masks must not clip the raised face or its depth panels.
     const palette=liverpool.flagColours(id),depth=document.createElement('div');depth.className='rotterdam-depth';depth.setAttribute('aria-hidden','true');
-    depth.style.setProperty('--rt-country-a',palette[0]);row.append(depth);
+    depth.style.setProperty('--rt-country-a',palette[0]);
+    for(const side of ['bottom','right']){const panel=document.createElement('span');panel.className=`rotterdam-depth-${side}`;depth.append(panel);}row.append(depth);
     active.add(id);row.classList.add(kind);row.style.zIndex='8';
     tile.replaceChildren();const ink=document.createElement('span');ink.className='rotterdam-badge-ink';ink.textContent=amount;tile.append(ink);
     tile.dataset.pointDigits=String(String(amount).length);tile.style.clipPath='inset(0)';
     const t=rotterdam.timing,total=row.querySelector('.score-total');
     const resolve=async()=>{
-      if(!await clock.animate(total,rotterdam.totalOutFrames(),{duration:t.scoreSwap,easing:'linear'})||token!==runToken)return false;
+      if(!await rotterdamAnimate(clock,total,rotterdam.totalOutFrames(),{duration:t.scoreSwap,easing:'linear'})||token!==runToken)return false;
       scores[id]+=amount;numberTo(id,scores[id]);
-      return clock.animate(total,[{opacity:1,transform:'translateY(80%)'},{opacity:1,transform:'translateY(0)'}],{duration:t.lift-t.scoreSwap,easing:'cubic-bezier(.2,.6,.3,1)'});
+      return rotterdamAnimate(clock,total,[{opacity:1,transform:'translateY(80%)'},{opacity:1,transform:'translateY(0)'}],{duration:t.lift-t.scoreSwap,easing:'cubic-bezier(.2,.6,.3,1)'});
     };
     const results=await Promise.all([
-      clock.animate(card,rotterdam.liftFrames(isMobile()),{duration:t.lift,easing:'linear'}),
-      clock.animate(depth,rotterdam.depthFrames(),{duration:t.lift,easing:'linear'}),
-      clock.animate(tile,rotterdam.badgeFrames(),{duration:t.lift,easing:'linear'}),
-      clock.animate(ink,rotterdam.badgeInkFrames(),{duration:t.lift,easing:'linear'}),resolve()
+      rotterdamAnimate(clock,card,rotterdam.liftFrames(isMobile()),{duration:t.lift,easing:'linear'}),
+      ...['bottom','right'].map(side=>rotterdamAnimate(clock,depth.querySelector(`.rotterdam-depth-${side}`),rotterdam.depthFrames(false,side),{duration:t.lift,easing:'linear'})),
+      rotterdamAnimate(clock,tile,rotterdam.badgeFrames(),{duration:t.lift,easing:'linear'}),
+      rotterdamAnimate(clock,ink,rotterdam.badgeInkFrames(),{duration:t.lift,easing:'linear'}),resolve()
     ]);
     return !results.includes(false)&&token===runToken;
   }
@@ -1916,13 +1935,14 @@
   async function rotterdamSettle(id,clock,token) {
     const row=rows.get(id),card=row.querySelector('.rotterdam-card'),depth=row.querySelector('.rotterdam-depth'),t=rotterdam.timing;
     if(!card)return true;
-    const tasks=[clock.animate(card,rotterdam.settleFrames(isMobile()),{duration:t.settle,easing:'linear'})];
-    if(depth)tasks.push(clock.animate(depth,rotterdam.depthFrames(true),{duration:t.settle,easing:'linear'}));
-    const done=(await Promise.all(tasks)).every(Boolean);if(depth)depth.remove();card.style.transform='';return done&&token===runToken;
+    const tasks=[rotterdamAnimate(clock,card,rotterdam.settleFrames(isMobile()),{duration:t.settle,easing:'linear'})];
+    if(depth)for(const side of ['bottom','right'])tasks.push(rotterdamAnimate(clock,depth.querySelector(`.rotterdam-depth-${side}`),rotterdam.depthFrames(true,side),{duration:t.settle,easing:'linear'}));
+    const done=(await Promise.all(tasks)).every(Boolean);if(!done||token!==runToken)return false;
+    if(depth)depth.remove();return true;
   }
   async function rotterdamReorder(clock,token,duration){
     const next=ranked(),moves=[];
-    next.forEach((c,to)=>{const from=order.findIndex(old=>old.id===c.id);if(from!==to)moves.push(clock.animate(rows.get(c.id),rotterdam.rowFrames(track,from,to,isMobile()),{duration,easing:'linear'}));});
+    next.forEach((c,to)=>{const from=order.findIndex(old=>old.id===c.id);if(from!==to)moves.push(rotterdamAnimate(clock,rows.get(c.id),rotterdam.rowFrames(track,from,to,isMobile()),{duration,easing:'linear'}));});
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
@@ -1971,15 +1991,18 @@
     if(!await rotterdamReorder(clock,token,t.move))return;
     if(!await rotterdamSettle(id,clock,token))return;
     focusAward(id);if(!await clock.wait(t.hold)||token!==runToken)return;
-    // Retire the complete face and its light ink together, avoiding a colour snap.
+    // The broadcast reveals the moving backdrop through the resolved face.
+    // Fade the live material/ink together, without a duplicate opaque text layer.
     const row=rows.get(id),card=row.querySelector('.rotterdam-card');
     if(!card||document.documentElement.dataset.theme!=='2021'){clearRowAward(id);setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);return;}
-    const face=document.createElement('div');face.className='rotterdam-completion';face.setAttribute('aria-hidden','true');
-    for(const selector of ['.country-name','.score-total']){const ink=document.createElement('span');ink.className=selector.slice(1);ink.textContent=row.querySelector(selector).textContent;if(selector==='.score-total')ink.dataset.digits=String(String(scores[id]).length);face.append(ink);}
-    card.querySelector('.row-body').append(face);
-    const tile=row.querySelector('.award-tile');
-    const done=(await Promise.all([clock.animate(face,[{opacity:0},{opacity:1}],{duration:t.retire,easing:'linear'}),clock.animate(tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'})])).every(Boolean);
-    if(!done||token!==runToken){face.remove();return;}
+    row.classList.add('rotterdam-completing');
+    const face=card.querySelector('.row-body'),tile=row.querySelector('.award-tile');
+    const done=(await Promise.all([
+      rotterdamAnimate(clock,face,[{backgroundColor:'#f3f0ff'},{backgroundColor:'rgba(243,240,255,.4)'}],{duration:t.retire,easing:'linear'}),
+      ...['.country-name','.score-total'].map(selector=>rotterdamAnimate(clock,row.querySelector(selector),[{color:'#080809'},{color:'#fff'}],{duration:t.retire,easing:'linear'})),
+      rotterdamAnimate(clock,tile,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'})
+    ])).every(Boolean);
+    if(!done||token!==runToken)return;
     clearRowAward(id);$('broadcast').dataset.rotterdamReaction='false';$('rotterdamReaction').replaceChildren();
     setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);
   }

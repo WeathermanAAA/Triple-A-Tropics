@@ -4,20 +4,26 @@
   'use strict';
   // NPO/EBU jury upload pfS6SrGS7Bk: Israel, 73.64–86.00 and
   // 110.32–113.52. Movement reconstructed from 25fps frames; dialogue cut.
-  const timing=Object.freeze({intro:280,listIn:520,listStagger:80,listRead:900,
-    hostOut:640,boardDelay:240,boardIn:560,boardStagger:60,read:900,
+  const timing=Object.freeze({intro:280,listIn:800,listStagger:80,listRead:900,
+    hostOut:840,boardDelay:520,boardIn:800,boardStagger:60,read:900,
     move:600,twelveMove:600,lift:800,scoreSwap:560,awardRead:1120,settle:560,hold:560,retire:320,
     easing:'cubic-bezier(.22,.65,.25,1)'});
   const publicTiming=Object.freeze({read:560,lift:800,awardRead:1200,move:840,settle:560,hold:640,retire:360});
-  function barFrames(){return [
-    {offset:0,opacity:0,clipPath:'inset(48% 80% 48% 0)'},
-    {offset:.08,opacity:1,clipPath:'inset(46% 65% 46% 0)'},
-    {offset:.46,opacity:1,clipPath:'inset(31% 8% 31% 0)'},
-    {offset:1,opacity:1,clipPath:'inset(0 0 0 0)'}];}
+  // 73.56–74.36: the face rises through its bottom edge. Flag/name width
+  // relaxes independently of the growing outer edge; nothing scales vertically.
+  // [ms, vertical offset in px, visible width in px, horizontal face scale].
+  const entryTrack=[[0,60,320,1.5],[40,57,321,1.5],[80,50,327,1.5],
+    [160,40,341,1.433333],[240,32,360,1.366667],[320,22,381,1.3],
+    [400,14,403,1.233333],[480,8,429,1.166667],[560,4,456,1.116667],
+    [640,1,474,1.066667],[720,0,480,1.016667],[800,0,480,1]];
+  function barFrames(){return poseSamples(entryTrack,800).map(([ms,y,w])=>({offset:ms/800,opacity:1,clipPath:`inset(0 ${100-w/480*100}% 0 0)`,easing:'linear'}));}
+  function entryFaceFrames(){return poseSamples(entryTrack,800).map(([ms,y,w,s])=>({offset:ms/800,transform:`translate3d(0,${y/60*100}%,0) scaleX(${s})`,easing:'linear'}));}
+  function entryBadgeFrames(){return poseSamples([[0,226.666667,0,1],[400,226.666667,0,1],[480,180,0,1],[560,100,0,1],[640,28,0,1],[720,0,0,1],[800,0,0,1]],800).map(([ms,x])=>({offset:ms/800,transform:`translate3d(${x}%,0,0)`,opacity:1,easing:'linear'}));}
+  function entryTotalFrames(){return [{offset:0,opacity:0},{offset:.64,opacity:0},{offset:.8,opacity:1},{offset:1,opacity:1}];}
   // Israel/Switzerland,110.44–111.24: overshoot then a flat16px lift.
   // The row does not remain enlarged or in perspective after the award.
-  const liftTrack=[[0,0,0,1],[80,0,-2,1],[160,-30,-10,1.035],[240,-58,-24,1.075],[320,-80,-32,1.10],[400,-68,-28,1.09],[560,-39,-20,1.045],[720,-18,-16,1.005],[800,-16,-16,1]];
-  const pose=(x,y,s)=>`translate3d(${x/480*100}%,${y/60*100}%,0) scaleX(${s})`;
+  const liftTrack=[[0,0,0,1],[80,2,0,1],[160,-32,-10,1.035],[240,-80,-24,1.12],[320,-94,-32,1.12],[400,-94,-32,1.10],[480,-68,-28,1.075],[560,-40,-22,1.045],[640,-30,-20,1.035],[720,-20,-18,1.015],[800,-16,-16,1]];
+  const pose=(x,y,s)=>`translate3d(${x/480*100}%,${y/60*100}%,0) scale(${s})`;
   // Shape-preserving cubic interpolation keeps measured landmarks while
   // avoiding velocity corners between the source's 40/80ms samples.
   function poseSamples(track,duration){
@@ -42,8 +48,14 @@
     [360,-60,-29,1.065],[400,-45,-22,1.05],[440,-15,-7,1.015],
     [480,-4,-1,1],[520,0,0,1],[560,0,0,1]];
   function settleFrames(mobile=false){return poseSamples(settleTrack,560).map(([ms,x,y,s])=>({offset:ms/560,transform:mobile?pose(0,y/8,1):pose(x,y,s),easing:'linear'}));}
-  function depthFrames(out=false){
-    const shape=(x,y,s)=>`polygon(${[[x,y+60],[x+480*s,y+60],[x+480*s,y],[480,0],[480,60],[0,60]].map(([a,b])=>`${(a+96)/672*100}% ${(b+36)/108*100}%`).join(',')})`;
+  function depthFrames(out=false,face='silhouette'){
+    const shape=(x,y,s)=>{
+      const right=x+480*s,bottom=y+60*s;
+      const vertices=face==='bottom'?[[x,bottom],[right,bottom],[480,60],[0,60]]:
+        face==='right'?[[right,y],[480,0],[480,60],[right,bottom]]:
+        [[x,bottom],[right,bottom],[right,y],[480,0],[480,60],[0,60]];
+      return `polygon(${vertices.map(([a,b])=>`${(a+96)/672*100}% ${(b+36)/108*100}%`).join(',')})`;
+    };
     return poseSamples(out?settleTrack:liftTrack,out?560:800).map(([ms,x,y,s])=>({offset:ms/(out?560:800),clipPath:shape(x,y,s),opacity:out?(ms>=520?0:1):(ms?1:0),easing:'linear'}));
   }
   // The pink face travels independently of the raised card. Preserve the
@@ -66,5 +78,5 @@
     const xy=index=>track.transformAt(index,mobile).match(/[-\d.]+/g).map(Number),a=xy(from),b=xy(to);
     return Array.from({length:61},(_,i)=>{const t=i/60,p=rankProgress(t);return {offset:t,transform:i===0?track.transformAt(from,mobile):i===60?track.transformAt(to,mobile):`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,opacity:1,easing:'linear'};});
   }
-  return Object.freeze({timing,publicTiming,barFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
+  return Object.freeze({timing,publicTiming,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
 });

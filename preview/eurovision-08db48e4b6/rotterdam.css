@@ -12,7 +12,7 @@
 [data-theme="2021"] .broadcast .broadcast-content,[data-theme="2021"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2021"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;background:none;overflow:visible}
 [data-theme="2021"] .score-row{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;color:#080809;will-change:transform}
-[data-theme="2021"] .rotterdam-card{position:absolute;inset:0;isolation:isolate;transform-origin:left top;will-change:transform}
+[data-theme="2021"] .rotterdam-card{position:absolute;inset:0;isolation:isolate;transform-origin:left top;transform:translate3d(0,0,0);will-change:transform}
 [data-theme="2021"] .row-body{background:var(--rt-white);border:0;border-radius:0;box-shadow:none;overflow:hidden}
 [data-theme="2021"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;background:none;box-shadow:none;overflow:hidden;z-index:2}
 [data-theme="2021"] .flag-slot .flag-image{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none}
@@ -24,16 +24,16 @@
 [data-theme="2021"] .award-tile[data-point-digits="3"]{font-size:1.38cqw}
 [data-theme="2021"] .award-tile[data-point-digits="4"]{font-size:1.1cqw}
 [data-theme="2021"] .award-fill{display:none}
-[data-theme="2021"] .rotterdam-depth{position:absolute;inset:-60% -20% -20%;z-index:0;clip-path:polygon(0 100%,100% 100%,100% 0,100% 0,100% 100%,0 100%);background:linear-gradient(0deg,#0004,transparent 65%),var(--rt-country-a);pointer-events:none}
+[data-theme="2021"] .rotterdam-depth{position:absolute;inset:0;z-index:0;pointer-events:none}
+[data-theme="2021"] .rotterdam-depth>span{position:absolute;inset:-60% -20% -20%;background-color:var(--rt-country-a);clip-path:inset(100%);will-change:clip-path;transform:translateZ(0)}
+[data-theme="2021"] .rotterdam-depth-bottom{background-image:linear-gradient(#0003,#0003),url('backgrounds/rotterdam-2021-pattern.svg');background-size:auto,25% 200%}
+[data-theme="2021"] .rotterdam-depth-right{background-image:linear-gradient(110deg,#fff1,transparent),url('backgrounds/rotterdam-2021-pattern.svg');background-size:auto,25% 200%}
 [data-theme="2021"] .rotterdam-card{z-index:1}
-[data-theme="2021"] .rotterdam-badge-ink{display:block;width:100%;text-align:center;will-change:transform}
+[data-theme="2021"] .rotterdam-badge-ink{display:flex;align-items:center;justify-content:center;width:100%;height:100%;text-align:center;will-change:transform}
 [data-theme="2021"] .award-tile{overflow:hidden}
 [data-theme="2021"] .row-body .score-total{z-index:2}
 
-[data-theme="2021"] .rotterdam-completion{position:absolute;inset:0;background:#737e9d;z-index:4;pointer-events:none}
-[data-theme="2021"] .rotterdam-completion .country-name,[data-theme="2021"] .rotterdam-completion .score-total{color:#fff}
-[data-theme="2021"] .rotterdam-completion~.flag-slot{z-index:5}
-[data-theme="2021"] .score-row.public-done .row-body{background:#737e9d}
+[data-theme="2021"] .score-row.public-done .row-body{background:rgba(243,240,255,.4)}
 [data-theme="2021"] .score-row.public-done :is(.country-name,.score-total){color:#fff}
 [data-theme="2021"] .broadcast .on-air{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:74.444444%;z-index:2}
 [data-theme="2021"] .country-card{position:absolute;inset:0 0 auto;height:88.432836%;padding:0;background:var(--rt-navy);border:0;border-radius:0;overflow:hidden}
@@ -53,21 +53,22 @@
 [data-theme="2021"] .rotterdam-host-window{display:block;position:absolute;left:0;top:0;width:100%;height:59.471872%;overflow:hidden}
 [data-theme="2021"] .rotterdam-host-window video{display:block;width:100%;height:100%;object-fit:fill}
 [data-theme="2021"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
-[data-theme="2021"] .broadcast-small-row{position:absolute;width:49.180328%;height:17.910448%;background:var(--rt-white);color:#080809;overflow:hidden}
+[data-theme="2021"] .broadcast-small-row{position:absolute;width:49.180328%;height:17.910448%;background:none;color:#080809;overflow:hidden}
+[data-theme="2021"] .rotterdam-list-card{position:absolute;inset:0;background:var(--rt-white);transform-origin:left top;will-change:transform}
 [data-theme="2021"] .broadcast-small-flag{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;display:block}
 [data-theme="2021"] .broadcast-small-flag img{width:100%;height:100%;object-fit:contain}
 [data-theme="2021"] .broadcast-small-name{position:absolute;left:15%;right:29%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:500;line-height:1;text-overflow:ellipsis}
-[data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1}
-[data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.666667cqw;font-weight:500;line-height:1}
+[data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:2}
+[data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:3}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-card{height:53%}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .country-caption{bottom:-7%;height:7%;padding:.4cqw 0;font-size:1.1cqw}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{display:block;position:absolute;left:0;right:0;top:54%;height:46%;overflow:hidden;background:var(--rt-navy)}
 [data-theme="2021"] .rotterdam-reaction img{width:100%;height:100%;object-fit:cover}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .points-tray{visibility:hidden!important}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .broadcast-progress{left:80%;top:90%;width:14%;font-size:.8cqw;text-align:right}
-[data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-public-hosts{display:block;position:absolute;left:63.333333%;top:10.185185%;width:30.208333%;height:80.648148%;object-fit:cover}
+[data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-public-hosts{display:block;position:absolute;left:63.333333%;top:16.481481%;width:30.208333%;height:73.796296%;object-fit:cover}
 [data-theme="2021"] .broadcast[data-phase="public"] .on-air{display:none}
-[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-public-hosts{clip-path:inset(0 0 46.68% 0)}
+[data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-public-hosts{clip-path:inset(0 0 50.25% 0)}
 [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air{display:block;top:54%;height:36.5%}
 [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .on-air .country-card{display:none}
 [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-reaction{top:0;height:91%}
