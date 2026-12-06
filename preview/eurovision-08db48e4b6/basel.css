@@ -1,7 +1,7 @@
 /* Basel 2025: 1920×1080 SRG/EBU source, 60px squares / 71px row pitch. */
 @font-face{font-family:BaselSans;src:url('fonts/Arimo-Basel.ttf') format('truetype');font-style:normal;font-weight:400 700;font-display:swap}
-.basel-background,.basel-host-window,.basel-ranks,.basel-award-card{display:none}
-[data-theme="2025"] .broadcast{--bs-purple:#5c13ac;--bs-pink:#ae00bd;--bs-cyan:#0ee2c9;background:#000;color:#fff;font-family:BaselSans,Arial,sans-serif;font-synthesis:none}
+.basel-background,.basel-host-window,.basel-ranks,.basel-award-card,.basel-surface{display:none}
+[data-theme="2025"] .broadcast{--bs-purple:#5b12b0;--bs-pink:#ab00bc;--bs-cyan:#1ceed4;background:#000;color:#fff;font-family:BaselSans,Arial,sans-serif;font-synthesis:none}
 [data-theme="2025"] .basel-background{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 [data-theme="2025"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.row-shine,.row-flag,.points-tray,.progress-track){display:none}
 [data-theme="2025"] .broadcast .broadcast-content,[data-theme="2025"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
@@ -18,14 +18,22 @@
 [data-theme="2025"] .score-row:is(.awarded,.twelve,.public-active) .row-body .country-name{right:29.4%}
 [data-theme="2025"] .score-row .row-body .score-total{inset:0 0 0 auto;width:13.761468%;padding:0;display:flex;align-items:center;justify-content:center;font-size:1.354167cqw;font-weight:400;line-height:1;letter-spacing:-.02cqw;overflow:visible;font-variant-numeric:tabular-nums;background:#fff;color:#080808;z-index:3;clip-path:none}
 [data-theme="2025"] .score-total[data-digits="4"]{font-size:1.12cqw!important}
-[data-theme="2025"] .score-row .award-tile,[data-theme="2025"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 11.857708% 0 auto;width:11.857708%;height:100%;padding:0;background:var(--bs-pink);color:white;font:400 1.354167cqw/1 BaselSans,Arial,sans-serif;border:0;border-radius:0;box-shadow:none;transition:none;z-index:4;overflow:hidden}
+[data-theme="2025"] .score-row .award-tile,[data-theme="2025"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 11.857708% 0 auto;width:11.857708%;height:100%;padding:0;background:var(--bs-pink);color:white;font:700 1.354167cqw/1 BaselSans,Arial,sans-serif;border:0;border-radius:0;box-shadow:none;transition:none;z-index:4;overflow:hidden}
 [data-theme="2025"] .award-tile[data-point-digits="3"]{font-size:1.2cqw}
 [data-theme="2025"] .award-tile[data-point-digits="4"]{font-size:.95cqw}
 [data-theme="2025"] .score-row .award-fill{inset:0 13.761468% 0 13.761468%;background:var(--bs-cyan);border:0;box-shadow:none;z-index:1}
 [data-theme="2025"] .score-row:not(.twelve) .award-fill{display:none}
-[data-theme="2025"] .score-row.twelve .country-name{color:var(--bs-purple)}
-[data-theme="2025"] .score-row.twelve .award-tile{background:var(--bs-cyan);overflow:visible}
-[data-theme="2025"] .basel-heart-badge{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding-bottom:5%;background:var(--bs-pink);clip-path:polygon(50% 13%,62% 3%,80% 3%,96% 19%,100% 37%,92% 56%,50% 100%,8% 56%,0% 37%,4% 19%,20% 3%,38% 3%)}
+[data-theme="2025"] .score-row.twelve .country-name{color:white}
+[data-theme="2025"] .score-row.twelve .award-tile{background:var(--bs-cyan);color:var(--bs-purple);font-weight:400;overflow:hidden}
+[data-theme="2025"] .basel-heart-badge,[data-theme="2025"] .basel-twelve-number{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1}
+[data-theme="2025"] .basel-heart-badge{background:var(--bs-pink);color:white;transform-origin:50% 50%}
+[data-theme="2025"] .basel-twelve-number{color:var(--bs-purple)}
+[data-theme="2025"] .basel-surface{display:block;position:absolute;inset:0 0 0 13.761468%;width:86.238532%;height:100%;pointer-events:none;z-index:1}
+[data-theme="2025"] .broadcast-small-row>.basel-surface{left:18.229167%;width:81.770833%}
+[data-theme="2025"] .award-fill>.basel-surface{left:0;width:100%}
+[data-theme="2025"] .broadcast-small-name,[data-theme="2025"] .broadcast-small-badge{z-index:2}
+[data-theme="2025"] .basel-entering .row-body,[data-theme="2025"] .basel-entering .row-body .score-total,[data-theme="2025"] .basel-entering .broadcast-small-name,[data-theme="2025"] .basel-entering .broadcast-small-badge,[data-theme="2025"] .basel-entering .award-tile{background:transparent}
+
 [data-theme="2025"] .broadcast .on-air{display:block;position:absolute;left:59.427083%;top:7.87037%;width:36.354167%;height:84.259259%;z-index:3}
 [data-theme="2025"] .country-card{position:absolute;inset:0;padding:0;border:0;border-radius:0;background:#170526;overflow:hidden}
 [data-theme="2025"] .country-card:before{display:none}
@@ -75,12 +83,13 @@
  [data-theme="2025"] .score-row .row-body{left:36px}
  [data-theme="2025"] .flag-slot{left:36px;width:31px}
  [data-theme="2025"] .flag-slot .flag-image{width:31px;height:31px}
- [data-theme="2025"] .score-row .row-body .country-name{left:39px;right:40px;font-size:14px}
- [data-theme="2025"] .score-row:is(.awarded,.twelve,.public-active) .row-body .country-name{right:74px}
- [data-theme="2025"] .score-row .row-body .score-total{width:36px;font-size:14px}
+ [data-theme="2025"] .score-row .row-body .country-name{left:39px;right:35px;font-size:14px}
+ [data-theme="2025"] .score-row:is(.awarded,.twelve,.public-active) .row-body .country-name{right:67px}
+ [data-theme="2025"] .score-row .row-body .score-total{width:31px;font-size:14px}
  [data-theme="2025"] .score-total[data-digits="4"]{font-size:12px!important}
- [data-theme="2025"] .score-row .award-tile,[data-theme="2025"] .score-row:is(.twelve,.public-active) .award-tile{right:36px;width:34px;font-size:14px}
- [data-theme="2025"] .score-row .award-fill{left:31px;right:36px}
+ [data-theme="2025"] .score-row .award-tile,[data-theme="2025"] .score-row:is(.twelve,.public-active) .award-tile{right:31px;width:31px;font-size:14px}
+ [data-theme="2025"] .score-row .award-fill{left:31px;right:31px}
+ [data-theme="2025"] .row-body>.basel-surface{left:31px;width:calc(100% - 31px)}
  [data-theme="2025"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:240px;margin-top:12px}
  [data-theme="2025"] .country-caption{height:24%;padding:9px;font-size:18px}
  [data-theme="2025"] .country-card .main-flag{height:130px;width:130px;margin:10px auto 60px}

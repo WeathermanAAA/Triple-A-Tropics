@@ -2,28 +2,77 @@
   if(typeof module==='object'&&module.exports)module.exports=factory();else root.ESCBasel=factory();
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  // SRG/EBU sjS_fUBdmFU, 85.12–88.08 and 163.80–167.20 (25fps).
+  // SRG/EBU sjS_fUBdmFU, 84.96–88.08 and 163.76–168.44 (25fps).
   // Public S3x6K5PzEu0, 60.20–64.00. The recipient dissolves out/in;
   // it does NOT shrink, flip, or travel visibly through neighbouring rows.
-  const timing=Object.freeze({intro:200,listIn:520,listStagger:280,listRead:640,
-    boardIn:640,boardStagger:24,read:640,move:1200,award:640,
-    awardRead:720,hold:640,retire:320,easing:'cubic-bezier(.25,.1,.25,1)'});
-  const publicTiming=Object.freeze({read:560,badge:440,count:320,awardRead:240,move:960,hold:640,resolve:560});
-  const heart='polygon(50% 13%,62% 3%,80% 3%,96% 19%,100% 37%,92% 56%,50% 100%,8% 56%,0% 37%,4% 19%,20% 3%,38% 3%)';
-  function entryFrames(){return [{opacity:0,clipPath:'inset(0 100% 0 0)',offset:0},{opacity:1,clipPath:'inset(0 78% 0 0)',offset:.25},{opacity:1,clipPath:'inset(0)',offset:1}];}
-  function heartFrames(){return [{clipPath:heart,transform:'scale(.16)',opacity:0,offset:0},{clipPath:heart,transform:'scale(1)',opacity:1,offset:.52},{clipPath:'polygon(50% 0%,62% 0%,80% 0%,100% 0%,100% 37%,100% 56%,100% 100%,0% 100%,0% 37%,0% 0%,20% 0%,38% 0%)',transform:'scale(1)',opacity:1,offset:1}];}
-  function rankFrames(track,from,to,mobile=false,featured=false){
+  const palette=Object.freeze({purple:'#5b12b0',pink:'#ab00bc',cyan:'#1ceed4'});
+  const timing=Object.freeze({intro:200,listIn:800,listStagger:280,listRead:640,
+    boardIn:760,boardStagger:24,read:640,move:2000,award:360,count:400,
+    awardRead:240,wash:640,heart:800,heartDelay:440,hold:960,retire:360,
+    easing:'cubic-bezier(.25,.1,.25,1)'});
+  const publicTiming=Object.freeze({read:560,badge:360,count:400,awardRead:240,move:960,hold:640,resolve:560});
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+  const smooth=n=>{n=clamp(n);return n*n*(3-2*n);};
+  // Curved contours sampled once; flag/badge morphs keep the same point count.
+  const curves=[[32,59,25,50,3,36,3,20],[3,20,3,0,24,-1,32,13],[32,13,43,-2,62,2,61,20],[61,20,60,35,42,51,32,59]];
+  const outline=curves.flatMap(c=>Array.from({length:16},(_,i)=>{const t=i/16,u=1-t;return [u*u*u*c[0]+3*u*u*t*c[2]+3*u*t*t*c[4]+t*t*t*c[6],u*u*u*c[1]+3*u*u*t*c[3]+3*u*t*t*c[5]+t*t*t*c[7]];}));
+  const polygon=points=>'polygon('+points.map(([x,y])=>`${(x/64*100).toFixed(3)}% ${(y/64*100).toFixed(3)}%`).join(',')+')';
+  const heart=polygon(outline);
+  const square=polygon(outline.map(([x,y])=>{const dx=x-32,dy=y-32,k=32/Math.max(Math.abs(dx),Math.abs(dy));return [32+dx*k,32+dy*k];}));
+  function entryFrames(){return [{opacity:0,offset:0},{opacity:0,offset:.28},{opacity:1,offset:.52},{opacity:1,offset:1}];}
+  function heartFrames(){return [{clipPath:heart,transform:'scale(.2)',opacity:0,offset:0},{clipPath:heart,transform:'scale(.82)',opacity:1,offset:.18},{clipPath:heart,transform:'scale(.88)',opacity:1,offset:.62},{clipPath:square,transform:'scale(1)',opacity:1,offset:1}];}
+  function rankFrames(track,from,to,mobile=false,featured=false,batch=false){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
     if(from===to)return [{transform:start,opacity:1},{transform:end,opacity:1}];
-    if(featured)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:.08},{transform:start,opacity:0,offset:.24},{transform:end,opacity:0,offset:.7},{transform:end,opacity:1,offset:.88},{transform:end,opacity:1,offset:1}];
-    // Non-winning entries make space while the promoted bar is off screen.
     const cross=!mobile&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn);
-    if(cross)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:0,offset:.24},{transform:end,opacity:0,offset:.7},{transform:end,opacity:1,offset:1}];
-    return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:.22,easing:'cubic-bezier(.3,0,.25,1)'},{transform:end,opacity:1,offset:.82},{transform:end,opacity:1,offset:1}];
+    // Jury source165.00–166.96: old lower slots dissolve first; new lower
+    // slots fill first. Awarded rows can fall as well as rise in this group.
+    const slots=Math.min(13,mobile?track.geometry.count:track.geometry.rowsPerColumn);
+    const local=n=>Math.min(slots-1,n%(mobile?track.geometry.count:track.geometry.rowsPerColumn));
+    const out=batch?(slots-1-local(from))*.02:.08;
+    const back=batch?.52+(slots-1-local(to))*.024:.7;
+    if(featured||cross)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:out},{transform:start,opacity:0,offset:out+.08},{transform:end,opacity:0,offset:back},{transform:end,opacity:1,offset:back+.12},{transform:end,opacity:1,offset:1}];
+    const begin=batch?back-.12:.22,finish=batch?Math.min(.98,begin+.32):.82;
+    return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:begin,easing:'cubic-bezier(.4,0,.2,1)'},{transform:end,opacity:1,offset:finish},{transform:end,opacity:1,offset:1}];
   }
-  function badgeFrames(twelve=false){return twelve?
-    [{transform:'scale(.15)',opacity:0,offset:0},{transform:'scale(1)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1,offset:1}]:
-    [{transform:'translateY(100%)',opacity:0},{transform:'translateY(0)',opacity:1}];}
+  function badgeFrames(){return [{transform:'none',clipPath:'inset(0 0 100% 0)',opacity:0},{transform:'none',clipPath:'inset(0)',opacity:1}];}
+  function twelveHeartFrames(){return [
+    {transform:'scale(.04) rotate(-10deg)',clipPath:heart,opacity:0,color:'transparent',offset:0},
+    {transform:'scale(.7) rotate(-10deg)',clipPath:heart,opacity:1,color:'transparent',offset:.28},
+    {transform:'scale(1) rotate(0deg)',clipPath:heart,opacity:1,color:'#fff',offset:.48},
+    {transform:'scale(1)',clipPath:heart,opacity:1,offset:.68},
+    {transform:'scale(1)',clipPath:square,opacity:1,offset:1}
+  ];}
+  // Source-sized optical material only: country names and score ink stay DOM
+  // text. Hearts grow into the plate rather than flying above or outside it.
+  function surfaceFrame(progress,width=316,reverse=false){
+    const p=clamp(progress),front=-160+(width+200)*p,solid=clamp(front-30,0,width),hearts=[];
+    if(p>0&&p<1)for(let r=0;r<4;r++)for(let c=0;c<=Math.ceil(width/16);c++){
+      const x=c*16+(r%2)*4,growth=smooth((front+160-x)/190),size=29*growth*growth;
+      if(size<.1||x<solid-20||x>width+15)continue;
+      hearts.push({x:reverse?width-x:x,y:r*16+6,size});
+    }
+    return {solid:p===1?width:solid,left:reverse?width-(p===1?width:solid):0,hearts};
+  }
+  const surfaceStamps=new Map();
+  function createSurface(canvas,{width=316,reverse=false,points=false,awarded=false,colour=palette.cyan}={}){
+    const rect=canvas.getBoundingClientRect(),density=Math.min(3,typeof devicePixelRatio==='number'?devicePixelRatio:1);
+    // One layout read: retain square optical caps at mobile and desktop ratios.
+    if(rect.height>0)width=rect.width*60/rect.height;
+    canvas.width=Math.max(1,Math.ceil(rect.width*density));canvas.height=Math.max(1,Math.ceil(rect.height*density));
+    const ctx=canvas.getContext('2d'),stamps=surfaceStamps;
+    function stamp(colour){if(stamps.has(colour))return stamps.get(colour);const image=document.createElement('canvas');image.width=64;image.height=64;const c=image.getContext('2d');c.fillStyle=colour;c.beginPath();c.moveTo(32,59);for(const curve of curves)c.bezierCurveTo(...curve.slice(2));c.fill();stamps.set(colour,image);return image;}
+    const regions=points?[{left:0,right:width-(awarded?120:60),colour},{left:width-(awarded?120:60),right:width-60,colour:awarded?palette.pink:colour},{left:width-60,right:width,colour:'#fff'}]:[{left:0,right:width,colour}];
+    return progress=>{
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(canvas.width/width,0,0,canvas.height/60,0,0);
+      const frame=surfaceFrame(progress,width,reverse);
+      for(const region of regions){
+        const a=Math.max(frame.left,region.left),b=Math.min(frame.left+frame.solid,region.right);
+        ctx.fillStyle=region.colour;if(b>a)ctx.fillRect(a,0,b-a,60);
+      }
+      for(const h of frame.hearts){const region=regions.find(r=>h.x>=r.left&&h.x<=r.right)||regions.at(-1);ctx.drawImage(stamp(region.colour),h.x-h.size/2,h.y-h.size/2,h.size,h.size);}
+    };
+  }
   // A continuous, closed 24s surface, not a translated still of particles.
   // Each heart is carried by two smooth travelling waves on a perspective grid.
   function heartPosition(column,row,time){
@@ -58,5 +107,5 @@
       if(show&&handle===null)handle=requestAnimationFrame(paint);
     }};
   }
-  return Object.freeze({timing,publicTiming,heart,entryFrames,heartFrames,rankFrames,badgeFrames,heartPosition,createBackdrop});
+  return Object.freeze({palette,timing,publicTiming,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,surfaceFrame,createSurface,heartPosition,createBackdrop});
 });

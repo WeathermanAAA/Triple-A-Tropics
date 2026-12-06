@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-06T02:43:55Z"
+updated: "2026-12-06T03:08:37Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Basel 2025 added with ascending jury awards, fixed rank squares, heart twelve-point badge, dedicated public sequence and a continuously moving reconstructed heart backdrop. All five simulator tests pass, including actual2025 results and playback controls; desktop/mobile checked. Credits, free font approximation and noindex retained."
+    note: "Basel 2025 refined from native broadcast frames: heart-built square caps, combined jury ranking with staggered removal/refill, and a post-docking cyan heart wave into the magenta twelve-point square. All five simulator tests pass, including results, pause/rate/reset and theme handoffs; desktop/mobile checked. Credits, free font approximation and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps
