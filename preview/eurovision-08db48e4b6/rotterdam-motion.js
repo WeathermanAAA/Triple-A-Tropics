@@ -78,26 +78,58 @@
     const xy=index=>track.transformAt(index,mobile).match(/[-\d.]+/g).map(Number),a=xy(from),b=xy(to);
     return Array.from({length:61},(_,i)=>{const t=i/60,p=rankProgress(t);return {offset:t,transform:i===0?track.transformAt(from,mobile):i===60?track.transformAt(to,mobile):`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,opacity:1,easing:'linear'};});
   }
-  // NPO/EBU 110.44–112.16: national-colour planes fan out below the
-  // reaction, followed by the pink diagonal. The docking repeats the cue.
-  // All coordinates describe the full 1920×1080 stage, behind the bars.
-  function backdropFrames(part){
-    const shapes={
-      left:[[1285,1080],[1400,840],[1440,890],[1360,1080]],
-      centre:[[1420,820],[1470,820],[1606,1080],[1561,1080]],
-      right:[[1500,700],[1920,946],[1920,1080],[1680,1080]],
-      pink:[[642,0],[830,0],[1270,600],[1200,600]]
-    };
-    const shape=shapes[part],pink=part==='pink',pivot=pink?[1250,600]:[1450,920];
-    const track=pink?[[0,0],[360,0],[600,.25],[920,.9],[1120,1],[1320,1],[1480,.55],[1720,0]]:
-      [[0,0],[240,0],[400,.35],[600,1],[840,1],[1040,.85],[1240,0],[1720,0]];
-    return track.map(([ms,scale])=>{
-      // The trailing edge retreats in the direction of travel, rather than
-      // fading a whole rectangle or reversing the entrance.
-      const end=pink&&ms>1320?[660,-40]:!pink&&ms>840?[1950,1070]:pivot;
-      const points=shape.map(([x,y])=>[end[0]+(x-end[0])*scale,end[1]+(y-end[1])*scale]);
-      return {offset:ms/1720,clipPath:`polygon(${points.map(([x,y])=>`${x/1920*100}% ${y/1080*100}%`).join(',')})`,opacity:1,easing:'cubic-bezier(.25,.1,.25,1)'};
+  // NPO/EBU 110.44–114.20, sampled at 25fps. Each colour is a band
+  // travelling through a fixed folded plane, with a leading depth lip.
+  // The second impulse is staggered: the broad right face follows the
+  // narrow national stripes. These are stage coordinates, not row bounds.
+  const backdropTiming=Object.freeze({duration:1760,fold:1120,
+    repeat:Object.freeze({left:1720,centre:1680,right:1960,pink:1680})});
+  const backdropPlanes=Object.freeze({
+    left:[[1421,800],[1423,800],[1338,1200],[1233,1200]],
+    centre:[[1419,820],[1421,820],[1691,1200],[1616,1200]],
+    right:[[1450,840],[2120,975],[2300,1300],[1899,1300]],
+    pink:[[642,0],[830,0],[1407,814]]
+  });
+  const polygon=points=>`polygon(${points.map(([x,y])=>`${x/1920*100}% ${y/1080*100}%`).join(',')})`;
+  function backdropClip(part){return polygon(backdropPlanes[part]);}
+  const bandFront=[[0,840],[280,840],[360,910],[400,960],[440,1020],
+    [480,1080],[560,1180],[720,1360],[1760,1500]];
+  const bandBack=[[0,840],[840,840],[880,880],[920,925],[960,975],
+    [1000,1030],[1040,1090],[1120,1220],[1280,1400],[1760,1500]];
+  const pinkFront=[[0,700],[360,700],[440,675],[520,630],[600,550],
+    [680,430],[760,325],[840,215],[920,130],[1000,50],[1080,-25],
+    [1160,-100],[1240,-175],[1320,-250],[1440,-360],[1760,-400]];
+  const pinkBack=[[0,700],[940,700],[1000,640],[1080,555],[1160,460],
+    [1240,370],[1320,280],[1400,210],[1480,170],[1560,110],[1640,50],[1720,4],[1760,-40]];
+  const samples=track=>poseSamples(track.map(([ms,y])=>[ms,y,0,1]),1760).map(p=>p[1]);
+  const fronts=samples(bandFront),backs=samples(bandBack),pinkFronts=samples(pinkFront),pinkBacks=samples(pinkBack);
+  function backdropFrames(part,edge=false){
+    const pink=part==='pink',slope={left:.27,centre:-.6,right:-1.05,pink:-.85}[part];
+    const xAt=y=>part==='left'?1797-.47*y:part==='centre'?992.48+.52*y:part==='right'?625+.98*y:642+.94*y;
+    return Array.from({length:89},(_,n)=>{
+      const i=n*2;
+      const sample=Math.max(0,Math.min(176,i+(part==='centre'?-16:part==='right'?6:0)));
+      const front=pink?pinkFronts[i]:fronts[sample],back=pink?pinkBacks[i]:backs[Math.max(0,Math.min(176,i+(part==='centre'?-12:0)))];
+      const cut=y=>[-1000,3000].map(x=>[x,y+slope*(x-xAt(y))]);
+      // A narrow shaded leading face passes with the colour. It does not
+      // darken the whole national stripe or fade an entire screen rectangle.
+      const a=cut(front),b=cut(edge?front+(pink?-24:24):back);
+      return {offset:i/176,clipPath:polygon([a[0],a[1],b[1],b[0]]),
+        opacity:i===0||i===176?0:1,easing:'linear'};
     });
   }
-  return Object.freeze({timing,publicTiming,backdropFrames,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
+  // Upper fold edges measured at y=4 (then projected to y=0). The matrix
+  // hinges the entire navy/blue fold around its vanishing point, so its
+  // ridges stay attached rather than sliding over a separate static picture.
+  const foldEdges=[[0,1036,1144],[80,1018,1126],[160,962,1080],
+    [240,876,994],[320,760,910],[400,706,876],[560,670,844],
+    [800,652,840],[960,643,840],[1120,642,840]];
+  function backdropFoldFrames(close=false){
+    const frames=poseSamples(foldEdges.map(([ms,a,b])=>[ms,a,b-a,1]),1120).map(([ms,a,width])=>{
+      const sx=width/108,skew=(1450+sx*(1036-1450)-a)/860;
+      return {offset:ms/1120,transform:`matrix(${sx},0,${skew},1,0,0)`,easing:'linear'};
+    });
+    return close?frames.reverse().map((f,i)=>({...f,offset:i/112})):frames;
+  }
+  return Object.freeze({timing,publicTiming,backdropTiming,backdropClip,backdropFrames,backdropFoldFrames,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
 });

@@ -6,7 +6,10 @@
 [data-theme="2021"] .rotterdam-background img{width:100%;height:100%;display:block;position:absolute;inset:0}
 [data-theme="2021"] .rotterdam-background .rotterdam-bg-still{display:none}
 [data-theme="2021"] .rotterdam-award-backdrop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-[data-theme="2021"] .rotterdam-backdrop-facet{position:absolute;inset:0;clip-path:inset(100%);will-change:clip-path;contain:paint}
+[data-theme="2021"] .rotterdam-background .rotterdam-upper-fold{transform-origin:75.520833% 79.629630%;will-change:transform}
+[data-theme="2021"] .rotterdam-backdrop-facet{position:absolute;inset:0;clip-path:inset(100%);contain:paint}
+[data-theme="2021"] .rotterdam-backdrop-band{position:absolute;inset:0;background:var(--rt-band-colour);clip-path:inset(100%);will-change:clip-path}
+[data-theme="2021"] .rotterdam-backdrop-edge{background:color-mix(in srgb,var(--rt-band-colour) 64%,#000)}
 [data-theme="2021"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track){display:none}
 [data-theme="2021"] .broadcast .broadcast-content,[data-theme="2021"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2021"] .broadcast .scoreboard{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;background:none;overflow:visible}

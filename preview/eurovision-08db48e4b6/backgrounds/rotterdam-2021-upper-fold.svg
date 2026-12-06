@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+<!-- Clean vector reconstruction, NPO/EBU pfS6SrGS7Bk, 110.44s. -->
+<defs><clipPath id="fold"><path d="M1036 0H1224L1484 860 1450 860Z"/></clipPath></defs>
+<path fill="#000328" d="M1036 0H1144L1450 860Z"/>
+<path fill="#091773" d="M1144 0H1224L1484 860 1450 860Z"/>
+<g clip-path="url(#fold)" fill="none" stroke="#000328" stroke-width="4">
+<path d="M1195-30L1080 510 1550 1110M1242-30L1125 510 1620 1110M1290-30L1170 510 1690 1110"/>
+</g>
+</svg>

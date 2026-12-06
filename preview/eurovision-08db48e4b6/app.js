@@ -140,12 +140,12 @@
       if(document.documentElement.dataset.theme==='2022'&&!motion.paused&&!reduced)video.play().catch(()=>{});else video.pause();
     }
   }
-  function clearInset() {
+  function clearInset(preserveRotterdamFold=false) {
     $('broadcast').dataset.turinReaction='false';$('turinReaction').replaceChildren();
     clearMalmoInset();clearMoscowInset();clearDusseldorfInset();clearOsloInset();clearBakuInset();
     clearBroadcastInset();
     document.querySelectorAll('.liverpool-rank-echo').forEach(n=>n.remove());
-    clearRotterdamReaction();$('rotterdamAwardBackdrop').replaceChildren();
+    clearRotterdamReaction();$('rotterdamAwardBackdrop').replaceChildren();if(!preserveRotterdamFold)$('rotterdamUpperFold').style.transform='';
     $('broadcast').dataset.liverpoolPublicReaction='false';
     $('broadcast').dataset.liverpoolReaction='false';$('liverpoolReaction').replaceChildren();$('countryCard').style.clipPath='';
     $('broadcast').dataset.copenhagenView='full';
@@ -1913,20 +1913,35 @@
     if(phase==='public')return rotterdamAnimate(clock,$('onAir'),[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0)'}],{duration:rotterdam.publicTiming.reactionIn,easing:'cubic-bezier(.22,.65,.25,1)'});
     return rotterdamAnimate(clock,container,[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0)'}],{duration:560,easing:'cubic-bezier(.22,.65,.25,1)'});
   }
+  async function rotterdamFold(clock,token,close=false) {
+    const el=$('rotterdamUpperFold');
+    if(reduced||isMobile()||document.documentElement.dataset.theme!=='2021'){el.style.transform='';return true;}
+    if(close&&!el.style.transform)return true;
+    const done=await rotterdamAnimate(clock,el,rotterdam.backdropFoldFrames(close),{duration:rotterdam.backdropTiming.fold,easing:'linear'});
+    if(!done||token!==runToken)return false;
+    if(close)el.style.transform='';return true;
+  }
   async function rotterdamBackdrop(id,clock,token) {
     if(document.documentElement.dataset.theme!=='2021'||reduced||isMobile())return true;
-    const host=$('rotterdamAwardBackdrop'),palette=liverpool.countryColours(id);
+    const host=$('rotterdamAwardBackdrop'),palette=liverpool.countryColours(id),t=rotterdam.backdropTiming;
     host.replaceChildren();host.dataset.country=id;
     const facets=['left','centre','right','pink'].map((part,i)=>{
       const el=document.createElement('span');el.className='rotterdam-backdrop-facet';el.dataset.part=part;
-      el.style.backgroundColor=i===3?'#eb75df':palette[i%palette.length];host.append(el);return el;
+      el.style.setProperty('--rt-band-colour',i===3?'#eb75df':palette[i%palette.length]);
+      el.style.clipPath=rotterdam.backdropClip(part);host.append(el);return el;
     });
-    const pulse=()=>Promise.all(facets.map(el=>rotterdamAnimate(clock,el,rotterdam.backdropFrames(el.dataset.part),{duration:1720,easing:'linear'})));
-    const first=await pulse();if(first.includes(false)||token!==runToken)return false;
-    // The second impulse starts during the measured ranking glide.
-    const secondAt=rotterdam.timing.lift+rotterdam.timing.awardRead+rotterdam.timing.twelveMove*.5;
-    if(!await clock.wait(secondAt-1720)||token!==runToken)return false;
-    const second=await pulse();if(second.includes(false)||token!==runToken)return false;
+    const pulse=async(facet,delay)=>{
+      if(delay&&(!await clock.wait(delay)||token!==runToken))return false;
+      const bands=[false,true].map(edge=>{
+        const el=document.createElement('span');el.className=`rotterdam-backdrop-band${edge?' rotterdam-backdrop-edge':''}`;
+        facet.append(el);return el;
+      });
+      const results=await Promise.all(bands.map((el,i)=>rotterdamAnimate(clock,el,rotterdam.backdropFrames(facet.dataset.part,!!i),{duration:t.duration,easing:'linear'})));
+      if(results.includes(false)||token!==runToken)return false;
+      bands.forEach(el=>el.remove());return true;
+    };
+    const results=await Promise.all([rotterdamFold(clock,token),...facets.flatMap(el=>[pulse(el,0),pulse(el,t.repeat[el.dataset.part])])]);
+    if(results.includes(false)||token!==runToken)return false;
     facets.forEach(el=>el.remove());return true;
   }
   async function rotterdamLift(id,amount,kind,clock,token) {
@@ -1976,6 +1991,7 @@
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
+        const closingFold=rotterdamFold(clock,token,true);
         phase='jury';clearAwards();setFeatured(voter,'Rotterdam 2021 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
         $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2021');
         $('rotterdamHostWindow').style.clipPath='';$('broadcastSmall').style.clipPath='';
@@ -1985,6 +2001,7 @@
           $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
         }))).includes(false)||token!==runToken)return;
         if(!await clock.wait(t.listRead)||token!==runToken)return;
+        if(!await closingFold||token!==runToken)return;
         if($('broadcast').dataset.broadcastView==='compact'){
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
@@ -2650,7 +2667,7 @@
     if(busy||cursor>=events.length)return;
     busy=true;updateControls();const token=runToken,clock=motion;
     const event=pendingBoard||events[cursor];
-    if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset();updateProgress();}}
+    if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset(ballotTheme==='2021'&&event.index>0);updateProgress();}}
     if(!event.type.startsWith('jury-'))clearInset();
     const turinCue=event.type.startsWith('jury-')&&ballotTheme==='2022';
     const rotterdamCue=event.type.startsWith('jury-')&&ballotTheme==='2021';

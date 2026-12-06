@@ -650,3 +650,14 @@ collaborators above. The national-colour facets and pink diagonal are
 newly coded approximations in rotterdam-motion.js, not production masters.
 No programme lettering, people, flags or score pixels are in these SVGs.
 The existing flag, photo, typeface and programme-excerpt credits remain.
+
+Rotterdam background refinement — 2026-12-05
+rotterdam-2021-upper-fold.svg, updated backdrop SVGs and rotterdam-motion.js:
+Newly coded vector geometry/motion traced from the exposed margins of the
+NPO/EBU official jury video https://www.youtube.com/watch?v=pfS6SrGS7Bk,
+110.44–114.20s (1920×1080,25fps). The upper navy/blue fold hinges open;
+national-colour bands travel through tapered planes with shaded leading caps,
+followed by a pink diagonal. The recipient determines the national palette.
+Repeat timing is staggered by plane. Hidden geometry and cap depths are
+reconstructed. These files contain no raster scores, country names, logos,
+performers or source programme pixels. No change to existing media credits.
