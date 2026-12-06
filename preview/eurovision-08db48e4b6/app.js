@@ -303,7 +303,7 @@
     for(const selector of ['.country-name','.score-total'])row.querySelector(selector).style.color='';
     row.classList.remove('rotterdam-completing','basel-entering','basel-twelve-washing');
     row.querySelectorAll('.basel-surface').forEach(n=>n.remove());
-    tile.style.backgroundColor='';tile.style.color='';
+    tile.style.backgroundColor='';tile.style.color='';row.querySelector('.country-name').style.fontWeight='';
     if(ballotTheme==='2025')row.querySelector('.country-name').style.opacity='1';
     row.querySelectorAll('.rotterdam-depth,.rotterdam-completion').forEach(n=>n.remove());
     row.querySelectorAll('.public-sweep,.telaviv-dim,.telaviv-gold-sparks,.turin-wave-window,.turin-public-face').forEach(n=>n.remove());
@@ -1951,7 +1951,7 @@
     const wash=async()=>{
       const done=await Promise.all([
         baselAnimate(clock,surface.canvas,[{opacity:1},{opacity:1}],{duration:t.wash,easing:'linear',onFrame:ms=>surface.paint(reduced?1:ms/t.wash)}),
-        baselAnimate(clock,name,[{opacity:1,color:'#fff',offset:0},{opacity:0,color:'#fff',offset:.24},{opacity:0,color:basel.palette.purple,offset:.66},{opacity:1,color:basel.palette.purple,offset:.94},{opacity:1,color:basel.palette.purple,offset:1}],{duration:t.wash,easing:'linear'})
+        baselAnimate(clock,name,[{opacity:1,color:'#fff',fontWeight:700,offset:0},{opacity:0,color:'#fff',fontWeight:700,offset:.24},{opacity:0,color:basel.palette.purple,fontWeight:400,offset:.66},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:.94},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:1}],{duration:t.wash,easing:'linear'})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       fill.style.backgroundColor=basel.palette.cyan;surface.canvas.remove();return true;
@@ -1959,10 +1959,10 @@
     const heart=async()=>{
       if(!await clock.wait(t.heartDelay)||token!==runToken)return false;
       const number=document.createElement('span');number.className='basel-twelve-number';number.textContent='12';
-      const shape=document.createElement('span');shape.className='basel-heart-badge';shape.textContent='12';shape.style.clipPath=basel.heart;tile.replaceChildren(number,shape);
+      const shape=document.createElement('img');shape.className='basel-heart-badge';shape.src='backgrounds/basel-2025-heart.svg';shape.alt='';tile.replaceChildren(shape,number);
       const done=await Promise.all([
         baselAnimate(clock,shape,basel.twelveHeartFrames(),{duration:t.heart,easing:'linear'}),
-        baselAnimate(clock,number,[{opacity:1,offset:0},{opacity:1,offset:.28},{opacity:0,offset:.48},{opacity:0,offset:1}],{duration:t.heart,easing:'linear'})
+        baselAnimate(clock,number,basel.twelveNumberFrames(),{duration:t.heart,easing:'linear'})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       tile.style.backgroundColor=basel.palette.pink;tile.style.color='#fff';tile.textContent='12';return true;
@@ -2007,7 +2007,7 @@
       // finishes; clearing classes only after it would flash white on cyan.
       const row=rows.get(id),fill=row.querySelector('.award-fill');
       const done=await Promise.all([
-        baselAnimate(clock,row.querySelector('.country-name'),[{color:basel.palette.purple},{color:'#fff'}],{duration:t.retire,easing:'linear'}),
+        baselAnimate(clock,row.querySelector('.country-name'),[{color:basel.palette.purple,fontWeight:400},{color:'#fff',fontWeight:700}],{duration:t.retire,easing:'linear'}),
         baselAnimate(clock,fill,[{backgroundColor:basel.palette.cyan},{backgroundColor:basel.palette.purple}],{duration:t.retire,easing:'linear'}),
         baselAnimate(clock,card,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'}),
         ...[...active].map(key=>baselAnimate(clock,rows.get(key).querySelector('.award-tile'),[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'}))

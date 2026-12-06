@@ -8,7 +8,7 @@
   const palette=Object.freeze({purple:'#5b12b0',pink:'#ab00bc',cyan:'#1ceed4'});
   const timing=Object.freeze({intro:200,listIn:800,listStagger:280,listRead:640,
     boardIn:760,boardStagger:24,read:640,move:2000,award:360,count:400,
-    awardRead:240,wash:640,heart:800,heartDelay:440,hold:960,retire:360,
+    awardRead:240,wash:640,heart:760,heartDelay:440,hold:960,retire:360,
     easing:'cubic-bezier(.25,.1,.25,1)'});
   const publicTiming=Object.freeze({read:560,badge:360,count:400,awardRead:240,move:960,hold:640,resolve:560});
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
@@ -31,17 +31,29 @@
     const local=n=>Math.min(slots-1,n%(mobile?track.geometry.count:track.geometry.rowsPerColumn));
     const out=batch?(slots-1-local(from))*.02:.08;
     const back=batch?.52+(slots-1-local(to))*.024:.7;
-    if(featured||cross)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:out},{transform:start,opacity:0,offset:out+.08},{transform:end,opacity:0,offset:back},{transform:end,opacity:1,offset:back+.12},{transform:end,opacity:1,offset:1}];
-    const begin=batch?back-.12:.22,finish=batch?Math.min(.98,begin+.32):.82;
-    return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:begin,easing:'cubic-bezier(.4,0,.2,1)'},{transform:end,opacity:1,offset:finish},{transform:end,opacity:1,offset:1}];
+    if(featured||cross)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:out},{transform:start,opacity:0,offset:out+.08},{transform:end,opacity:0,offset:back},{transform:end,opacity:1,offset:back+(batch?.08:.12)},{transform:end,opacity:1,offset:1}];
+    // 25fps tracking: Norway 511→865px in280ms; France/Finland/Austria
+    // follow the same fast launch and soft landing, staggered by destination.
+    const begin=batch?.452+(slots-1-local(to))*.028+(from===0?.04:0):.22,finish=batch?begin+.14:.82;
+    return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:begin,easing:batch?'cubic-bezier(.199,.016,.326,1)':'cubic-bezier(.4,0,.2,1)'},{transform:end,opacity:1,offset:finish},{transform:end,opacity:1,offset:1}];
   }
   function badgeFrames(){return [{transform:'none',clipPath:'inset(0 0 100% 0)',opacity:0},{transform:'none',clipPath:'inset(0)',opacity:1}];}
   function twelveHeartFrames(){return [
-    {transform:'scale(.04) rotate(-10deg)',clipPath:heart,opacity:0,color:'transparent',offset:0},
-    {transform:'scale(.7) rotate(-10deg)',clipPath:heart,opacity:1,color:'transparent',offset:.28},
-    {transform:'scale(1) rotate(0deg)',clipPath:heart,opacity:1,color:'#fff',offset:.48},
-    {transform:'scale(1)',clipPath:heart,opacity:1,offset:.68},
-    {transform:'scale(1)',clipPath:square,opacity:1,offset:1}
+    {transform:'scale(.04) rotateY(45deg) rotate(-10deg)',opacity:0,offset:0},
+    {transform:'scale(.30) rotateY(38deg) rotate(-10deg)',opacity:1,offset:.16},
+    {transform:'scale(.68) rotateY(24deg) rotate(-10deg)',opacity:1,offset:.32},
+    {transform:'scale(1.05) rotateY(12deg) rotate(-10deg)',opacity:1,offset:.53},
+    {transform:'scale(1.48) rotateY(0deg) rotate(-8deg)',opacity:1,offset:.69},
+    {transform:'scale(2.2) rotateY(0deg) rotate(-4deg)',opacity:1,offset:.86},
+    {transform:'scale(3.4) rotateY(0deg) rotate(0deg)',opacity:1,offset:1}
+  ];}
+  function twelveNumberFrames(){return [
+    {color:palette.purple,opacity:1,offset:0},
+    {color:palette.purple,opacity:1,offset:.14},
+    {color:palette.pink,opacity:.15,offset:.24},
+    {color:'#fff',opacity:.35,offset:.32},
+    {color:'#fff',opacity:1,offset:.58},
+    {color:'#fff',opacity:1,offset:1}
   ];}
   // Source-sized optical material only: country names and score ink stay DOM
   // text. Hearts grow into the plate rather than flying above or outside it.
@@ -54,23 +66,42 @@
     }
     return {solid:p===1?width:solid,left:reverse?width-(p===1?width:solid):0,hearts};
   }
+  // The point cap seeds its own heart grid while the name plate is still
+  // forming. It is not the last 60px of one long wipe (source85.24–85.72).
+  function capFrame(progress){
+    const p=clamp(progress),solid=60*smooth((p-.65)/.25),hearts=[];
+    if(p>0&&p<.9)for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+      const x=6+c*16,growth=smooth((p-.22-(c+(r%2))*.018)/.55),size=44*growth*growth;
+      if(size>.1&&x>solid-20)hearts.push({x,y:6+r*16,size});
+    }
+    return {solid,left:0,hearts};
+  }
+  function surfaceLayers(progress,width,{points=false,awarded=false,reverse=false,colour=palette.cyan}={}){
+    if(!points)return [{left:0,right:width,colour,frame:surfaceFrame(progress,width,reverse)}];
+    const face=width-(awarded?120:60),layers=[{left:0,right:face,colour,frame:surfaceFrame(clamp((progress-.12)/.78),face)}];
+    if(awarded)layers.push({left:face,right:width-60,colour:palette.pink,frame:capFrame(progress)});
+    layers.push({left:width-60,right:width,colour:'#fff',frame:capFrame(progress)});return layers;
+  }
   const surfaceStamps=new Map();
   function createSurface(canvas,{width=316,reverse=false,points=false,awarded=false,colour=palette.cyan}={}){
     const rect=canvas.getBoundingClientRect(),density=Math.min(3,typeof devicePixelRatio==='number'?devicePixelRatio:1);
-    // One layout read: retain square optical caps at mobile and desktop ratios.
     if(rect.height>0)width=rect.width*60/rect.height;
     canvas.width=Math.max(1,Math.ceil(rect.width*density));canvas.height=Math.max(1,Math.ceil(rect.height*density));
     const ctx=canvas.getContext('2d'),stamps=surfaceStamps;
-    function stamp(colour){if(stamps.has(colour))return stamps.get(colour);const image=document.createElement('canvas');image.width=64;image.height=64;const c=image.getContext('2d');c.fillStyle=colour;c.beginPath();c.moveTo(32,59);for(const curve of curves)c.bezierCurveTo(...curve.slice(2));c.fill();stamps.set(colour,image);return image;}
-    const regions=points?[{left:0,right:width-(awarded?120:60),colour},{left:width-(awarded?120:60),right:width-60,colour:awarded?palette.pink:colour},{left:width-60,right:width,colour:'#fff'}]:[{left:0,right:width,colour}];
+    function stamp(colour){
+      if(stamps.has(colour))return stamps.get(colour);
+      const image=document.createElement('canvas');image.width=64;image.height=64;const c=image.getContext('2d');c.fillStyle=colour;c.beginPath();
+      const rotate=(x,y)=>[32+(x-32)*Math.cos(-.12)-(y-32)*Math.sin(-.12),32+(x-32)*Math.sin(-.12)+(y-32)*Math.cos(-.12)];
+      c.moveTo(...rotate(32,59));for(const v of curves)c.bezierCurveTo(...rotate(v[2],v[3]),...rotate(v[4],v[5]),...rotate(v[6],v[7]));c.fill();stamps.set(colour,image);return image;
+    }
     return progress=>{
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(canvas.width/width,0,0,canvas.height/60,0,0);
-      const frame=surfaceFrame(progress,width,reverse);
-      for(const region of regions){
-        const a=Math.max(frame.left,region.left),b=Math.min(frame.left+frame.solid,region.right);
-        ctx.fillStyle=region.colour;if(b>a)ctx.fillRect(a,0,b-a,60);
+      for(const layer of surfaceLayers(progress,width,{points,awarded,reverse,colour})){
+        const f=layer.frame;ctx.save();ctx.beginPath();ctx.rect(layer.left,0,layer.right-layer.left,60);ctx.clip();
+        ctx.fillStyle=layer.colour;if(f.solid>0)ctx.fillRect(layer.left+f.left,0,f.solid,60);
+        for(const h of f.hearts)ctx.drawImage(stamp(layer.colour),layer.left+h.x-h.size/2,h.y-h.size/2,h.size,h.size);
+        ctx.restore();
       }
-      for(const h of frame.hearts){const region=regions.find(r=>h.x>=r.left&&h.x<=r.right)||regions.at(-1);ctx.drawImage(stamp(region.colour),h.x-h.size/2,h.y-h.size/2,h.size,h.size);}
     };
   }
   // A continuous, closed 24s surface, not a translated still of particles.
@@ -107,5 +138,5 @@
       if(show&&handle===null)handle=requestAnimationFrame(paint);
     }};
   }
-  return Object.freeze({palette,timing,publicTiming,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,surfaceFrame,createSurface,heartPosition,createBackdrop});
+  return Object.freeze({palette,timing,publicTiming,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,twelveNumberFrames,surfaceFrame,capFrame,surfaceLayers,createSurface,heartPosition,createBackdrop});
 });

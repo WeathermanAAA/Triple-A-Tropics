@@ -684,3 +684,8 @@ Basel refinement2026-12-05: new live heart-plate materials and curved badge/flag
 morphs reconstructed from the same credited SRG/EBU jury reference at84.96–85.80,
 165.00–166.96 and167.00–168.44. Newly coded optical hearts only; live country
 names, point numbers and totals are never taken from programme pixels.
+
+Basel depth pass2026-12-05: basel-2025-heart.svg is a new vector reconstruction
+of the growing, shaded heart seen at167.48–168.20 in the credited SRG/EBU
+jury reference. The artwork enlarges behind a fixed live numeral and is clipped
+by the point box. It is not an extracted broadcast asset or official master.

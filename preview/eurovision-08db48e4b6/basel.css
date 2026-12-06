@@ -26,8 +26,8 @@
 [data-theme="2025"] .score-row.twelve .country-name{color:white}
 [data-theme="2025"] .score-row.twelve .award-tile{background:var(--bs-cyan);color:var(--bs-purple);font-weight:400;overflow:hidden}
 [data-theme="2025"] .basel-heart-badge,[data-theme="2025"] .basel-twelve-number{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1}
-[data-theme="2025"] .basel-heart-badge{background:var(--bs-pink);color:white;transform-origin:50% 50%}
-[data-theme="2025"] .basel-twelve-number{color:var(--bs-purple)}
+[data-theme="2025"] .basel-heart-badge{display:block;width:100%;height:100%;background:none;object-fit:fill;transform-origin:50% 50%;will-change:transform;z-index:1}
+[data-theme="2025"] .basel-twelve-number{color:var(--bs-purple);z-index:2}
 [data-theme="2025"] .basel-surface{display:block;position:absolute;inset:0 0 0 13.761468%;width:86.238532%;height:100%;pointer-events:none;z-index:1}
 [data-theme="2025"] .broadcast-small-row>.basel-surface{left:18.229167%;width:81.770833%}
 [data-theme="2025"] .award-fill>.basel-surface{left:0;width:100%}
