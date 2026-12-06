@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-04",
-  "updated_utc": "2026-12-06 13:22 UTC",
+  "date": "2026-12-05",
+  "updated_utc": "2026-12-06 19:49 UTC",
   "climo_years": [
     1991,
     1992,
@@ -102,7 +102,7 @@
   "baseline_start": 1991,
   "baseline_end": 2020,
   "record_start": 1982,
-  "global_mean_ssta": 0.8145372911046472,
+  "global_mean_ssta": 0.8072779680510428,
   "change_periods": [
     7,
     15,
