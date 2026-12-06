@@ -661,3 +661,21 @@ followed by a pink diagonal. The recipient determines the national palette.
 Repeat timing is staggered by plane. Hidden geometry and cap depths are
 reconstructed. These files contain no raster scores, country names, logos,
 performers or source programme pixels. No change to existing media credits.
+
+Basel 2025 — 2026-12-05
+basel-2025-hosts.mp4 / .jpg: 5.6-second muted crop of the official SRG/EBU
+jury-results upload, https://www.youtube.com/watch?v=sjS_fUBdmFU,79–84.6s;
+poster81s. Cropped to1344×1080 to exclude the Swedish spokesperson and labels.
+Programme footage © SRG SSR / EBU, Eurovision Song Contest2025. Used as a
+short broadcast-reference insert in this unofficial non-commercial simulator.
+Not a reusable stock-footage asset. No official vote numbers are in this crop.
+
+Basel motion/layout references: that jury upload85.12–88.08,111.60–115.20,
+163.80–167.20s; public https://www.youtube.com/watch?v=S3x6K5PzEu0,60.20–64s.
+2025 identity: Artur Deyneuve / SRG SSR, Unity Shapes Love; agency NOT
+Wieden+Kennedy. Primary identity source:
+https://www.srgssr.ch/en/news-media/news/eurovision-song-contest-2025-stage-design-visual-and-audio-identity-partners-and-ticketing-revealed
+The moving heart grid, bar masks and badge in basel-motion.js / basel.css are
+new code approximations. They are not official masters. Flag artwork reuses
+the existing credited flag-icons1:1 set in flags-2021; no flag files modified.
+Typography: see fonts/BASEL.txt and ARIMO-OFL.txt. Existing credits unchanged.
