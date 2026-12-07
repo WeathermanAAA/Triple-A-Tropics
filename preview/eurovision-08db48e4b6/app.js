@@ -1952,8 +1952,8 @@
     const band=document.createElement('div');band.className='malmo24-curtain-band';
     // The source is one travelling curtain of lights, not separate closing
     // blinds. A single transform keeps adjacent columns welded together.
-    for(const colours of malmo24.curtainColours){
-      const pane=document.createElement('i');pane.style.background=`linear-gradient(180deg,${colours[0]},${colours[1]} 50%,${colours[2]})`;band.append(pane);
+    for(const [index,colours] of malmo24.curtainColours.entries()){
+      const pane=document.createElement('i');pane.style.flexGrow=String(malmo24.curtainWidths[index]);pane.style.background=`linear-gradient(180deg,${colours[0]},${colours[1]} 50%,${colours[2]})`;band.append(pane);
     }
     curtain.append(band);
     if(!await malmo24Animate(clock,band,malmo24.curtainFrames(),{duration:malmo24.timing.cover,easing:'linear'})||token!==runToken)return false;
@@ -1987,9 +1987,9 @@
       const from=old.get(c.id);if(from===i)return true;
       const row=rows.get(c.id),crosses=!mobile&&Math.floor(from/geometry.geometry.rowsPerColumn)!==Math.floor(i/geometry.geometry.rowsPerColumn);
       row.style.zIndex=promoted.has(c.id)?'5':'2';
-      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(from,mobile),geometry.transformAt(i,mobile),promoted.has(c.id),crosses,{fromIndex:from,toIndex:i,rows:geometry.geometry.rowsPerColumn,batch}),{duration,easing:'linear'});
+      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(from,mobile),geometry.transformAt(i,mobile),promoted.has(c.id),crosses,{fromIndex:from,toIndex:i,rows:geometry.geometry.rowsPerColumn,batch,twelve:!!destination}),{duration,easing:'linear'});
     });
-    if(destination)moves.push(malmo24Twelve(rows.get(destination),clock,token,malmo24.timing.destination,true,duration*.72));
+    if(destination)moves.push(malmo24Twelve(rows.get(destination),clock,token,malmo24.timing.destination,true,malmo24.destinationDelay(duration)));
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
