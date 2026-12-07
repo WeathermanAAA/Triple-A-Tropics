@@ -3049,7 +3049,8 @@
     $('detailLabel').textContent='JURY VOTING';$('detailText').textContent=contest.voters[0].name;
     $('lastAwards').replaceChildren();
     $('modeLabel').textContent=mode==='historical'?`${contest.year} ${contest.modified?'WHAT-IF':'REPLAY'}`:'SIMULATED CONTEST';
-    setStatus(mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed${contest.settings.juryOrder==='suspense'?' · Suspense voting order':''} · Seed: ${seed}`:`Ready · Original ${contest.year} votes${contest.settings.juryOrder==='suspense'?' · Suspense voting order':' and voting order'}${contest.year===2019?' · EBU-corrected results':''}`:`Simulation${contest.settings.juryOrder==='suspense'?' · Suspense voting order':''} · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
+    const orderStatus=contest.settings.juryOrder==='super-suspense'?' · Super suspense voting order':contest.settings.juryOrder==='suspense'?' · Suspense voting order':'';
+    setStatus(mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed${orderStatus} · Seed: ${seed}`:`Ready · Original ${contest.year} votes${orderStatus||' and voting order'}${contest.year===2019?' · EBU-corrected results':''}`:`Simulation${orderStatus} · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
     document.documentElement.classList.toggle('reduced-motion',reduced);
     motion.pause();updateProgress();updateControls();
   }
@@ -3167,9 +3168,18 @@
     $('replayResultsSource').href=source.sources.at(-1);$('replayOddsSource').href=archive.source;
     return count;
   }
+  function updateVotingOrderHelp(){
+    const descriptions={
+      original:'Keep the selected or official delegation order. Every ballot and final score stays the same.',
+      suspense:'Keep the eventual jury winner hidden for longer by balancing their progress against rivals. Every ballot and final score stays the same.',
+      'super-suspense':'Reveal ballots giving the eventual jury winner the fewest points first: 0, 1, 2… up to 12. Equal-point ballots keep their original order. Every vote and final score stays the same.'
+    };
+    $('votingOrderHelp').textContent=descriptions[$('juryOrder').value];
+  }
   function updateMode(){
     const historical=document.querySelector('input[name="mode"]:checked').value==='historical';
-    $('excitingOrder').checked=(historical?draftReplay.juryOrder:draftJuryOrder)==='suspense';
+    $('juryOrder').value=(historical?draftReplay.juryOrder:draftJuryOrder)||'original';
+    updateVotingOrderHelp();
     $('simulationControls').disabled=historical;$('oddsControls').disabled=historical;$('rosterControls').disabled=historical;
     $('replayNote').hidden=!historical;$('customSetup').hidden=historical;
     const replayCount=updateReplay();
@@ -3241,9 +3251,10 @@
   $('referenceButton').addEventListener('click',()=>{pause();$('referenceDialog').showModal();});
   document.querySelectorAll('.close-dialog').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   document.querySelectorAll('input[name="mode"]').forEach(input=>input.addEventListener('change',updateMode));
-  $('excitingOrder').addEventListener('change',()=>{
-    const value=$('excitingOrder').checked?'suspense':'original';
+  $('juryOrder').addEventListener('change',()=>{
+    const value=$('juryOrder').value;
     if(document.querySelector('input[name="mode"]:checked').value==='historical')draftReplay.juryOrder=value;else draftJuryOrder=value;
+    updateVotingOrderHelp();
   });
   $('preset').addEventListener('change',()=>applyPreset(true));
   $('shuffleOdds').addEventListener('click',()=>applyPreset(true));
@@ -3261,13 +3272,13 @@
       const invalidEntry=[['overall',draftOdds],['jury',draftJuryOdds],['televote',draftTelevoteOdds]].flatMap(([market,values])=>draftFinalistIds.filter(id=>(market==='overall'||Object.hasOwn(values,id))&&(!Number.isFinite(values[id])||values[id]<1.01||values[id]>1000000)).map(id=>({id,market})))[0];
       const invalid=invalidEntry?.id;
       if(invalid){$('oddsMarket').value=invalidEntry.market;buildOddsEditor();$('oddsValidation').textContent='Enter decimal odds from 1.01 to 1,000,000, or choose a quick level.';setupStepTo('favourites');$('oddsSearch').value='';filterOdds();$('oddsView').value='decimal';updateOddsView();oddsNodes.get(invalid)?.input.focus?.();return;}
-      simulation={juryOrder:$('excitingOrder').checked?'suspense':'original',preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),juryOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftJuryOdds,id)).map(id=>[id,draftJuryOdds[id]])),televoteOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftTelevoteOdds,id)).map(id=>[id,draftTelevoteOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
+      simulation={juryOrder:$('juryOrder').value,preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),juryOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftJuryOdds,id)).map(id=>[id,draftJuryOdds[id]])),televoteOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftTelevoteOdds,id)).map(id=>[id,draftTelevoteOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
         finalistIds:[...draftFinalistIds],voterIds:[...draftVoterIds],voterMode:draftVoterMode,surprise:Number($('surprise').value),split:Number($('split').value),seed:$('seed').value.trim()||freshSeed()};
     }
     reduced=$('reducedMotion').checked;
     if(mode==='historical'){
       if(updateReplay()<11)return;
-      replay={...draftReplay,juryOrder:$('excitingOrder').checked?'suspense':'original',omittedIds:[...draftReplay.omittedIds],seed:$('replaySeed').value.trim()||`replay-${draftReplay.replayYear}`};
+      replay={...draftReplay,juryOrder:$('juryOrder').value,omittedIds:[...draftReplay.omittedIds],seed:$('replaySeed').value.trim()||`replay-${draftReplay.replayYear}`};
     }
     reset(mode==='random'?{mode,...simulation}:{mode,...replay});saveSetup();$('settingsDialog').close();
   });

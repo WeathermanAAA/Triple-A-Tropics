@@ -126,7 +126,7 @@
 
   function normalizedSettings(contestants, voters, options, mode, seed) {
     const juryOrder = options.juryOrder ?? 'original';
-    if (!['original', 'suspense'].includes(juryOrder)) throw new Error('Unknown jury voting order: ' + juryOrder);
+    if (!['original', 'suspense', 'super-suspense'].includes(juryOrder)) throw new Error('Unknown jury voting order: ' + juryOrder);
     const clampPercent = (value, fallback) => value === undefined || value === null || !Number.isFinite(Number(value)) ?
       fallback : Math.min(100, Math.max(0, Number(value)));
     const odds = Object.fromEntries(contestants.map(country => {
@@ -307,13 +307,16 @@
   }
 
   function arrangeBallots(contest) {
-    if (contest.settings.juryOrder !== 'suspense') return contest;
+    if (contest.settings.juryOrder === 'original') return contest;
     // Run only after all awards, countback and public order are fixed. Keep
     // settings.voterIds in its original order so turning this off restores it.
     const winnerId = rank(contest, contest.juryTotals, {phase:'jury'})[0].id;
     const voters = new Map(contest.voters.map(voter => [voter.id, voter]));
-    contest.voters = votingOrder.optimize(contest.juryVotes, contest.contestants.map(c => c.id),
-      [...voters.keys()], contest.seed, winnerId).map(id => voters.get(id));
+    const ids = [...voters.keys()];
+    const arranged = contest.settings.juryOrder === 'super-suspense'
+      ? votingOrder.lowestFirst(contest.juryVotes, ids, winnerId)
+      : votingOrder.optimize(contest.juryVotes, contest.contestants.map(c => c.id), ids, contest.seed, winnerId);
+    contest.voters = arranged.map(id => voters.get(id));
     return contest;
   }
 

@@ -177,5 +177,17 @@
     }
     return best.map(index => voterIds[index]);
   }
-  return Object.freeze({optimize, evaluate});
+  // Super suspense is deliberately strict: hold the fixed jury winner's
+  // strongest ballots until last. Equal awards retain the original order.
+  // No search, redraw, public-vote input or mutation is involved.
+  function lowestFirst(ballots, voterIds, winnerId) {
+    if (new Set(voterIds).size !== voterIds.length) throw new Error('Duplicate voting-order country.');
+    return voterIds.map((id, index) => {
+      if (!ballots[id]) throw new Error('Missing voting-order ballot: ' + id);
+      const points = ballots[id][winnerId] ?? 0;
+      if (!Number.isFinite(points) || points < 0) throw new Error('Invalid voting-order award.');
+      return {id, index, points};
+    }).sort((a, b) => a.points - b.points || a.index - b.index).map(item => item.id);
+  }
+  return Object.freeze({optimize, lowestFirst, evaluate});
 });
