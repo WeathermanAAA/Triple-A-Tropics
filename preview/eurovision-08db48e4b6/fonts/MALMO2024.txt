@@ -1,8 +1,8 @@
 Malmö 2024 lettering
-The bundled TeX Gyre Adventor regular/bold fonts provide a free geometric
-approximation of the uppercase SVT scoreboard. No proprietary broadcast
-font is bundled and no exact-font claim is made.
-Font source and GUST license: README-TeX-Gyre-Adventor.txt,
-GUST-FONT-LICENSE.txt and LPPL-1.3c.txt in this directory.
+The bundled Inter variable font, at weight 550 for the scoreboard and 500
+for progress captions, approximates the width, cap height and stroke of the
+uppercase SVT broadcast lettering. No proprietary font is bundled and no
+exact-font claim is made. This replaces the heavier Adventor approximation.
+Font source and SIL Open Font License: INTER-OFL.txt in this directory.
+Broadcast reference: https://www.youtube.com/watch?v=uy7sSQIb7TQ (100s)
 Identity reference: https://boldscandinavia.com/work/eurovision-2024
-Broadcast reference: https://www.youtube.com/watch?v=uy7sSQIb7TQ

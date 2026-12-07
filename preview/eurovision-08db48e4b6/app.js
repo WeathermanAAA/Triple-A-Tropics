@@ -1944,49 +1944,66 @@
   function malmo24Visible(){return document.documentElement.dataset.theme==='2024';}
   function clearMalmo24(){
     $('malmo2024Curtain').replaceChildren();$('broadcast').dataset.malmo24Reaction='false';
-    rows.forEach(row=>{row.querySelectorAll('.malmo24-twelve').forEach(el=>el.remove());});
+    rows.forEach(row=>{row.querySelectorAll('.malmo24-twelve,.malmo24-entry-light').forEach(el=>el.remove());});
   }
   async function malmo24Curtain(clock,token,underCover){
     if(!malmo24Visible()||isMobile()||reduced){underCover();return true;}
     const curtain=$('malmo2024Curtain');curtain.replaceChildren();
-    const panes=[];
-    for(let i=0;i<16;i++){
-      const pane=document.createElement('i');pane.style.left=`${i*6.25}%`;pane.style.background=`linear-gradient(180deg,${['#6b35e8','#2b7cd7','#4bd1b8','#bedf29','#fff724','#ed80be','#db25c4','#7439de'][i%8]},${['#dd25c9','#a824e4','#3b43e5','#49d4ca','#c3ea36','#ffef29','#ef4db8','#7028d6'][(i+2)%8]})`;
-      pane.style.transform='scaleX(0)';pane.style.transformOrigin='left center';curtain.append(pane);panes.push(pane);
+    const band=document.createElement('div');band.className='malmo24-curtain-band';
+    // The source is one travelling curtain of lights, not separate closing
+    // blinds. A single transform keeps adjacent columns welded together.
+    for(const colours of malmo24.curtainColours){
+      const pane=document.createElement('i');pane.style.background=`linear-gradient(180deg,${colours[0]},${colours[1]} 50%,${colours[2]})`;band.append(pane);
     }
-    const covering=Promise.all(panes.map((el,i)=>malmo24Animate(clock,el,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:380,delay:i*26,easing:'cubic-bezier(.25,0,.4,1)'})));
-    if((await covering).includes(false)||token!==runToken)return false;
+    curtain.append(band);
+    if(!await malmo24Animate(clock,band,malmo24.curtainFrames(),{duration:malmo24.timing.cover,easing:'linear'})||token!==runToken)return false;
     underCover();
-    if(!await clock.wait(100)||token!==runToken)return false;
-    panes.forEach(el=>{el.style.transformOrigin='right center';});
-    const clearing=await Promise.all(panes.map((el,i)=>malmo24Animate(clock,el,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:520,delay:i*40,easing:'cubic-bezier(.35,0,.2,1)'})));
-    if(clearing.includes(false)||token!==runToken)return false;
+    if(!await malmo24Animate(clock,band,malmo24.curtainFrames(true),{duration:malmo24.timing.clear,easing:'linear'})||token!==runToken)return false;
     curtain.replaceChildren();return true;
+  }
+  async function malmo24Entry(row,clock,token,delay){
+    const face=document.createElement('span');face.className='malmo24-entry-light';face.setAttribute('aria-hidden','true');
+    const light=document.createElement('i');face.append(light);row.append(face);
+    const duration=malmo24.timing.entry;
+    const done=await Promise.all([
+      malmo24Animate(clock,row,malmo24.entryFrames(),{duration,delay,easing:'linear'}),
+      malmo24Animate(clock,light,malmo24.entryLightFrames(),{duration,delay,easing:'linear'})
+    ]);
+    face.remove();return !done.includes(false)&&token===runToken;
+  }
+  function malmo24EnterBoard(clock,token){
+    if(!malmo24Visible())return Promise.resolve(true);
+    if(!isMobile()&&!reduced)rows.forEach(row=>{row.style.opacity='0';});
+    return Promise.all(order.map((c,i)=>malmo24Entry(rows.get(c.id),clock,token,(i%track.geometry.rowsPerColumn)*malmo24.timing.stagger))).then(results=>!results.includes(false));
   }
   function malmo24Mark(id,amount,kind){
     const row=rows.get(id),tile=row.querySelector('.award-tile');active.add(id);row.classList.add(kind);
     tile.textContent=amount;tile.dataset.pointDigits=String(String(amount).length);tile.style.opacity='1';tile.style.clipPath='inset(0)';
     return row;
   }
-  async function malmo24Reorder(clock,token,promoted,duration){
+  async function malmo24Reorder(clock,token,promoted,duration,{batch=false,destination=null}={}){
     const next=ranked(),old=new Map(order.map((c,i)=>[c.id,i])),geometry=track,mobile=isMobile();
     const moves=next.map((c,i)=>{
       const from=old.get(c.id);if(from===i)return true;
       const row=rows.get(c.id),crosses=!mobile&&Math.floor(from/geometry.geometry.rowsPerColumn)!==Math.floor(i/geometry.geometry.rowsPerColumn);
       row.style.zIndex=promoted.has(c.id)?'5':'2';
-      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(from,mobile),geometry.transformAt(i,mobile),promoted.has(c.id),crosses),{duration,easing:'linear'});
+      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(from,mobile),geometry.transformAt(i,mobile),promoted.has(c.id),crosses,{fromIndex:from,toIndex:i,rows:geometry.geometry.rowsPerColumn,batch}),{duration,easing:'linear'});
     });
+    if(destination)moves.push(malmo24Twelve(rows.get(destination),clock,token,malmo24.timing.destination,true,duration*.72));
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
-  async function malmo24Twelve(row,clock,token,duration){
+  async function malmo24Twelve(row,clock,token,duration,destination=false,delay=0){
     if(!malmo24Visible())return clock.wait(reduced?1:duration);
     const face=document.createElement('span');face.className='malmo24-twelve';face.setAttribute('aria-hidden','true');
-    const light=document.createElement('i');light.className='malmo24-twelve-light';const label=document.createElement('span');label.textContent='12 POINTS';face.append(light,label);row.append(face);
-    const done=await Promise.all([
-      malmo24Animate(clock,face,malmo24.twelveFrames(),{duration,easing:'linear'}),
-      malmo24Animate(clock,light,[{transform:'translateX(0)'},{transform:'translateX(-50%)'}],{duration,easing:'linear'})
-    ]);
+    const light=document.createElement('i');light.className='malmo24-twelve-light';face.append(light);row.append(face);
+    const tasks=[malmo24Animate(clock,light,malmo24.twelveFrames(),{duration,delay,easing:'linear'})];
+    if(!destination){
+      const label=document.createElement('span');label.textContent='12 POINTS';face.append(label);
+      tasks.push(malmo24Animate(clock,label,malmo24.twelveLabelFrames(),{duration,delay,easing:'linear'}));
+      tasks.push(malmo24Animate(clock,row.querySelector('.award-tile'),[{opacity:0,offset:0},{opacity:0,offset:.72},{opacity:1,offset:.94},{opacity:1,offset:1}],{duration,delay,easing:'linear'}));
+    }
+    const done=await Promise.all(tasks);
     face.remove();return !done.includes(false)&&token===runToken;
   }
   async function malmo24Count(id,amount,clock,token,duration){
@@ -2008,7 +2025,6 @@
       const prepare=()=>{
         clearInset();onAirJury=event.index;setFeatured(voter,'Malmö 2024 theme',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');$('countryCaption').textContent=voter.name;updateProgress();
         for(const [id,p] of awards){malmo24Mark(id,p,'awarded');scores[id]+=p;numberTo(id,scores[id]);$('pointsTray').children[points.indexOf(p)].classList.add('used');}
-        if(malmo24Visible()&&!isMobile()&&!reduced)rows.forEach(row=>{row.style.opacity='0';});
       };
       // Cover the old jury before replacing its live ballot. The clearing panes
       // and complete-board entrance share one cancellable voting clock.
@@ -2016,11 +2032,11 @@
       if(!await malmo24Curtain(clock,token,()=>{
         // clearInset must not destroy the curtain currently covering the board.
         const panes=[...curtain.children];prepare();curtain.append(...panes);
-        if(malmo24Visible())boardTask=Promise.all(order.map((c,i)=>malmo24Animate(clock,rows.get(c.id),malmo24.entryFrames(),{duration:t.entry,delay:(i%track.geometry.rowsPerColumn)*t.stagger,easing:'linear'}))).then(results=>!results.includes(false));
+        boardTask=malmo24EnterBoard(clock,token);
       })||token!==runToken)return;
       if(!await boardTask||token!==runToken)return;tone('small');
       if(!await clock.wait(t.read)||token!==runToken)return;
-      if(!await malmo24Reorder(clock,token,new Set(active),t.move))return;
+      if(!await malmo24Reorder(clock,token,new Set(active),t.move,{batch:true}))return;
       if(!await clock.wait(t.settle)||token!==runToken)return;
       setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
     }else if(event.type==='jury-twelve'){
@@ -2031,8 +2047,8 @@
       if(!await malmo24Count(id,12,clock,token,t.count))return;
       juryCount++;$('pointsTray').lastElementChild.classList.add('used');
       if(!await clock.wait(t.awardRead)||token!==runToken)return;
-      if(!await malmo24Reorder(clock,token,new Set([id]),t.move))return;
-      focusAward(id);if(!await malmo24Twelve(row,clock,token,t.destination))return;
+      if(!await malmo24Reorder(clock,token,new Set([id]),t.twelveMove,{destination:id}))return;
+      focusAward(id);
       if(!await clock.wait(t.hold)||token!==runToken)return;
       if(!await malmo24Retire(clock,token,t.retire))return;
       setStatus(`${voter.name} · 12 points to ${country.name} · ${juryCount}/${contest.voters.length} juries`);
@@ -2040,15 +2056,16 @@
   }
   async function performMalmo24Public(event,token,clock){
     if(event.type==='public-start'){
-      await malmo24Curtain(clock,token,()=>{phase='public';clearAwards();setFeatured(order[0],'The public results are coming in','JURY LEADER');$('countryCaption').textContent='Televoting';$('pointsTray').style.visibility='hidden';updateProgress();setStatus(contest.publicOrderRule==='jury-ascending'?'Public vote · Revealing in reverse jury order':'Public vote · Revealing the lowest public total first');});
-      return;
+      let boardTask=Promise.resolve(true);
+      if(!await malmo24Curtain(clock,token,()=>{phase='public';clearAwards();setFeatured(order[0],'The public results are coming in','JURY LEADER');$('countryCaption').textContent='Televoting';$('pointsTray').style.visibility='hidden';updateProgress();setStatus(contest.publicOrderRule==='jury-ascending'?'Public vote · Revealing in reverse jury order':'Public vote · Revealing the lowest public total first');boardTask=malmo24EnterBoard(clock,token);})||token!==runToken)return;
+      await boardTask;return;
     }
     const t=malmo24.publicTiming,id=event.id,amount=contest.televoteTotals[id],country=byId(id);
     $('broadcast').dataset.malmo24PublicOrdinal=String(publicCount+1);
     clearAwards();setFeatured(country,country.song,'PUBLIC VOTE',amount);$('countryCaption').textContent=country.name;updateProgress();focusAward(id);
     if(!await clock.wait(t.read)||token!==runToken)return;
-    const row=malmo24Mark(id,amount,'public-active'),fill=row.querySelector('.award-fill');fill.style.clipPath='inset(0)';tone('public');
-    if(!await malmo24Animate(clock,fill,[{opacity:0},{opacity:1}],{duration:t.badge,easing:'linear'})||token!==runToken)return;
+    const row=malmo24Mark(id,amount,'public-active'),tile=row.querySelector('.award-tile');tone('public');
+    if(!await malmo24Animate(clock,tile,[{opacity:0},{opacity:1}],{duration:t.badge,easing:'linear'})||token!==runToken)return;
     if(!await malmo24Count(id,amount,clock,token,t.count))return;
     publicCount++;revealed.add(id);
     if(!await clock.wait(t.awardRead)||token!==runToken)return;
