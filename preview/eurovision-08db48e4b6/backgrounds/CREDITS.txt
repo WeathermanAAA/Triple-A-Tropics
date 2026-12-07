@@ -689,3 +689,10 @@ Basel depth pass2026-12-05: basel-2025-heart.svg is a new vector reconstruction
 of the growing, shaded heart seen at167.48–168.20 in the credited SRG/EBU
 jury reference. The artwork enlarges behind a fixed live numeral and is clipped
 by the point box. It is not an extracted broadcast asset or official master.
+
+Basel perspective pass2026-12-07: the background is a newly coded folded
+heart sheet studied against the exposed SRG/EBU field at111.32–111.92 and
+163.64–169.00 of the jury source above. Filled/outlined asymmetrical heart
+paths and perspective motion are reconstructions, not original production
+masters. NOT Wieden+Kennedy /Artur Deyneuve /SRG SSR retain the original
+2025 identity attribution. Inter font source/license: fonts/BASEL.txt.

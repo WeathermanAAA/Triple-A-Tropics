@@ -1913,7 +1913,7 @@
     const t=basel.timing;rows.forEach(row=>row.style.opacity='0');
     $('broadcast').dataset.broadcastView='expanding';
     const tasks=[baselAnimate(clock,$('broadcastInset'),[{opacity:1},{opacity:0}],{duration:320,easing:'linear'})];
-    order.forEach((c,i)=>tasks.push(baselEnter(rows.get(c.id),clock,token,160+(i%track.geometry.rowsPerColumn)*t.boardStagger)));
+    order.forEach((c,i)=>tasks.push(baselEnter(rows.get(c.id),clock,token,160+(i%track.geometry.rowsPerColumn)*t.boardStagger+Math.floor(i/track.geometry.rowsPerColumn)*t.boardColumn)));
     if((await Promise.all(tasks)).includes(false)||token!==runToken)return false;
     clearBroadcastInset();syncBackdrop();return true;
   }
@@ -1939,9 +1939,10 @@
   async function baselAward(id,amount,kind,clock,token) {
     const row=baselMark(id,amount,kind),twelve=kind==='twelve',duration=twelve?basel.timing.award:basel.publicTiming.badge;
     if(!await baselAnimate(clock,row.querySelector('.award-tile'),basel.badgeFrames(),{duration})||token!==runToken)return false;
+    if(twelve&&(!await clock.wait(basel.timing.awardHold)||token!==runToken))return false;
     const before=scores[id],after=before+amount;scores[id]=after;
     const total=row.querySelector('.score-total'),count=twelve?basel.timing.count:basel.publicTiming.count;
-    if(!await baselAnimate(clock,total,[{opacity:1},{opacity:1}],{duration:count,easing:'linear',onFrame:ms=>numberTo(id,before+Math.floor(amount*Math.min(1,reduced?1:ms/count)))})||token!==runToken)return false;
+    if(!await baselAnimate(clock,total,[{opacity:1},{opacity:1}],{duration:count,easing:'linear',onFrame:ms=>numberTo(id,before+Math.round(amount*basel.countProgress(reduced?1:ms/count)))})||token!==runToken)return false;
     numberTo(id,after);return true;
   }
   async function baselTwelveWash(id,clock,token){
@@ -1951,7 +1952,7 @@
     const wash=async()=>{
       const done=await Promise.all([
         baselAnimate(clock,surface.canvas,[{opacity:1},{opacity:1}],{duration:t.wash,easing:'linear',onFrame:ms=>surface.paint(reduced?1:ms/t.wash)}),
-        baselAnimate(clock,name,[{opacity:1,color:'#fff',fontWeight:700,offset:0},{opacity:0,color:'#fff',fontWeight:700,offset:.24},{opacity:0,color:basel.palette.purple,fontWeight:400,offset:.66},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:.94},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:1}],{duration:t.wash,easing:'linear'})
+        baselAnimate(clock,name,[{opacity:1,color:'#fff',fontWeight:575,offset:0},{opacity:0,color:'#fff',fontWeight:575,offset:.24},{opacity:0,color:basel.palette.purple,fontWeight:400,offset:.66},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:.94},{opacity:1,color:basel.palette.purple,fontWeight:400,offset:1}],{duration:t.wash,easing:'linear'})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       fill.style.backgroundColor=basel.palette.cyan;surface.canvas.remove();return true;
@@ -2007,7 +2008,7 @@
       // finishes; clearing classes only after it would flash white on cyan.
       const row=rows.get(id),fill=row.querySelector('.award-fill');
       const done=await Promise.all([
-        baselAnimate(clock,row.querySelector('.country-name'),[{color:basel.palette.purple,fontWeight:400},{color:'#fff',fontWeight:700}],{duration:t.retire,easing:'linear'}),
+        baselAnimate(clock,row.querySelector('.country-name'),[{color:basel.palette.purple,fontWeight:400},{color:'#fff',fontWeight:575}],{duration:t.retire,easing:'linear'}),
         baselAnimate(clock,fill,[{backgroundColor:basel.palette.cyan},{backgroundColor:basel.palette.purple}],{duration:t.retire,easing:'linear'}),
         baselAnimate(clock,card,[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'}),
         ...[...active].map(key=>baselAnimate(clock,rows.get(key).querySelector('.award-tile'),[{opacity:1},{opacity:0}],{duration:t.retire,easing:'linear'}))

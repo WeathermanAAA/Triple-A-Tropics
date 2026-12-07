@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-06T03:24:37Z"
+updated: "2026-12-07T17:15:11Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Basel 2025 polish: independent heart-built point caps, source-tracked280ms neighbour glides, and a shaded vector heart expanding behind a stationary twelve-point numeral. Square bounds, held N boundaries, scoring, credits/free font and noindex retained; all five simulator test files pass and desktop/mobile checked."
+    note: "Basel2025: source-measured entry/counter timing, a continuous folded perspective heart field with accelerated rendering, and fitted free Inter lettering. Desktop/mobile checked; fixed rows, N boundaries, pause/rate/reset, scoring, credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

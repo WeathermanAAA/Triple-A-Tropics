@@ -7,8 +7,8 @@
   // it does NOT shrink, flip, or travel visibly through neighbouring rows.
   const palette=Object.freeze({purple:'#5b12b0',pink:'#ab00bc',cyan:'#1ceed4'});
   const timing=Object.freeze({intro:200,listIn:800,listStagger:280,listRead:640,
-    boardIn:760,boardStagger:24,read:640,move:2000,award:360,count:400,
-    awardRead:240,wash:640,heart:760,heartDelay:440,hold:960,retire:360,
+    boardIn:720,boardStagger:16,boardColumn:200,read:640,move:2000,award:360,awardHold:480,count:400,
+    awardRead:160,wash:640,heart:760,heartDelay:440,hold:960,retire:360,
     easing:'cubic-bezier(.25,.1,.25,1)'});
   const publicTiming=Object.freeze({read:560,badge:360,count:400,awardRead:240,move:960,hold:640,resolve:560});
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
@@ -19,7 +19,9 @@
   const polygon=points=>'polygon('+points.map(([x,y])=>`${(x/64*100).toFixed(3)}% ${(y/64*100).toFixed(3)}%`).join(',')+')';
   const heart=polygon(outline);
   const square=polygon(outline.map(([x,y])=>{const dx=x-32,dy=y-32,k=32/Math.max(Math.abs(dx),Math.abs(dy));return [32+dx*k,32+dy*k];}));
-  function entryFrames(){return [{opacity:0,offset:0},{opacity:0,offset:.28},{opacity:1,offset:.52},{opacity:1,offset:1}];}
+  function entryFrames(){return [{opacity:0,offset:0},{opacity:0,offset:.42},{opacity:1,offset:.66},{opacity:1,offset:1}];}
+  // 164.44–164.84: the total accelerates through the middle of the count.
+  function countProgress(p){return .5-.5*Math.cos(Math.PI*clamp(p));}
   function heartFrames(){return [{clipPath:heart,transform:'scale(.2)',opacity:0,offset:0},{clipPath:heart,transform:'scale(.82)',opacity:1,offset:.18},{clipPath:heart,transform:'scale(.88)',opacity:1,offset:.62},{clipPath:square,transform:'scale(1)',opacity:1,offset:1}];}
   function rankFrames(track,from,to,mobile=false,featured=false,batch=false){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
@@ -104,39 +106,106 @@
       }
     };
   }
-  // A continuous, closed 24s surface, not a translated still of particles.
-  // Each heart is carried by two smooth travelling waves on a perspective grid.
-  function heartPosition(column,row,time){
-    const u=column/79,v=row/35,angle=time*Math.PI*2/24;
-    const x=-.08+u*1.17+.035*Math.sin(v*9+angle+u*2);
-    const wave=Math.sin(u*6.6+angle+v*.9)*(.08+.08*v)+Math.sin(u*11-angle+v*3)*.026;
-    const y=.20+v*.86+wave+(1-u)*.055*Math.sin(v*6+angle);
-    const size=(.0023+.0068*v)*(1.1-.52*u);
-    return {x,y,size,alpha:(.21+.46*v)*(.72+.28*Math.cos(u*8+v*5-angle)),rotation:Math.sin(u*6+angle)*.2};
+  // Reconstructed from the exposed grid at111.32–111.92 /163.64–169.00.
+  // One perspective sheet: depth controls spacing, size, light and foreshortening.
+  // Both travelling folds complete the same24s period; no endpoint crossfade.
+  const background=Object.freeze({columns:128,rows:72,period:24});
+  function heartPosition(column,row,time,out={}){
+    const u=-1.3+column*4/127,v=row*4.8/71,a=time*Math.PI*2/background.period;
+    const wave=u*2.2-v*.85+a,detail=u*4.1+v*.65-a*2;
+    const z=1.05+.29*v+.22*(u+1.3);
+    const height=.59*Math.sin(wave)+.20*Math.sin(detail);
+    const hU=1.298*Math.cos(wave)+.82*Math.cos(detail),hV=-.5015*Math.cos(wave)+.13*Math.cos(detail);
+    const level=1.12-v*.65+height;
+    out.x=.39+u*.65/z;out.y=.66+level*.6/z;
+    // Local tangent carries each heart with the cloth rather than rotating
+    // every symbol as a flat billboard. The foreground stays sharply resolved.
+    const dx=.65/z-u*.143/(z*z),dy=.6*(hU*z-level*.22)/(z*z);
+    out.rotation=Math.atan2(dy*.5625,dx)*.48-.13;
+    out.size=.0125/z*(.82+.18*Math.cos(wave));
+    out.squash=.64+.32*Math.abs((-.65+hV)/1.2);
+    out.alpha=clamp((.43+.22*Math.cos(wave-.8)+.1*Math.sin(detail))/(1+.16*v),.10,.72);
+    out.outline=(column+row*3)%11<2?1:0;
+    return out;
+  }
+  // The dense mesh is one GPU draw call. A2D fallback uses the same positions
+  // and artwork, so unsupported/lost graphics contexts never affect voting.
+  function createHeartRenderer(canvas,stamps){
+    let gl=null;try{gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});}catch(_){}
+    if(gl){
+      const vertex=`attribute vec2 position;attribute vec4 shape;attribute float outline;
+        varying vec4 vShape;varying float vOutline;
+        void main(){gl_Position=vec4(position.x*2.0-1.0,1.0-position.y*2.0,0.0,1.0);
+          gl_PointSize=shape.x*1.5;vShape=shape;vOutline=outline;}`;
+      const fragment=`precision mediump float;uniform sampler2D atlas;
+        varying vec4 vShape;varying float vOutline;
+        void main(){vec2 p=(gl_PointCoord-.5)*1.5;float c=cos(vShape.y),s=sin(vShape.y);
+          p=vec2(c*p.x+s*p.y,(-s*p.x+c*p.y)/vShape.z)+.5;
+          if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0)discard;
+          vec4 ink=texture2D(atlas,vec2((p.x+vOutline)*.5,p.y));gl_FragColor=vec4(ink.rgb,ink.a*vShape.w);}`;
+      const data=new Float32Array(background.columns*background.rows*7);let program,buffer,texture,lost=false;
+      function setup(){
+        function compile(type,source){const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+          if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('Heart shader compilation failed');return shader;}
+        const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Heart shader link failed');gl.useProgram(program);
+        buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+        for(const [name,size,offset] of [['position',2,0],['shape',4,8],['outline',1,24]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,offset);}
+        const atlas=document.createElement('canvas');atlas.width=128;atlas.height=64;const ink=atlas.getContext('2d');stamps.forEach((stamp,i)=>ink.drawImage(stamp,i*64,0));
+        texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.uniform1i(gl.getUniformLocation(program,'atlas'),0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,1);
+      }
+      setup();canvas.dataset.renderer='webgl';
+      canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;});
+      canvas.addEventListener('webglcontextrestored',()=>{setup();lost=false;});
+      return {begin(width,height){if(lost)return;gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT);},
+        heart(p,s,index){const offset=index*7;data[offset]=p.x;data[offset+1]=p.y;data[offset+2]=s;data[offset+3]=p.rotation;data[offset+4]=p.squash;data[offset+5]=p.alpha;data[offset+6]=p.outline;},
+        end(count){if(lost)return;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,count*7));gl.drawArrays(gl.POINTS,0,count);}};
+    }
+    const ctx=canvas.getContext('2d',{alpha:false});canvas.dataset.renderer='2d';
+    return {begin(width,height){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);},
+      heart(p,s,index,width,height){const co=Math.cos(p.rotation),si=Math.sin(p.rotation);ctx.globalAlpha=p.alpha;ctx.setTransform(co,si,-si*p.squash,co*p.squash,p.x*width,p.y*height);ctx.drawImage(stamps[p.outline],-s/2,-s/2,s,s);},
+      end(){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;}};
   }
   function createBackdrop(canvas){
     if(typeof requestAnimationFrame!=='function')return {sync(){}};
-    const ctx=canvas.getContext('2d',{alpha:false});let handle=null,running=false,reduced=false,visible=false;
-    const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;
-    const ink=stamp.getContext('2d');ink.fillStyle='#ae46dc';ink.beginPath();
-    ink.moveTo(32,59);ink.bezierCurveTo(25,50,3,36,3,20);ink.bezierCurveTo(3,0,24,-1,32,13);ink.bezierCurveTo(43,-2,62,2,61,20);ink.bezierCurveTo(60,35,42,51,32,59);ink.fill();
-    function paint(ms){
-      handle=null;if(!visible)return;
-      const bounds=canvas.getBoundingClientRect(),width=Math.max(1,Math.min(2560,Math.round(bounds.width*Math.min(devicePixelRatio||1,2)))),height=Math.max(1,Math.round(width*bounds.height/Math.max(1,bounds.width)));
-      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-      ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
-      const t=reduced?0:ms/1000;
-      for(let j=0;j<36;j++)for(let i=0;i<80;i++){
-        const p=heartPosition(i,j,t),s=p.size*width;
-        ctx.globalAlpha=p.alpha;ctx.setTransform(Math.cos(p.rotation),Math.sin(p.rotation),-Math.sin(p.rotation),Math.cos(p.rotation),p.x*width,p.y*height);ctx.drawImage(stamp,-s/2,-s/2,s,s);
-      }
-      ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
-      if(running)handle=requestAnimationFrame(paint);
+    let handle=null,running=false,reduced=false,visible=false,sizeDirty=true;
+    let width=1,height=1,phase=0,previous=null;
+    // Smooth outlined/filled Eurovision-style asymmetrical hearts. These are
+    // purpose-drawn paths, not extracted logos or enlarged raster particles.
+    const stamps=[false,true].map(outline=>{
+      const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;
+      const ink=stamp.getContext('2d');ink.fillStyle=ink.strokeStyle='#b453cd';ink.lineWidth=6;ink.lineJoin='round';ink.beginPath();
+      ink.moveTo(29,57);ink.bezierCurveTo(23,51,4,35,5,20);ink.bezierCurveTo(5,8,20,7,28,17);ink.bezierCurveTo(37,1,57,0,59,15);ink.bezierCurveTo(63,33,43,49,29,57);
+      if(outline){ink.closePath();ink.stroke();}else ink.fill();return stamp;
+    });
+    const point={},renderer=createHeartRenderer(canvas,stamps);
+    function resize(){
+      const bounds=canvas.getBoundingClientRect(),density=Math.min(typeof devicePixelRatio==='number'?devicePixelRatio:1,2);
+      width=Math.max(1,Math.min(2560,Math.round(bounds.width*density)));height=Math.max(1,Math.round(width*bounds.height/Math.max(1,bounds.width)));
+      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}sizeDirty=false;
     }
-    return {sync(show,reduce=false){visible=show;reduced=reduce;running=show&&!reduce;
-      if(!show||reduce){if(handle!==null)cancelAnimationFrame(handle);handle=null;}
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{sizeDirty=true;if(visible&&handle===null)handle=requestAnimationFrame(paint);}):null;
+    if(observer)observer.observe(canvas);
+    function paint(ms){
+      handle=null;if(!visible)return;if(sizeDirty)resize();
+      // Continue at normal ambient speed across pauses; don't jump after a
+      // backgrounded tab or a theme change. This clock never changes votes.
+      if(previous!==null&&!reduced)phase=(phase+Math.min(80,Math.max(0,ms-previous))/1000)%background.period;previous=ms;
+      renderer.begin(width,height);let count=0;
+      for(let j=background.rows-1;j>=0;j--)for(let i=0;i<background.columns;i++){
+        const p=heartPosition(i,j,reduced?0:phase,point),s=p.size*width;
+        if(p.x<-.03||p.x>1.03||p.y<-.04||p.y>1.04)continue;
+        renderer.heart(p,s,count++,width,height);
+      }
+      renderer.end(count);if(running)handle=requestAnimationFrame(paint);
+    }
+    return {sync(show,reduce=false){if(show!==visible){sizeDirty=true;previous=null;}visible=show;reduced=reduce;running=show&&!reduce;
+      if(!show||reduce){if(handle!==null)cancelAnimationFrame(handle);handle=null;previous=null;}
       if(show&&handle===null)handle=requestAnimationFrame(paint);
     }};
   }
-  return Object.freeze({palette,timing,publicTiming,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,twelveNumberFrames,surfaceFrame,capFrame,surfaceLayers,createSurface,heartPosition,createBackdrop});
+  return Object.freeze({palette,timing,publicTiming,countProgress,background,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,twelveNumberFrames,surfaceFrame,capFrame,surfaceLayers,createSurface,heartPosition,createBackdrop});
 });

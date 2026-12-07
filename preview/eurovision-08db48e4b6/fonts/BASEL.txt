@@ -1,10 +1,23 @@
-Basel 2025 lettering approximation
-Arimo variable,400–700, from the official Google Fonts repository:
-https://github.com/google/fonts/tree/main/ofl/arimo
-Source: Arimo[wght].ttf; local name Arimo-Basel.ttf (font data unmodified).
-SIL Open Font License1.1, included in ARIMO-OFL.txt.
+Basel 2025 lettering approximation —2026-12-07
 
-Arimo is used for compact sans-serif country names, tabular totals and rank
-numbers. It is an approximation fitted to the official SRG/EBU2025 scoreboard,
-not the proprietary EuroTime/SwissTime identity typefaces or a claim of exact
-production-font matching. No paid font is bundled or downloaded from a sample.
+Inter variable (optical size14–32, weight100–900), Rasmus Andersson.
+Downloaded unchanged from the official Google Fonts distribution:
+https://github.com/google/fonts/tree/main/ofl/inter
+Source: Inter[opsz,wght].ttf; local name: Inter-Basel.ttf.
+SIL Open Font License1.1: INTER-OFL.txt.
+
+Fitted against native1920×1080 frames of the official SRG/EBU jury vote:
+https://www.youtube.com/watch?v=sjS_fUBdmFU (164.00 seconds)
+Country names:28.5px,575 weight,24 optical size,0.3px tracking.
+Totals/rank numerals:25px,350 weight, zero added tracking.
+The cyan twelve-point country face retains the lighter400 weight.
+Mobile uses the established14px live text /31px tile layout.
+
+Inter was compared with Arimo, Public Sans and Roboto across13 country
+labels; it better matches the source widths and strokes after fitting.
+This is a free approximation, not the licensed Newglyph broadcast font.
+No trial, paid font or font extracted from a specimen has been bundled.
+Newglyph type reference: https://newglyph.com/typeface/swissnow/
+
+The previous Arimo-Basel.ttf and ARIMO-OFL.txt remain archived with their
+original attribution, but are no longer used by the Basel theme.
