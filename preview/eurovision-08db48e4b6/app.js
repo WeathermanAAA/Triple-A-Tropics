@@ -1950,15 +1950,30 @@
     if(!malmo24Visible()||isMobile()||reduced){underCover();return true;}
     const curtain=$('malmo2024Curtain');curtain.replaceChildren();
     const band=document.createElement('div');band.className='malmo24-curtain-band';
-    // The source is one travelling curtain of lights, not separate closing
-    // blinds. A single transform keeps adjacent columns welded together.
-    for(const [index,colours] of malmo24.curtainColours.entries()){
-      const pane=document.createElement('i');pane.style.flexGrow=String(malmo24.curtainWidths[index]);pane.style.background=`linear-gradient(180deg,${colours[0]},${colours[1]} 50%,${colours[2]})`;band.append(pane);
+    // The broadcast changes colour inside standing columns. Layered gradients
+    // keep the wave on the compositor and avoid a hard, travelling panel edge.
+    const panes=[],surfaces=[];
+    for(const [index,colours] of malmo24.curtainCover.entries()){
+      const pane=document.createElement('i');pane.style.left=`${index*100/14}%`;
+      const paint=colours=>`linear-gradient(180deg,${colours[0]},${colours[1]} 50%,${colours[2]})`;
+      pane.style.background=paint(colours);
+      const layers=[malmo24.curtainColours,malmo24.curtainClear,malmo24.curtainTail].map(palette=>{
+        const layer=document.createElement('b');layer.style.background=paint(palette[index]);pane.append(layer);return layer;
+      });
+      panes.push(pane);surfaces.push(layers);band.append(pane);
     }
     curtain.append(band);
-    if(!await malmo24Animate(clock,band,malmo24.curtainFrames(),{duration:malmo24.timing.cover,easing:'linear'})||token!==runToken)return false;
+    const cover=await Promise.all(panes.flatMap((pane,index)=>[
+      malmo24Animate(clock,pane,malmo24.curtainPaneFrames(index),{duration:malmo24.timing.cover,easing:'linear'}),
+      malmo24Animate(clock,surfaces[index][0],malmo24.curtainColourFrames(1),{duration:malmo24.timing.cover,easing:'linear'})
+    ]));
+    if(cover.includes(false)||token!==runToken)return false;
     underCover();
-    if(!await malmo24Animate(clock,band,malmo24.curtainFrames(true),{duration:malmo24.timing.clear,easing:'linear'})||token!==runToken)return false;
+    const clear=await Promise.all(panes.flatMap((pane,index)=>[
+      malmo24Animate(clock,pane,malmo24.curtainPaneFrames(index,true),{duration:malmo24.timing.clear,easing:'linear'}),
+      ...surfaces[index].slice(1).map((layer,i)=>malmo24Animate(clock,layer,malmo24.curtainColourFrames(i+2),{duration:malmo24.timing.clear,easing:'linear'}))
+    ]));
+    if(clear.includes(false)||token!==runToken)return false;
     curtain.replaceChildren();return true;
   }
   async function malmo24Entry(row,clock,token,delay){
@@ -1974,7 +1989,7 @@
   function malmo24EnterBoard(clock,token){
     if(!malmo24Visible())return Promise.resolve(true);
     if(!isMobile()&&!reduced)rows.forEach(row=>{row.style.opacity='0';});
-    return Promise.all(order.map((c,i)=>malmo24Entry(rows.get(c.id),clock,token,(i%track.geometry.rowsPerColumn)*malmo24.timing.stagger))).then(results=>!results.includes(false));
+    return Promise.all(order.map((c,i)=>malmo24Entry(rows.get(c.id),clock,token,malmo24.entryDelay(i,track.geometry.rowsPerColumn)))).then(results=>!results.includes(false));
   }
   function malmo24Mark(id,amount,kind){
     const row=rows.get(id),tile=row.querySelector('.award-tile');active.add(id);row.classList.add(kind);
