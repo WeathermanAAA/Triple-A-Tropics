@@ -310,9 +310,10 @@
     if (contest.settings.juryOrder !== 'suspense') return contest;
     // Run only after all awards, countback and public order are fixed. Keep
     // settings.voterIds in its original order so turning this off restores it.
+    const winnerId = rank(contest, contest.juryTotals, {phase:'jury'})[0].id;
     const voters = new Map(contest.voters.map(voter => [voter.id, voter]));
     contest.voters = votingOrder.optimize(contest.juryVotes, contest.contestants.map(c => c.id),
-      [...voters.keys()], contest.seed).map(id => voters.get(id));
+      [...voters.keys()], contest.seed, winnerId).map(id => voters.get(id));
     return contest;
   }
 

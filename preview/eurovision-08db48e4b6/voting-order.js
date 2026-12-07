@@ -9,7 +9,7 @@
   // the same completed ballots and seed reproduce the same running order.
   function randomFor(seed) {
     let state = 2166136261;
-    for (const char of 'voting-order-v1:' + String(seed)) state = Math.imul(state ^ char.charCodeAt(0), 16777619);
+    for (const char of 'voting-order-v2:' + String(seed)) state = Math.imul(state ^ char.charCodeAt(0), 16777619);
     return () => {
       state = (state + 0x6D2B79F5) | 0;
       let value = Math.imul(state ^ state >>> 15, 1 | state);
@@ -18,7 +18,7 @@
     };
   }
 
-  function prepare(ballots, finalistIds, voterIds) {
+  function prepare(ballots, finalistIds, voterIds, winnerId) {
     const indices = new Map(finalistIds.map((id, i) => [id, i]));
     if (indices.size !== finalistIds.length || new Set(voterIds).size !== voterIds.length) throw new Error('Duplicate voting-order country.');
     const vectors = voterIds.map(id => {
@@ -28,7 +28,39 @@
         return [indices.get(recipient), points];
       });
     });
-    return {vectors, count: finalistIds.length};
+    const totals = new Float64Array(finalistIds.length);
+    for (const ballot of vectors) for (const [recipient, points] of ballot) totals[recipient] += points;
+    let winner = 0;
+    for (let i = 1; i < totals.length; i++) if (totals[i] > totals[winner]) winner = i;
+    // The engine supplies its jury winner after year-specific countback. The
+    // standalone helper falls back to the first country at the highest total.
+    if (winnerId !== undefined) {
+      if (!indices.has(winnerId) || totals[indices.get(winnerId)] !== totals[winner]) throw new Error('Invalid jury winner for voting order.');
+      winner = indices.get(winnerId);
+    }
+    const awards = vectors.map(ballot => {
+      const values = new Float64Array(finalistIds.length);
+      for (const [recipient, points] of ballot) values[recipient] = points;
+      return values;
+    });
+    const rivalOrders = [], original = voterIds.map((_, i) => i);
+    let latestFirstAtFront = voterIds.length ? 1 : 0;
+    for (let rival = 0; rival < finalistIds.length; rival++) if (rival !== winner) {
+      const difference = index => awards[index][winner] - awards[index][rival];
+      const order = [...original].sort((a, b) => difference(a) - difference(b) || a - b);
+      rivalOrders.push(order);
+      let margin = 0;
+      for (let i = 0; i < order.length; i++) {
+        margin += difference(order[i]);
+        if (margin < 0) latestFirstAtFront = Math.max(latestFirstAtFront, Math.min(voterIds.length, i + 2));
+      }
+    }
+    // The k smallest differences are this rival's strongest possible k-ballot
+    // advantage. If even those sum to >=0, no k-ballot subset keeps the winner
+    // behind that rival. A negative sorted prefix also has all earlier prefixes
+    // negative. Considering every rival therefore attains the latest possible
+    // first shared/outright lead at completed-ballot checkpoints.
+    return {vectors, awards, rivalOrders, latestFirstAtFront, winner, count: finalistIds.length};
   }
 
   function podium(scores) {
@@ -39,7 +71,7 @@
       else if (value > second) { third = second; second = value; }
       else if (value > third) third = value;
     }
-    return {gap: Math.max(0, first - second), spread: Math.max(0, first - Math.max(0, third)), leader: first === second ? -1 : leader};
+    return {first, gap: Math.max(0, first - second), spread: Math.max(0, first - Math.max(0, third)), leader: first === second ? -1 : leader};
   }
   function tension(top, progress, remaining) {
     // A close podium throughout, with greater weight on the latter half.
@@ -51,10 +83,20 @@
   function measure(order, prepared) {
     const scores = new Float64Array(prepared.count);
     let value = 0, lastLeader = -1, leadChanges = 0, gapSum = 0, clinchedAt = order.length;
+    let winnerFirstAtFront = order.length, winnerFirstLead = null, winnerLeadingBallots = 0, winnerTakeoverAt = 1;
     for (let step = 0; step < order.length; step++) {
       for (const [recipient, points] of prepared.vectors[order[step]]) scores[recipient] += points;
       const top = podium(scores), remaining = order.length - step - 1;
       const progress = (step + 1) / order.length;
+      // Joint first place already reveals the winner as a frontrunner. Keep
+      // them below even a shared lead, not just out of the outright lead.
+      const atFront = scores[prepared.winner] === top.first;
+      if (atFront) winnerFirstAtFront = Math.min(winnerFirstAtFront, step + 1);
+      if (top.leader === prepared.winner) winnerFirstLead = Math.min(winnerFirstLead ?? Infinity, step + 1);
+      if (remaining) {
+        if (atFront) winnerLeadingBallots++;
+        else winnerTakeoverAt = step + 2;
+      }
       if (remaining) {
         value += tension(top, progress, remaining);
         gapSum += top.gap;
@@ -65,15 +107,21 @@
         lastLeader = top.leader;
       }
     }
-    return {score: value, leadChanges, averageGap: gapSum / Math.max(1, order.length - 1), clinchedAt};
+    // Lexicographic priorities encoded with bounded weights: delaying the
+    // first appearance at the top outranks every possible secondary gain;
+    // then minimize time at the top. Close gaps/lead changes break ties.
+    const n = order.length;
+    const score = winnerFirstAtFront * 100 * n * n - winnerLeadingBallots * 20 * n + winnerTakeoverAt * 10 + value;
+    return {score, latestFirstAtFront:prepared.latestFirstAtFront, winnerFirstAtFront, winnerFirstLead, winnerLeadingBallots, winnerTakeoverAt,
+      leadChanges, averageGap: gapSum / Math.max(1, n - 1), clinchedAt};
   }
 
-  function evaluate(ballots, finalistIds, voterIds) {
-    return measure(voterIds.map((_, i) => i), prepare(ballots, finalistIds, voterIds));
+  function evaluate(ballots, finalistIds, voterIds, winnerId) {
+    return measure(voterIds.map((_, i) => i), prepare(ballots, finalistIds, voterIds, winnerId));
   }
-  function optimize(ballots, finalistIds, voterIds, seed = '') {
-    const prepared = prepare(ballots, finalistIds, voterIds), count = voterIds.length;
-    if (count < 3 || finalistIds.length < 2) return [...voterIds];
+  function optimize(ballots, finalistIds, voterIds, seed = '', winnerId) {
+    const prepared = prepare(ballots, finalistIds, voterIds, winnerId), count = voterIds.length;
+    if (count < 2 || finalistIds.length < 2) return [...voterIds];
     const random = randomFor(seed), original = voterIds.map((_, i) => i);
     let best = original, bestScore = measure(best, prepared).score;
     const consider = order => {
@@ -81,6 +129,12 @@
       if (score > bestScore + 1e-9) { best = [...order]; bestScore = score; }
       return score;
     };
+    // Seed the search with each rival's strongest counter-story. A ballot's
+    // winner-minus-rival difference places that rival's support first and
+    // delays the winner's supportive delegations. The complete objective
+    // chooses between these stories; no individual award moves delegations.
+    for (const order of prepared.rivalOrders) consider(order);
+    consider([...original].sort((a, b) => prepared.awards[a][prepared.winner] - prepared.awards[b][prepared.winner] || a - b));
     // Diversified greedy starts, followed by whole-sequence improvements.
     // Small rosters get more attempts; 250-delegation contests stay bounded.
     const starts = count > 100 ? 2 : 6;
@@ -94,7 +148,8 @@
           for (const [recipient, points] of ballot) scores[recipient] += points;
           const top = podium(scores), progress = (order.length + 1) / count;
           const change = top.leader >= 0 && lastLeader >= 0 && top.leader !== lastLeader;
-          const value = tension(top, progress, unused.length - 1) + (change ? .75 + progress : 0) + random() * (attempt ? .35 : .00001);
+          const concealment = top.first > scores[prepared.winner] ? 50 : -50;
+          const value = concealment + tension(top, progress, unused.length - 1) + (change ? .75 + progress : 0) + random() * (attempt ? .35 : .00001);
           for (const [recipient, points] of ballot) scores[recipient] -= points;
           if (value > highest) { highest = value; selected = i; }
         }
