@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-07T19:06:55Z"
+updated: "2026-12-07T19:26:57Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Malmö2024 refined: joined travelling curtain, staggered cyan/magenta row entrances, smoother rank handoffs, original-slot twelve lettering and an unlettered arrival sweep. Public rows stay purple; free Inter lettering fitted to source. All five test files and final lifecycle checks pass; desktop/mobile, playback and exact results verified. Credits and noindex retained."
+    note: "Added optional suspense voting order: completed jury ballots are rearranged for closer races and later lead changes; awards, odds, totals and public order remain identical. Deterministic, reversible and saved per contest mode. All five test files pass; desktop/mobile verified. Includes the preceding Malmö2024 motion refinement; credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

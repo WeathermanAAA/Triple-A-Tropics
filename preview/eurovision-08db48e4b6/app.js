@@ -11,9 +11,9 @@
   const soundPlayer=new window.ESCSound();
   let seedCounter=0;
   const freshSeed=()=>`contest-${Date.now().toString(36)}-${++seedCounter}-${Math.random().toString(36).slice(2,8)}`;
-  const emptySimulation=()=>{const seed=freshSeed();return {preset:'random',odds:{},juryOdds:{},televoteOdds:{},appeal:{},surprise:45,split:35,seed,oddsSeed:seed,finalistIds:[],voterIds:[],voterMode:'finalists'};};
+  const emptySimulation=()=>{const seed=freshSeed();return {preset:'random',odds:{},juryOdds:{},televoteOdds:{},appeal:{},surprise:45,split:35,seed,oddsSeed:seed,finalistIds:[],voterIds:[],voterMode:'finalists',juryOrder:'suspense'};};
   let simulation=emptySimulation();
-  let replay={replayYear:2016,omittedIds:[],seed:'replay-2016'},draftReplay={...replay,omittedIds:[]};
+  let replay={replayYear:2016,omittedIds:[],seed:'replay-2016',juryOrder:'original'},draftReplay={...replay,omittedIds:[]};
   let draftOdds={},draftJuryOdds={},draftTelevoteOdds={},draftFinalistIds=[],draftVoterIds=[],rosterEditor;
   const draftCountries=()=>draftFinalistIds.map(id=>data.catalog.find(c=>c.id===id));
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3049,7 +3049,7 @@
     $('detailLabel').textContent='JURY VOTING';$('detailText').textContent=contest.voters[0].name;
     $('lastAwards').replaceChildren();
     $('modeLabel').textContent=mode==='historical'?`${contest.year} ${contest.modified?'WHAT-IF':'REPLAY'}`:'SIMULATED CONTEST';
-    setStatus(mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed · Seed: ${seed}`:`Ready · Original ${contest.year} votes and voting order${contest.year===2019?' · EBU-corrected results':''}`:`Simulation · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
+    setStatus(mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed${contest.settings.juryOrder==='suspense'?' · Suspense voting order':''} · Seed: ${seed}`:`Ready · Original ${contest.year} votes${contest.settings.juryOrder==='suspense'?' · Suspense voting order':' and voting order'}${contest.year===2019?' · EBU-corrected results':''}`:`Simulation${contest.settings.juryOrder==='suspense'?' · Suspense voting order':''} · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
     document.documentElement.classList.toggle('reduced-motion',reduced);
     motion.pause();updateProgress();updateControls();
   }
@@ -3071,7 +3071,7 @@
     busy=false;updateProgress();advance();
   }
   const oddsNodes=new Map();
-  let draftAppeal={},draftVoterMode='finalists',draftOddsSeed='',loadingSetup=false,setupStep='countries';
+  let draftAppeal={},draftVoterMode='finalists',draftOddsSeed='',draftJuryOrder='suspense',loadingSetup=false,setupStep='countries';
   const setupStorageKey='eurovision-contest-setup-v1';
   function setupStepTo(step){
     setupStep=step;$('rosterSection').hidden=step!=='countries';$('favouritesPanel').hidden=step!=='favourites';
@@ -3169,6 +3169,7 @@
   }
   function updateMode(){
     const historical=document.querySelector('input[name="mode"]:checked').value==='historical';
+    $('excitingOrder').checked=(historical?draftReplay.juryOrder:draftJuryOrder)==='suspense';
     $('simulationControls').disabled=historical;$('oddsControls').disabled=historical;$('rosterControls').disabled=historical;
     $('replayNote').hidden=!historical;$('customSetup').hidden=historical;
     const replayCount=updateReplay();
@@ -3183,7 +3184,7 @@
     $('splitValue').textContent=`${split} · ${split<25?'Aligned':split<65?'Mixed':'Divided'}`;
   }
   function openSettings(){
-    pause();draftReplay={...replay,omittedIds:[...replay.omittedIds]};$('replayYear').value=String(draftReplay.replayYear);$('replaySeed').value=draftReplay.seed;$('replaySearch').value='';renderReplayCountries();$('freshContest').hidden=!contest;draftOdds={...simulation.odds};draftJuryOdds={...simulation.juryOdds};draftTelevoteOdds={...simulation.televoteOdds};draftAppeal={...simulation.appeal};draftOddsSeed=simulation.oddsSeed||simulation.seed;
+    pause();draftJuryOrder=simulation.juryOrder||'original';draftReplay={...replay,omittedIds:[...replay.omittedIds]};$('replayYear').value=String(draftReplay.replayYear);$('replaySeed').value=draftReplay.seed;$('replaySearch').value='';renderReplayCountries();$('freshContest').hidden=!contest;draftOdds={...simulation.odds};draftJuryOdds={...simulation.juryOdds};draftTelevoteOdds={...simulation.televoteOdds};draftAppeal={...simulation.appeal};draftOddsSeed=simulation.oddsSeed||simulation.seed;
     document.querySelector(`input[name="mode"][value="${contest?.mode||'random'}"]`).checked=true;
     $('preset').value=simulation.preset;$('seed').value=simulation.seed;$('surprise').value=simulation.surprise;$('split').value=simulation.split;$('reducedMotion').checked=reduced;
     $('oddsValidation').textContent='';$('drawError').textContent='';
@@ -3240,6 +3241,10 @@
   $('referenceButton').addEventListener('click',()=>{pause();$('referenceDialog').showModal();});
   document.querySelectorAll('.close-dialog').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   document.querySelectorAll('input[name="mode"]').forEach(input=>input.addEventListener('change',updateMode));
+  $('excitingOrder').addEventListener('change',()=>{
+    const value=$('excitingOrder').checked?'suspense':'original';
+    if(document.querySelector('input[name="mode"]:checked').value==='historical')draftReplay.juryOrder=value;else draftJuryOrder=value;
+  });
   $('preset').addEventListener('change',()=>applyPreset(true));
   $('shuffleOdds').addEventListener('click',()=>applyPreset(true));
   $('loadArchiveLineup').addEventListener('click',()=>{
@@ -3256,13 +3261,13 @@
       const invalidEntry=[['overall',draftOdds],['jury',draftJuryOdds],['televote',draftTelevoteOdds]].flatMap(([market,values])=>draftFinalistIds.filter(id=>(market==='overall'||Object.hasOwn(values,id))&&(!Number.isFinite(values[id])||values[id]<1.01||values[id]>1000000)).map(id=>({id,market})))[0];
       const invalid=invalidEntry?.id;
       if(invalid){$('oddsMarket').value=invalidEntry.market;buildOddsEditor();$('oddsValidation').textContent='Enter decimal odds from 1.01 to 1,000,000, or choose a quick level.';setupStepTo('favourites');$('oddsSearch').value='';filterOdds();$('oddsView').value='decimal';updateOddsView();oddsNodes.get(invalid)?.input.focus?.();return;}
-      simulation={preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),juryOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftJuryOdds,id)).map(id=>[id,draftJuryOdds[id]])),televoteOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftTelevoteOdds,id)).map(id=>[id,draftTelevoteOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
+      simulation={juryOrder:$('excitingOrder').checked?'suspense':'original',preset:$('preset').value,odds:Object.fromEntries(draftFinalistIds.map(id=>[id,draftOdds[id]])),juryOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftJuryOdds,id)).map(id=>[id,draftJuryOdds[id]])),televoteOdds:Object.fromEntries(draftFinalistIds.filter(id=>Object.hasOwn(draftTelevoteOdds,id)).map(id=>[id,draftTelevoteOdds[id]])),appeal:Object.fromEntries(draftFinalistIds.map(id=>[id,draftAppeal[id]||0])),oddsSeed:draftOddsSeed,
         finalistIds:[...draftFinalistIds],voterIds:[...draftVoterIds],voterMode:draftVoterMode,surprise:Number($('surprise').value),split:Number($('split').value),seed:$('seed').value.trim()||freshSeed()};
     }
     reduced=$('reducedMotion').checked;
     if(mode==='historical'){
       if(updateReplay()<11)return;
-      replay={...draftReplay,omittedIds:[...draftReplay.omittedIds],seed:$('replaySeed').value.trim()||`replay-${draftReplay.replayYear}`};
+      replay={...draftReplay,juryOrder:$('excitingOrder').checked?'suspense':'original',omittedIds:[...draftReplay.omittedIds],seed:$('replaySeed').value.trim()||`replay-${draftReplay.replayYear}`};
     }
     reset(mode==='random'?{mode,...simulation}:{mode,...replay});saveSetup();$('settingsDialog').close();
   });
@@ -3279,7 +3284,7 @@
     const option=document.createElement('option');option.value=String(source.year);option.textContent=`${source.year} · ${source.city}${source.year===2019?' (corrected)':''}`;$('replayYear').append(option);
   }
   $('replayYear').value='2016';$('replaySeed').value=replay.seed;
-  $('replayYear').addEventListener('change',()=>{draftReplay={replayYear:Number($('replayYear').value),omittedIds:[],seed:`replay-${$('replayYear').value}`};$('replaySeed').value=draftReplay.seed;$('replaySearch').value='';renderReplayCountries();updateMode();});
+  $('replayYear').addEventListener('change',()=>{draftReplay={juryOrder:draftReplay.juryOrder,replayYear:Number($('replayYear').value),omittedIds:[],seed:`replay-${$('replayYear').value}`};$('replaySeed').value=draftReplay.seed;$('replaySearch').value='';renderReplayCountries();updateMode();});
   $('replaySearch').addEventListener('input',filterReplayCountries);
   $('replayRestore').addEventListener('click',()=>{draftReplay.omittedIds=[];renderReplayCountries();updateMode();});
   $('replayReroll').addEventListener('click',()=>{$('replaySeed').value=freshSeed();});
@@ -3299,7 +3304,7 @@
       if(!['random','historical'].includes(saved.active.mode))throw new Error('Invalid saved mode');
       const savedActive=engine.createContest(data,saved.active);
       const savedReplay=saved.active.mode==='historical'?savedActive.settings:saved.replay;
-      if(savedReplay){const validated=engine.createContest(data,{...savedReplay,mode:'historical'}).settings;replay={replayYear:validated.replayYear,omittedIds:validated.omittedIds,seed:validated.seed};}
+      if(savedReplay){const validated=engine.createContest(data,{...savedReplay,mode:'historical'}).settings;replay={replayYear:validated.replayYear,omittedIds:validated.omittedIds,seed:validated.seed,juryOrder:validated.juryOrder};}
       const stored=saved.simulation,known=new Set(data.catalog.map(c=>c.id));
       for(const key of ['finalistIds','voterIds'])if(!Array.isArray(stored[key])||new Set(stored[key]).size!==stored[key].length||stored[key].some(id=>!known.has(id)))throw new Error('Invalid saved roster');
       if(!['finalists','eurovision','all','custom'].includes(stored.voterMode))throw new Error('Invalid voting mode');

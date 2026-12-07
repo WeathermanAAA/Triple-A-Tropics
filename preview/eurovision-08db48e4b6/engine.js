@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'), require('./replay-archive.js'));
-  else root.ESC2016Engine = factory(root.ESCOddsArchive, root.ESCReplayArchive);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives, replayArchives) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'), require('./replay-archive.js'), require('./voting-order.js'));
+  else root.ESC2016Engine = factory(root.ESCOddsArchive, root.ESCReplayArchive, root.ESCVotingOrder);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives, replayArchives, votingOrder) {
   'use strict';
 
   const POINTS = Object.freeze([12, 10, 8, 7, 6, 5, 4, 3, 2, 1]);
@@ -125,6 +125,8 @@
   }
 
   function normalizedSettings(contestants, voters, options, mode, seed) {
+    const juryOrder = options.juryOrder ?? 'original';
+    if (!['original', 'suspense'].includes(juryOrder)) throw new Error('Unknown jury voting order: ' + juryOrder);
     const clampPercent = (value, fallback) => value === undefined || value === null || !Number.isFinite(Number(value)) ?
       fallback : Math.min(100, Math.max(0, Number(value)));
     const odds = Object.fromEntries(contestants.map(country => {
@@ -133,7 +135,7 @@
     }));
     const appeal=Object.fromEntries(contestants.map(country=>{const value=Number(options.appeal?.[country.id]);return [country.id,Number.isFinite(value)?Math.min(100,Math.max(-100,value)):0];}));
     const stageOdds=key=>Object.fromEntries(contestants.filter(c=>Number.isFinite(Number(options[key]?.[c.id]))&&Number(options[key][c.id])>=1.01).map(c=>[c.id,Number(options[key][c.id])]));
-    return {mode, seed, odds, juryOdds:stageOdds('juryOdds'),televoteOdds:stageOdds('televoteOdds'),appeal, surprise: clampPercent(options.surprise, 45), split: clampPercent(options.split, 35),
+    return {mode, seed, juryOrder, odds, juryOdds:stageOdds('juryOdds'),televoteOdds:stageOdds('televoteOdds'),appeal, surprise: clampPercent(options.surprise, 45), split: clampPercent(options.split, 35),
       finalistIds: contestants.map(country => country.id), voterIds: voters.map(country => country.id)};
   }
 
@@ -209,7 +211,7 @@
     }));
     const juryVotes = redistribute(source.juryVotes,'jury'), televoteVotes = redistribute(source.televoteVotes,'public');
     const juryTotals = totals(contestants,juryVotes), televoteTotals = totals(contestants,televoteVotes);
-    const settings = {...normalizedSettings(contestants,voters,{},'historical',seed),replayYear:source.year,omittedIds};
+    const settings = {...normalizedSettings(contestants,voters,{juryOrder:options.juryOrder},'historical',seed),replayYear:source.year,omittedIds};
     const contest = {mode:'historical',seed,settings,year:source.year,city:source.city,format:source.format,
       modified:omittedIds.length>0,publicOrderRule:source.publicOrderRule,contestants,voters,juryVotes,televoteVotes,
       combinedVotes:source.format==='combined'?juryVotes:null,juryTotals,televoteTotals,reallocation};
@@ -218,7 +220,7 @@
     else if (source.publicOrderRule === 'jury-ascending') contest.televoteOrder = rank(contest,juryTotals,{phase:'jury'}).reverse().map(c=>c.id);
     else contest.televoteOrder = [...contestants].sort((a,b)=>televoteTotals[a.id]-televoteTotals[b.id] ||
       -compareCountback(televoteVotes,a.id,b.id) || b.runningOrder-a.runningOrder).map(c=>c.id);
-    return contest;
+    return arrangeBallots(contest);
   }
 
   function createContest(data, options = {}) {
@@ -301,6 +303,16 @@
       .sort((a, b) => televoteTotals[a.id] - televoteTotals[b.id] ||
         -compareCountback(televoteVotes, a.id, b.id) || b.runningOrder - a.runningOrder)
       .map(country => country.id);
+    return arrangeBallots(contest);
+  }
+
+  function arrangeBallots(contest) {
+    if (contest.settings.juryOrder !== 'suspense') return contest;
+    // Run only after all awards, countback and public order are fixed. Keep
+    // settings.voterIds in its original order so turning this off restores it.
+    const voters = new Map(contest.voters.map(voter => [voter.id, voter]));
+    contest.voters = votingOrder.optimize(contest.juryVotes, contest.contestants.map(c => c.id),
+      [...voters.keys()], contest.seed).map(id => voters.get(id));
     return contest;
   }
 
@@ -337,5 +349,5 @@
     });
   }
 
-  return Object.freeze({POINTS, TIERS, oddsArchives, replayArchives, getReplayArchive, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+  return Object.freeze({POINTS, TIERS, votingOrder, oddsArchives, replayArchives, getReplayArchive, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
 });

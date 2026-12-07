@@ -1,4 +1,5 @@
 /* Contest builder is independent of the on-air scoreboard themes. */
+.setup-voting-order{display:flex;align-items:flex-start;gap:12px;margin:0 0 20px;padding:14px 16px;border:1px solid #2b3b4a;border-radius:9px;background:#182431;cursor:pointer}.setup-voting-order>span{display:grid;gap:5px}.setup-voting-order strong{font-size:13px;color:#edf3f5}.setup-voting-order span span{font-size:12px;line-height:1.5;color:#9babb9}#settingsDialog #excitingOrder{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#9ce9d8}
 #archiveTools{display:grid;gap:10px;margin-top:10px}#archiveSource{color:#9ce9d8;font-size:11px;line-height:1.5;text-underline-offset:3px}#archiveTools button{width:100%}
 #settingsDialog{width:min(1120px,calc(100vw - 48px));max-width:none;max-height:94dvh;padding:0;border:1px solid #34434f;border-radius:18px;background:#111a24;color:#edf3f5;box-shadow:0 25px 90px #0009;font-family:Arial,sans-serif;overflow:auto;scrollbar-color:#44515e #111a24}
 #settingsDialog::backdrop{background:#030812c9;backdrop-filter:blur(8px)}
