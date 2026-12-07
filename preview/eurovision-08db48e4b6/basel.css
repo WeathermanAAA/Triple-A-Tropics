@@ -46,7 +46,10 @@
 [data-theme="2025"] .broadcast .broadcast-progress{position:absolute;left:60.427083%;top:88.9%;width:32%;font-size:1.041667cqw;font-weight:575;line-height:1.2;text-align:left;color:white;z-index:4}
 [data-theme="2025"] .broadcast-inset{position:absolute;inset:0;z-index:3;pointer-events:none}
 [data-theme="2025"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
-[data-theme="2025"] .broadcast[data-broadcast-view="compact"] :is(.scoreboard,.basel-ranks){visibility:hidden}
+/* Keep inherited visibility stable while WAAPI animates descendant lettering.
+   WebKit can retain hidden visibility on a label after the compact board's
+   ancestor becomes visible again. Hide the complete composited board instead. */
+[data-theme="2025"] .broadcast[data-broadcast-view="compact"] :is(.scoreboard,.basel-ranks){opacity:0;pointer-events:none}
 [data-theme="2025"] .basel-host-window{display:block;position:absolute;inset:0 auto 0 0;width:70%;height:100%;overflow:hidden}
 [data-theme="2025"] .basel-host-window video{display:block;width:100%;height:100%;object-fit:fill}
 [data-theme="2025"] .broadcast-small{position:absolute;left:7.03125%;top:25.277778%;width:20%;height:59.166667%}
