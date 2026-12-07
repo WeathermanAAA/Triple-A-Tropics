@@ -696,3 +696,20 @@ heart sheet studied against the exposed SRG/EBU field at111.32–111.92 and
 paths and perspective motion are reconstructions, not original production
 masters. NOT Wieden+Kennedy /Artur Deyneuve /SRG SSR retain the original
 2025 identity attribution. Inter font source/license: fonts/BASEL.txt.
+
+MALMÖ 2024 (added 2026-12-07)
+Silent presenter windows cropped from official Eurovision Song Contest uploads.
+SVT / European Broadcasting Union, Eurovision Song Contest 2024.
+Jury source: https://www.youtube.com/watch?v=uy7sSQIb7TQ
+malmo-2024-hosts.mp4: 90–98s, crop 698×394 at (1122,574), 25fps,
+no audio. Poster malmo-2024-hosts.jpg from its first frame.
+Public source: https://www.youtube.com/watch?v=fJeA-duR6-M
+malmo-2024-public-hosts.mp4: 11–19s, crop 698×394 at (1122,108),
+25fps, no audio. Poster malmo-2024-public-hosts.jpg from its first frame.
+Only presenters are retained; scoreboard graphics/lettering are live DOM.
+Purple ambient columns, coloured curtain and point animations are new browser
+reconstructions, not broadcaster production assets. Original visual identity:
+Bold Scandinavia / Uncut; TV graphics SVT; voting graphics VXO.
+https://boldscandinavia.com/work/eurovision-2024
+Existing flag-icons artwork (flags-2014) retains its MIT credits.
+Unofficial fan recreation; broadcaster rights remain with their owners.

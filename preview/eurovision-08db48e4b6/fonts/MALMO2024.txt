@@ -1,0 +1,8 @@
+Malmö 2024 lettering
+The bundled TeX Gyre Adventor regular/bold fonts provide a free geometric
+approximation of the uppercase SVT scoreboard. No proprietary broadcast
+font is bundled and no exact-font claim is made.
+Font source and GUST license: README-TeX-Gyre-Adventor.txt,
+GUST-FONT-LICENSE.txt and LPPL-1.3c.txt in this directory.
+Identity reference: https://boldscandinavia.com/work/eurovision-2024
+Broadcast reference: https://www.youtube.com/watch?v=uy7sSQIb7TQ
