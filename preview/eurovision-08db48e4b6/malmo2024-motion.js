@@ -2,8 +2,8 @@
    All cue motion uses ESCMotion; ambient light panels use independent CSS. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.ESCMalmo2024=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const timing=Object.freeze({cover:760,clear:1080,entry:1200,stagger:96,columnDelay:180,read:700,move:2700,settle:160,twelve:1700,count:650,awardRead:500,twelveMove:2400,destination:1500,hold:260,retire:360});
-  const publicTiming=Object.freeze({read:550,badge:520,count:650,awardRead:600,move:2700,hold:600,retire:500});
+  const timing=Object.freeze({cover:760,clear:1080,entry:1200,stagger:96,columnDelay:180,read:760,settle:160,twelve:1760,count:240,awardRead:640,destination:1320,hold:260,retire:360});
+  const publicTiming=Object.freeze({read:550,badge:520,count:650,awardRead:600,hold:600,retire:500});
   const palette=Object.freeze({purple:'#481582',pink:'#be27ba',lime:'#e6ff54',cyan:'#4ae5d4'});
   const curtainColours=Object.freeze([['#d7ab4c','#e9e021','#edb151'],['#ece21e','#eec140','#f07e88'],['#efcd36','#f18d76','#ef48ba'],['#f29b6e','#f555b5','#ee32c5'],['#f0679d','#ef2bd5','#f04297'],['#f034d1','#f13ea6','#f15467'],['#f039b5','#f14f78','#f16738'],['#4484cb','#5447b9','#611dae'],['#5055bb','#631fb0','#583fb7'],['#6025b1','#5b30b5','#486ec1'],['#5e23af','#515dc1','#3d9bd1'],['#554fbd','#468bcc','#30c8dd'],['#4581c9','#31bdd6','#59d5b0'],['#34b0d2','#49d4bf','#8cdc7d']].map(Object.freeze));
   // Column edges measured in the fully covered 77.20s frame (1920px source).
@@ -37,22 +37,60 @@
   function entryDelay(index,rows){return (index%rows)*timing.stagger+Math.floor(index/rows)*timing.columnDelay;}
   function entryFrames(){return [{opacity:0,clipPath:'inset(0 100% 0 0)',offset:0},{opacity:1,clipPath:'inset(0 80% 0 0)',offset:.06},{opacity:1,clipPath:'inset(0)',offset:.36},{opacity:1,clipPath:'inset(0)',offset:1}];}
   function entryLightFrames(){return [{transform:'translate3d(-66.666667%,0,0)',offset:0},{transform:'translate3d(-66.666667%,0,0)',offset:.16},{transform:'translate3d(0,0,0)',offset:1}];}
-  function reorderFrames(from,to,promoted,crosses,{fromIndex=0,toIndex=0,rows=13,batch=false,twelve=false}={}){
-    const departure=batch ? .12+(fromIndex%rows)*.012:.20;
-    const arrival=batch ? .65+(toIndex%rows)*.012:twelve?.66:.75;
-    if(promoted||crosses)return [
-      {transform:from,opacity:1,offset:0},{transform:from,opacity:0,offset:departure},
-      {transform:from,opacity:0,offset:.42},{transform:to,opacity:0,offset:.43},
-      {transform:to,opacity:0,offset:arrival},{transform:to,opacity:1,offset:Math.min(1,arrival+.18)},{transform:to,opacity:1,offset:1}];
-    return [{transform:from,opacity:1,offset:0},{transform:from,opacity:1,offset:.25,easing:'cubic-bezier(.4,0,.22,1)'},{transform:to,opacity:1,offset:.72},{transform:to,opacity:1,offset:1}];
+  const easeOut='cubic-bezier(.333333,.666667,.666667,1)';
+  const easeIn='cubic-bezier(.333333,0,.666667,.333333)';
+  // SVT 80.36–84.22 / 122.68–125.88: remove scored bars, pack the
+  // remaining rows bottom-up, then return the scored bars from the left.
+  // A scored row participates even when its rank has not changed.
+  function rankPlan(before,after,awarded,{batch=false,rows=13,mobile=false,stationary=true}={}){
+    const old=new Map(before.map((id,i)=>[id,i])),scored=new Set(awarded);
+    const cues=after.map((id,to)=>({id,from:old.get(id),to,kind:scored.has(id)?'award':!mobile&&Math.floor(old.get(id)/rows)!==Math.floor(to/rows)?'cross':'glide'})).filter(c=>stationary&&c.kind==='award'||c.from!==c.to);
+    const faded=cues.filter(c=>c.kind!=='glide').sort((a,b)=>b.from-a.from);
+    const packed=cues.filter(c=>c.kind!=='award').sort((a,b)=>b.to-a.to);
+    const returned=cues.filter(c=>c.kind==='award').sort((a,b)=>b.to-a.to);
+    const gap=(max,span,length)=>Math.min(max,span/Math.max(1,length-1));
+    if(batch){
+      faded.forEach((c,i)=>{c.out=i*gap(80,960,faded.length);c.fade=400;});
+      packed.forEach((c,i)=>{c.start=560+i*gap(80,1120,packed.length);if(c.kind==='cross')c.start=Math.max(c.start,c.out+c.fade+80);c.travel=c.kind==='cross'?500:320;});
+      const base=Math.max(0,...faded.map(c=>c.out+c.fade+240),...packed.map(c=>c.start+80));
+      returned.forEach((c,i)=>{c.start=base+i*gap(200,1600,returned.length);c.travel=500;});
+    }else{
+      returned.forEach(c=>{c.out=0;c.fade=320;});
+      packed.forEach((c,i)=>{
+        const start=800+i*gap(20,400,packed.length);
+        if(c.kind==='cross'){c.out=start-240;c.fade=400;c.start=start+240;c.travel=500;}
+        else{c.start=start;c.travel=320;}
+      });
+      const base=Math.max(1880,...packed.map(c=>c.start+c.travel+(c.kind==='cross'?180:360)));
+      returned.forEach(c=>{c.start=base;c.travel=500;});
+    }
+    return {duration:Math.max(1,...cues.map(c=>c.start+c.travel)),cues};
   }
-  // A soft luminous band passes ACROSS the existing bar. It never scales the
-  // flag/name, and the destination has no second "12 POINTS" announcement.
-  // Start the destination light as the recipient finishes returning. Its first
-  // yellow crest reaches the row at .84 of the rank cue, after the .66–.84 fade.
-  function destinationDelay(duration){return duration*.78;}
+  function shifted(transform,x,y){
+    return transform.replace(/translate\(([-.\d]+)%, ([-.\d]+)%\)/,(_,a,b)=>`translate(${Number((Number(a)+x).toFixed(8))}%, ${Number((Number(b)+y).toFixed(8))}%)`);
+  }
+  function reorderFrames(from,to,cue,duration){
+    const at=ms=>Math.min(1,ms/duration);
+    if(cue.kind==='glide')return [
+      {transform:from,opacity:1,offset:0},
+      {transform:from,opacity:1,offset:at(cue.start),easing:easeOut},
+      {transform:to,opacity:1,offset:at(cue.start+cue.travel)},
+      {transform:to,opacity:1,offset:1}];
+    const inset=cue.kind==='award'?[-67/491*100,0]:[0,-67/56*100];
+    const frames=[{transform:from,opacity:1,offset:0},
+      {transform:from,opacity:1,offset:at(cue.out),easing:easeIn},
+      {transform:from,opacity:0,offset:at(cue.out+cue.fade)},
+      {transform:shifted(to,...inset),opacity:0,offset:at(cue.out+cue.fade+1)}];
+    // Native keyframes interpolate continuously between these measured 20ms
+    // samples: quadratic translation with a separate linear opacity envelope.
+    for(let i=0;i<=25;i++){
+      const u=i/25,remaining=(1-u)*(1-u);
+      frames.push({transform:i===25?to:shifted(to,inset[0]*remaining,inset[1]*remaining),opacity:u,offset:at(cue.start+cue.travel*u)});
+    }
+    frames.push({transform:to,opacity:1,offset:1});return frames;
+  }
   function twelveFrames(){return [{transform:'translate3d(-100%,0,0)'},{transform:'translate3d(20%,0,0)'}];}
-  function twelveLabelFrames(){return [{opacity:0,transform:'translate3d(0,100%,0)',offset:0},{opacity:0,transform:'translate3d(0,100%,0)',offset:.12},{opacity:1,transform:'translate3d(0,0,0)',offset:.24},{opacity:1,transform:'translate3d(0,0,0)',offset:.70},{opacity:0,transform:'translate3d(48%,0,0)',offset:.97},{opacity:0,transform:'translate3d(48%,0,0)',offset:1}];}
+  function twelveLabelFrames(){return [{opacity:0,transform:'translate3d(0,100%,0)',offset:0},{opacity:0,transform:'translate3d(0,100%,0)',offset:.06},{opacity:1,transform:'translate3d(0,0,0)',offset:.16},{opacity:1,transform:'translate3d(0,0,0)',offset:.64},{opacity:0,transform:'translate3d(48%,0,0)',offset:.88},{opacity:0,transform:'translate3d(48%,0,0)',offset:1}];}
   function countProgress(p){return Math.max(0,Math.min(1,p));}
-  return Object.freeze({timing,publicTiming,palette,curtainColours,curtainWidths,curtainCover,curtainClear,curtainTail,curtainClearWidths,curtainPaneFrames,curtainColourFrames,entryDelay,entryFrames,entryLightFrames,reorderFrames,destinationDelay,twelveFrames,twelveLabelFrames,countProgress});
+  return Object.freeze({timing,publicTiming,palette,curtainColours,curtainWidths,curtainCover,curtainClear,curtainTail,curtainClearWidths,curtainPaneFrames,curtainColourFrames,entryDelay,entryFrames,entryLightFrames,rankPlan,reorderFrames,twelveFrames,twelveLabelFrames,countProgress});
 });

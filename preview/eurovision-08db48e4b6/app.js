@@ -1996,21 +1996,24 @@
     tile.textContent=amount;tile.dataset.pointDigits=String(String(amount).length);tile.style.opacity='1';tile.style.clipPath='inset(0)';
     return row;
   }
-  async function malmo24Reorder(clock,token,promoted,duration,{batch=false,destination=null}={}){
-    const next=ranked(),old=new Map(order.map((c,i)=>[c.id,i])),geometry=track,mobile=isMobile();
-    const moves=next.map((c,i)=>{
-      const from=old.get(c.id);if(from===i)return true;
-      const row=rows.get(c.id),crosses=!mobile&&Math.floor(from/geometry.geometry.rowsPerColumn)!==Math.floor(i/geometry.geometry.rowsPerColumn);
-      row.style.zIndex=promoted.has(c.id)?'5':'2';
-      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(from,mobile),geometry.transformAt(i,mobile),promoted.has(c.id),crosses,{fromIndex:from,toIndex:i,rows:geometry.geometry.rowsPerColumn,batch,twelve:!!destination}),{duration,easing:'linear'});
+  async function malmo24Reorder(clock,token,promoted,{batch=false,destination=null}={}){
+    const next=ranked(),geometry=track,mobile=isMobile();
+    const plan=malmo24.rankPlan(order.map(c=>c.id),next.map(c=>c.id),promoted,{batch,rows:geometry.geometry.rowsPerColumn,mobile,stationary:batch||!!destination});
+    const moves=plan.cues.map(cue=>{
+      const row=rows.get(cue.id);row.style.zIndex=cue.kind==='award'?'5':'2';
+      return malmo24Animate(clock,row,malmo24.reorderFrames(geometry.transformAt(cue.from,mobile),geometry.transformAt(cue.to,mobile),cue,plan.duration),{duration:plan.duration,easing:'linear'});
     });
-    if(destination)moves.push(malmo24Twelve(rows.get(destination),clock,token,malmo24.timing.destination,true,malmo24.destinationDelay(duration)));
+    if(destination){
+      const arrival=plan.cues.find(cue=>cue.id===destination);
+      moves.push(malmo24Twelve(rows.get(destination),clock,token,malmo24.timing.destination,true,arrival.start));
+    }
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
   async function malmo24Twelve(row,clock,token,duration,destination=false,delay=0){
     if(!malmo24Visible())return clock.wait(reduced?1:duration);
     const face=document.createElement('span');face.className='malmo24-twelve';face.setAttribute('aria-hidden','true');
+    face.dataset.arrival=String(destination);
     const light=document.createElement('i');light.className='malmo24-twelve-light';face.append(light);row.append(face);
     const tasks=[malmo24Animate(clock,light,malmo24.twelveFrames(),{duration,delay,easing:'linear'})];
     if(!destination){
@@ -2051,7 +2054,7 @@
       })||token!==runToken)return;
       if(!await boardTask||token!==runToken)return;tone('small');
       if(!await clock.wait(t.read)||token!==runToken)return;
-      if(!await malmo24Reorder(clock,token,new Set(active),t.move,{batch:true}))return;
+      if(!await malmo24Reorder(clock,token,new Set(active),{batch:true}))return;
       if(!await clock.wait(t.settle)||token!==runToken)return;
       setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
     }else if(event.type==='jury-twelve'){
@@ -2062,7 +2065,7 @@
       if(!await malmo24Count(id,12,clock,token,t.count))return;
       juryCount++;$('pointsTray').lastElementChild.classList.add('used');
       if(!await clock.wait(t.awardRead)||token!==runToken)return;
-      if(!await malmo24Reorder(clock,token,new Set([id]),t.twelveMove,{destination:id}))return;
+      if(!await malmo24Reorder(clock,token,new Set([id]),{destination:id}))return;
       focusAward(id);
       if(!await clock.wait(t.hold)||token!==runToken)return;
       if(!await malmo24Retire(clock,token,t.retire))return;
@@ -2084,7 +2087,7 @@
     if(!await malmo24Count(id,amount,clock,token,t.count))return;
     publicCount++;revealed.add(id);
     if(!await clock.wait(t.awardRead)||token!==runToken)return;
-    if(!await malmo24Reorder(clock,token,new Set([id]),t.move))return;
+    if(!await malmo24Reorder(clock,token,new Set([id])))return;
     focusAward(id);if(!await clock.wait(t.hold)||token!==runToken)return;
     if(!await malmo24Retire(clock,token,t.retire))return;
     setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);
