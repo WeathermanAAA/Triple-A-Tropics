@@ -67,7 +67,7 @@
 [data-theme="2016"] .broadcast-small-total{right:2.5%;width:12%;justify-content:flex-end;font-size:1.14cqw}
 [data-theme="2016"] .broadcast-small-flag{display:none}
 :is([data-theme="2015"],[data-theme="2016"]) .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
-:is([data-theme="2015"],[data-theme="2016"]) .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
+:is([data-theme="2015"],[data-theme="2016"]) .broadcast[data-broadcast-view="compact"] .scoreboard{opacity:0;pointer-events:none}
 [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .on-air{display:block}
 [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-card{height:89.2%}
 [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .entry-card{display:none}
@@ -125,4 +125,21 @@
  :is([data-theme="2014"],[data-theme="2015"]) .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-panel{left:12px;right:12px;top:44px;bottom:12px;width:auto;height:auto}
  :is([data-theme="2014"],[data-theme="2015"]) .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-bottom{left:24px;right:24px;top:auto;bottom:27px}
  :is([data-theme="2014"],[data-theme="2015"]) .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{position:relative;inset:auto;width:100%;height:auto}
+}
+
+/* Vienna's circles have one actual box shared by their flight and resting
+   states. A radial disc inside a wider flag wrapper gave two different sizes. */
+[data-theme="2015"] .score-row .award-tile{inset:auto;left:0;top:4%;height:92%;width:auto;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f5f7f4;box-shadow:none;line-height:1}
+[data-theme="2015"] .broadcast-small-badge{top:4%;bottom:auto;height:92%;width:auto;aspect-ratio:1;line-height:1}
+[data-theme="2015"] .broadcast-small-flag{top:4%;bottom:auto;height:92%;width:auto;aspect-ratio:1;border-radius:0;overflow:visible;box-shadow:none}
+[data-theme="2015"] .broadcast-small-flag img{object-fit:contain}
+[data-theme="2015"] .main-flag{left:17.5%;top:50%;width:65%;height:auto;aspect-ratio:1;transform:translateY(-50%)}
+[data-theme="2015"] .main-flag img{object-fit:contain}
+[data-theme="2015"] .score-row .award-tile[data-point-digits="3"]{font-size:1.05cqw}
+[data-theme="2015"] .score-row .award-tile[data-point-digits="4"]{font-size:.8cqw}
+@media(max-width:650px){
+ :is([data-theme="2015"],[data-theme="2016"]) .broadcast .scoreboard{opacity:1;pointer-events:auto}
+ [data-theme="2015"] .main-flag{left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%)}
+ [data-theme="2015"] .score-row .award-tile[data-point-digits="3"]{font-size:12px}
+ [data-theme="2015"] .score-row .award-tile[data-point-digits="4"]{font-size:10px}
 }

@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-08T00:03:14Z"
+updated: "2026-12-08T18:04:29Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Malmö2024 frame-calibrated rank cascade: bottom-up scoring-bar returns, 320ms neighbour glides and500ms docking. Twelve source/arrival light and count now follow native broadcast landmarks. All five test files pass; desktop/public playback and390px mobile checked. Votes, odds, Super suspense, fixed rows, credits and noindex retained."
+    note: "Vienna2015 staggered compact-row handoff, consistent point circles and unclipped flags; Stockholm2016 sparkle entrance and visible nine-award ranking restored. All five simulator tests pass; desktop/public and390px mobile checked. Votes, odds, Super suspense, fixed rows, credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

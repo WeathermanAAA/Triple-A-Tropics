@@ -7,6 +7,7 @@
   // final. See TIMING.txt for observed intervals and measurement limits.
   const timing=Object.freeze({flight:480,fill:400,countDelay:240,count:480,read:160,move:1400,
     settle:400,stagger:160,smallRead:720,hold:400,
+    hostOut:320,expandLead:240,expand:1200,expandStagger:80,
     easing:'cubic-bezier(.3,.35,.56,1)'});
   function rowFrames(track,from,to,mobile){
     // Vienna carries the complete pill, flag, country and total across the

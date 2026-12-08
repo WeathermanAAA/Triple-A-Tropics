@@ -17,6 +17,7 @@
     settle:0,reopen:ms(14),retireDelay:ms(2),retire:ms(19),
     easing:'cubic-bezier(.44,0,.52,1)'
   });
-  const small=Object.freeze({tileIn:ms(6),fill:ms(13),read:ms(21),hold:400});
+  const small=Object.freeze({tileIn:ms(6),fill:ms(13),read:ms(21),hold:400,
+    hostOut:640,entryLead:240,entry:320,entryStagger:100,boardRead:480,boardRank:760});
   return Object.freeze({fps:25,frame,jury,publicVote,small});
 });
