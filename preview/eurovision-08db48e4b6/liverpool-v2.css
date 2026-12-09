@@ -29,8 +29,8 @@
 [data-theme="2023-v2"] .country-card:before{display:none}
 [data-theme="2023-v2"] .country-card .entry-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 [data-theme="2023-v2"] .country-card :is(.card-eyebrow,h2,p){display:none}
-[data-theme="2023-v2"] .main-flag{position:absolute;inset:0;width:80%;height:75%;aspect-ratio:auto;margin:auto;padding:0;display:grid;place-items:center;box-shadow:none}
-[data-theme="2023-v2"] .main-flag img{width:100%;height:100%;object-fit:contain}
+[data-theme="2023-v2"] .main-flag{position:absolute;inset:0;width:80%;height:75%;aspect-ratio:auto;margin:auto;padding:0;display:block;box-shadow:none}
+[data-theme="2023-v2"] .main-flag img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-height:100%;object-fit:contain}
 [data-theme="2023-v2"] .country-caption{position:absolute;inset:auto 0 0;height:auto;padding:1cqw;margin:0;font:700 2.25cqw/1 LiverpoolV2,sans-serif;text-transform:uppercase;background:#04025dd9}
 [data-theme="2023-v2"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
 [data-theme="2023-v2"] .broadcast .broadcast-progress{position:absolute;left:2%;top:93.1%;width:24.25%;font:700 1.65cqw/1.15 LiverpoolV2,sans-serif;text-transform:uppercase;color:var(--v2-yellow);text-align:right}
