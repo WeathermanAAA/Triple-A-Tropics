@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><defs><g id="v2-flag-art">
-  <path fill="#fff" d="M0 0h512v512H0Z"/>
-  <path fill="#d92223" d="M0 512V0h512v170.7z"/>
-  <path fill="#fcd955" d="M0 512V0h341.3z"/>
-  <path fill="#003d88" d="M0 512V0h170.7z"/>
-  <path fill="#007a39" d="m0 512 512-170.7V512Z"/>
-</g></defs><svg x="0" width="7" height="64" viewBox="0.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="7" width="64" height="64" viewBox="0 0 512 512" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="71" width="7" height="64" viewBox="511.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><g transform="translate(-3.666667 -0.000000) scale(0.133333333)">
+  <path fill="#fff" d="M0 0h640v480H0Z"/>
+  <path fill="#d92223" d="M0 480V0h640v160z"/>
+  <path fill="#fcd955" d="M0 480V0h426.7z"/>
+  <path fill="#003d88" d="M0 480V0h213.3z"/>
+  <path fill="#007a39" d="m0 480 640-160v160z"/>
+</g></svg>

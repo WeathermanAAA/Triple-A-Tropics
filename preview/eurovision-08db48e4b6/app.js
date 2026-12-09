@@ -34,7 +34,7 @@
     document.documentElement.dataset.theme=theme;
     $('theme').value=theme;
     $('broadcast').dataset.v2Overview=String(!cursor&&!pendingBoard&&!busy);
-    document.querySelectorAll('.flag-image').forEach(img=>{img.src=`${themeFlagFolder(theme)}/${img.dataset.country}.svg`;});
+    document.querySelectorAll('.flag-image').forEach(img=>{img.src=`${themeFlagFolder(theme)}/${img.dataset.country}.svg${theme==='2023-v2'?'?v=20261208-v2-sequence4':''}`;});
     if(theme==='2013'&&!isMobile()&&!reduced)for(const id of ['malmoCrystalTexture','malmoRowErase','malmoRowReturn','malmoPlateCrystal']){const image=$(id);if(typeof image.decode==='function')image.decode().catch(()=>{});}
     if(theme==='2022'&&!isMobile()&&!reduced){prepareTurinCountry();prepareTurinWaves();}
     if(theme==='2013'&&!isMobile()&&!reduced)malmo.prepareCrystal($('malmoCrystalTexture'));
@@ -62,7 +62,7 @@
   function flag(id, parent, themed=false) {
     parent.replaceChildren();
     const img = document.createElement('img'); img.className=themed?'flag-image':'';img.dataset.country=id;
-    img.src = `${!themed?'flags':parent.id==='mainFlag'&&['2013','2019','2021','2022','2023-v2','2024','2025'].includes(document.documentElement.dataset.theme)?'flags-native':themeFlagFolder(document.documentElement.dataset.theme)}/${id}.svg`; img.alt = ''; parent.append(img);return img;
+    img.src = `${!themed?'flags':parent.id==='mainFlag'&&['2013','2019','2021','2022','2023-v2','2024','2025'].includes(document.documentElement.dataset.theme)?'flags-native':themeFlagFolder(document.documentElement.dataset.theme)}/${id}.svg${themed&&document.documentElement.dataset.theme==='2023-v2'?'?v=20261208-v2-sequence4':''}`; img.alt = ''; parent.append(img);return img;
   }
   function setStatus(message) { $('status').textContent = message; }
   function setFeatured(country, subtitle, label, award) {
@@ -351,7 +351,7 @@
     row.classList.remove('liverpool-public-revealing','liverpool-completing');
     row.classList.remove('liverpool-entering','turin-entering','turin-awarding','lv2-bar-entering');
     row.querySelectorAll('.lv2-ribbon-stack').forEach(n=>n.remove());
-    if(v2Visible()){row.querySelector('.country-name').style.clipPath='';row.querySelector('.flag-slot').style.opacity='';}
+    if(v2Visible()){row.style.clipPath='';row.querySelector('.country-name').style.clipPath='';row.querySelector('.flag-slot').style.opacity='';}
     if(document.documentElement.dataset.theme==='2022')row.querySelector('.country-name').style.opacity='1';
     row.querySelector('.row-body').style.clipPath='inset(0)';
     row.querySelector('.row-shine').style.opacity='0';
@@ -2779,10 +2779,11 @@
   }
   const v2Visible=()=>document.documentElement.dataset.theme==='2023-v2';
   function clearLiverpoolV2() {
-    $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';
+    $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';
+    for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')])el.style.opacity='';
     $('lv2Reaction').replaceChildren();$('lv2Hosts').style.opacity='';$('countryCard').style.transform='';
     $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';
-    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack').forEach(n=>n.remove());
+    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo').forEach(n=>n.remove());
     document.querySelectorAll('.lv2-bar-entering').forEach(n=>n.classList.remove('lv2-bar-entering'));
   }
   function v2Badge(id,amount,kind='awarded') {
@@ -2794,26 +2795,51 @@
     if(!v2Visible()||isMobile()||reduced)return opening();
     const stage=document.createElement('div');stage.className='lv2-country-transition';stage.setAttribute('aria-hidden','true');
     const veil=document.createElement('div');veil.className='lv2-country-veil';
-    const art=document.createElement('img');art.className='lv2-country-heart';art.alt='';
     const colours=liverpool.countryColours(voter.id),path=liverpoolV2.heart;
-    const rings=Array.from({length:11},(_,i)=>{const scale=3.5-i*.29;return `<path d="${path}" fill="none" stroke="${colours[i%colours.length]}" stroke-width="64" transform="translate(500 500) scale(${scale}) translate(-500 -500)"/>`;}).join('');
-    art.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" overflow="visible">${rings}</svg>`);
-    const title=document.createElement('div');title.className='lv2-country-title';title.textContent=voter.name;title.style.fontSize=`${Math.min(5,104/voter.name.length)}cqw`;
-    stage.append(veil,art,title);$('broadcast').append(stage);
+    // Each echo has its own growth clock. A mask leaves the centre open on
+    // exit; scaling a single stroked SVG made a giant blank heart instead.
+    const layers=liverpoolV2.countryLayers(colours).map(layer=>{
+      const art=document.createElement('img');art.className='lv2-country-heart';art.alt='';
+      art.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" overflow="visible"><defs><mask id="ring" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><path d="${path}" fill="white"/>${layer.core?'':`<path d="${path}" fill="black" transform="translate(500 500) scale(.72) translate(-500 -500)"/>`}</mask></defs><path d="${path}" fill="${layer.colour}" mask="url(#ring)"/></svg>`);
+      art.style.transform=liverpoolV2.countryLayerFrames(layer.scale,layer.delay,layer.core)[0].transform;return {art,...layer};
+    });
+    const title=document.createElement('div');title.className='lv2-country-title';title.textContent=voter.name;title.style.fontSize=`${Math.min(7.5,140/voter.name.length)}cqw`;
+    stage.append(veil,...layers.map(l=>l.art),title);$('broadcast').append(stage);
     const t=liverpoolV2.timing,f=liverpoolV2.countryFrames();
-    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),clock.animate(art,f.heart,{duration:t.country,easing:t.ease}),clock.animate(title,f.title,{duration:t.country,easing:'linear'})]);
+    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),...layers.map(l=>clock.animate(l.art,liverpoolV2.countryLayerFrames(l.scale,l.delay,l.core),{duration:t.country,easing:'linear',commitStyles:false})),clock.animate(title,f.title,{duration:t.country,easing:'linear'})]);
     try {
       if(!await clock.wait(t.swap)||token!==runToken)return false;
-      const open=opening();return !(await paint).includes(false)&&await open&&token===runToken;
+      const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
     }finally{stage.remove();}
   }
-  async function v2ListIn(row,id,clock,token,delay) {
-    const t=liverpoolV2.timing;
+  async function v2EntrySurface(parent,clock,token,colours,finalColour,compact=false) {
+    const surface=document.createElement('span');surface.className='lv2-entry-surface';surface.setAttribute('aria-hidden','true');
+    if(!compact)surface.style.left='0';parent.append(surface);
+    try {
+      const done=await Promise.all(liverpoolV2.entryLayers(colours,finalColour).map(({colour,delay,duration})=>{
+        const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
+        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay,easing:'cubic-bezier(.25,.05,.25,1)',commitStyles:false});
+      }));
+      if(done.includes(false)||token!==runToken)return false;
+      if(compact)parent.classList.remove('lv2-list-entering');else parent.style.backgroundColor=finalColour;
+      return true;
+    }finally{surface.remove();}
+  }
+  async function v2ListIn(row,id,clock,token,delay,colours) {
+    const t=liverpoolV2.timing,name=row.querySelector('.broadcast-small-name'),total=row.querySelector('.broadcast-small-total'),badge=row.querySelector('.broadcast-small-badge'),flag=row.querySelector('.broadcast-small-flag');
+    const ink=document.createElement('span');ink.className='lv2-list-point-ink';ink.textContent=badge.textContent;badge.replaceChildren(ink);ink.style.opacity='0';
+    row.classList.add('lv2-list-entering');name.style.clipPath='inset(0 100% 0 0)';total.style.opacity='0';badge.style.opacity='0';flag.style.opacity='0';
     if(!await clock.wait(delay)||token!==runToken)return false;
     row.style.opacity='1';
-    const fronts=liverpool.countryColours(id).slice(0,3).map((colour,i)=>{const layer=document.createElement('span');layer.className='lv2-front';layer.style.background=colour;row.append(layer);return layer;});
-    const result=await Promise.all([clock.animate(row,liverpoolV2.entrance(),{duration:t.list,easing:t.ease}),...fronts.map((layer,i)=>clock.animate(layer,liverpoolV2.colourFront(i*.09),{duration:t.list,easing:t.ease})),clock.animate(row.querySelector('.broadcast-small-badge'),[{clipPath:'inset(50% 0)'},{clipPath:'inset(0)'}],{duration:360,delay:320,easing:t.ease})]);
-    fronts.forEach(n=>n.remove());return !result.includes(false)&&token===runToken;
+    const result=await Promise.all([
+      v2EntrySurface(row,clock,token,colours,'#0440ff',true),
+      clock.animate(flag,[{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:180,delay:100,easing:t.ease,commitStyles:false}),
+      clock.animate(name,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:430,delay:420,easing:'linear',commitStyles:false}),
+      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:200,delay:800,easing:t.ease,commitStyles:false}),
+      clock.animate(ink,[{opacity:0},{opacity:1}],{duration:120,delay:950,easing:'linear',commitStyles:false}),
+      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:150,delay:1000,easing:t.ease,commitStyles:false})
+    ]);
+    row.classList.remove('lv2-list-entering');return !result.includes(false)&&token===runToken;
   }
   async function v2RibbonSweep(body,clock,token,twelve=false) {
     const stack=document.createElement('span');stack.className='lv2-ribbon-stack';stack.setAttribute('aria-hidden','true');
@@ -2829,7 +2855,7 @@
       return true;
     }finally{stack.remove();}
   }
-  async function v2BoardIn(row,index,clock,token) {
+  async function v2BoardIn(row,index,clock,token,colours) {
     const t=liverpoolV2.timing;
     row.classList.add('lv2-bar-entering');
     const name=row.querySelector('.country-name'),total=row.querySelector('.score-total'),flag=row.querySelector('.flag-slot');
@@ -2837,26 +2863,36 @@
     if(!await clock.wait(t.boardDelay+(index%track.geometry.rowsPerColumn)*t.entryStagger)||token!==runToken)return false;
     row.style.opacity='1';
     const done=await Promise.all([
-      v2RibbonSweep(row.querySelector('.row-body'),clock,token),
+      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86'),
       clock.animate(name,liverpoolV2.entrance(),{duration:480,delay:180,easing:t.ease,commitStyles:false}),
       clock.animate(flag,[{opacity:0,transform:'translate3d(0,12%,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240,delay:580,easing:t.ease,commitStyles:false}),
       clock.animate(total,[{opacity:0},{opacity:1}],{duration:180,delay:680,easing:'linear',commitStyles:false})
     ]);
     row.classList.remove('lv2-bar-entering');
-    return !done.includes(false)&&token===runToken;
+    if(done.includes(false)||token!==runToken)return false;
+    name.style.clipPath='';flag.style.transform='';return true;
   }
   async function v2Reorder(clock,token,recipient=null) {
     if(!v2Visible())return batchReorder(clock,token,liverpoolV2.timing.move);
-    const next=ranked(),mobile=isMobile(),moves=[];
-    for(let to=0;to<next.length;to++){
-      const id=next[to].id,from=order.findIndex(c=>c.id===id);if(from===to)continue;
-      const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
-      moves.push(clock.animate(row,liverpoolV2.rankFrames(track,from,to,mobile),{duration:liverpoolV2.timing.move,easing:'linear',commitStyles:false}));
-    }
-    if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
-    order=next;layout();return true;
+    const next=ranked(),mobile=isMobile(),moves=[],echoes=[],wrapped=[];
+    const distance=recipient?Math.abs(order.findIndex(c=>c.id===recipient)-next.findIndex(c=>c.id===recipient)):1;
+    // The source shows a one-place swap. Longer custom climbs need more
+    // travel time, without slowing the measured one-place433ms motion.
+    const duration=liverpoolV2.timing.move+Math.min(500,Math.max(0,distance-1)*28);
+    try {
+      for(let to=0;to<next.length;to++){
+        const id=next[to].id,from=order.findIndex(c=>c.id===id);if(from===to)continue;
+        const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
+        if(!mobile&&id!==recipient&&Math.abs(from-to)===1&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn)){
+          const wrap=liverpoolV2.wrapFrames(track,from,to),echo=row.cloneNode(true);echo.classList.add('lv2-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.transform=wrap.incoming[0].transform;echo.style.clipPath=wrap.incoming[0].clipPath;$('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
+          moves.push(clock.animate(row,wrap.outgoing,{duration,easing:'linear',commitStyles:false}),clock.animate(echo,wrap.incoming,{duration,easing:'linear',commitStyles:false}));
+        }else moves.push(clock.animate(row,liverpoolV2.rankFrames(track,from,to,mobile),{duration,easing:'linear',commitStyles:false}));
+      }
+      if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
+      order=next;layout();wrapped.forEach(row=>{row.style.clipPath='inset(0)';});return true;
+    }finally{echoes.forEach(el=>el.remove());}
   }
-  async function expandLiverpoolV2(awards,clock,token) {
+  async function expandLiverpoolV2(awards,clock,token,colours) {
     const t=liverpoolV2.timing,compact=v2Visible()&&!isMobile()&&$('broadcast').dataset.broadcastView==='compact';
     const origins=compact?new Map([...broadcastRows].map(([id,row])=>[id,row.getBoundingClientRect()])):new Map();
     awards.forEach(([id,p])=>{scores[id]+=p;numberTo(id,scores[id]);v2Badge(id,p);});
@@ -2869,7 +2905,7 @@
     const moves=[clock.animate($('lv2Hosts'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'})];
     order.forEach((country,index)=>{
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
-      if(!origin){moves.push(v2BoardIn(row,index,clock,token));return;}
+      if(!origin){moves.push(v2BoardIn(row,index,clock,token,colours));return;}
       const ordinal=[...broadcastRows.keys()].indexOf(country.id);
       moves.push((async()=>{
         if(!await clock.wait(ordinal*t.boardStagger)||token!==runToken)return false;
@@ -2931,16 +2967,21 @@
     v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);
   }
   async function performLiverpoolV2(event,token,clock) {
-    const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
+    const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id],colours=liverpool.countryColours(voter.id);
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
         const opening=async()=>{
           if(token!==runToken)return false;
           onAirJury=event.index;clearInset();clearAwards();$('broadcast').dataset.v2Overview='false';phase='jury';setFeatured(voter,'Liverpool 2023 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
-          $('countryCaption').textContent=voter.name;$('lv2Location').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');updateProgress();tone('small');
+          $('countryCaption').textContent=voter.name;$('lv2Location').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
           if(!await clock.wait(t.intro)||token!==runToken)return false;
-          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,i*t.stagger):Promise.resolve(true)))).includes(false))return false;
+          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,i*t.stagger,colours):Promise.resolve(true)))).includes(false))return false;
+          if(!isMobile()&&!reduced){
+            if(!await clock.wait(t.mediaWait)||token!==runToken)return false;
+            $('broadcast').dataset.v2Media='true';
+            if((await Promise.all([$('onAir'),$('lv2Hosts'),$('lv2Location')].map(el=>clock.animate(el,[{opacity:0},{opacity:1}],{duration:t.media,easing:'linear',commitStyles:false})))).includes(false)||token!==runToken)return false;
+          }
           return await clock.wait(t.read)&&token===runToken;
         };
         if(!await v2Country(voter,clock,token,opening))return;
@@ -2948,7 +2989,7 @@
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
       }
-      if(!await expandLiverpoolV2(awards,clock,token))return;
+      if(!await expandLiverpoolV2(awards,clock,token,colours))return;
       pendingBoard=null;setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12);focusAward(id);tone('twelve');

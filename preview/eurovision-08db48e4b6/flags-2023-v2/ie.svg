@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><defs><g id="v2-flag-art">
-  <g fill-rule="evenodd" stroke-width="1pt">
-    <path fill="#fff" d="M0 0h512v512H0z"/>
-    <path fill="#009A49" d="M0 0h170.7v512H0z"/>
-    <path fill="#FF7900" d="M341.3 0H512v512H341.3z"/>
-  </g>
-</g></defs><svg x="0" width="7" height="64" viewBox="0.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="7" width="64" height="64" viewBox="0 0 512 512" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="71" width="7" height="64" viewBox="511.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><path fill="#ff883e" d="M0 0h78v64H0z"/><path fill="#169b62" d="M0 0h23v64H0z"/><path fill="#fff" d="M23 0h36v64H23z"/></svg>

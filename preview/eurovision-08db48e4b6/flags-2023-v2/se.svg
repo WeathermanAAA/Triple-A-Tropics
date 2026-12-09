@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><defs><g id="v2-flag-art">
-  <path fill="#005293" d="M0 0h512v512H0z"/>
-  <path fill="#fecb00" d="M134 0v204.8H0v102.4h134V512h102.4V307.2H512V204.8H236.4V0z"/>
-</g></defs><svg x="0" width="7" height="64" viewBox="0.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="7" width="64" height="64" viewBox="0 0 512 512" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="71" width="7" height="64" viewBox="511.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><g transform="translate(-3.666667 -0.000000) scale(0.133333333)">
+  <path fill="#005293" d="M0 0h640v480H0z"/>
+  <path fill="#fecb00" d="M176 0v192H0v96h176v192h96V288h368v-96H272V0z"/>
+</g></svg>

@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-09T04:52:03Z"
+updated: "2026-12-09T05:26:49Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Refined V2 twelve landing and bar settling: independent numeral/carrier motion, exact point-box destination, measured accelerating ribbon fronts, sampled return curves and no dark retirement flash. All five simulator tests pass; desktop/mobile and playback regressions checked. Votes, odds, original2023, credits and noindex retained."
+    note: "Reworked V2 country/list/board sequence from native reference frames: nested hearts, covered map handoff, independent entrance layers, dark unawarded bars, wrapped column boundaries, corrected font features and clean78:64 flags. All five simulator tests plus focused lifecycle/rank checks pass; desktop/mobile verified. Votes, odds, credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

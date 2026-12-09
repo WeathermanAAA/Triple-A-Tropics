@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><defs><g id="v2-flag-art">
-  <path fill="#f93" d="M0 0h512v170.7H0z"/>
-  <path fill="#fff" d="M0 170.7h512v170.6H0z"/>
-  <path fill="#128807" d="M0 341.3h512V512H0z"/>
-  <g transform="translate(256 256)scale(3.41333)">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><g transform="translate(-3.666667 -0.000000) scale(0.133333333)">
+  <path fill="#f93" d="M0 0h640v160H0z"/>
+  <path fill="#fff" d="M0 160h640v160H0z"/>
+  <path fill="#128807" d="M0 320h640v160H0z"/>
+  <g transform="matrix(3.2 0 0 3.2 320 240)">
     <circle r="20" fill="#008"/>
     <circle r="17.5" fill="#fff"/>
     <circle r="3.5" fill="#008"/>
@@ -22,4 +22,4 @@
     <use xlink:href="#in-d" width="100%" height="100%" transform="rotate(120)"/>
     <use xlink:href="#in-d" width="100%" height="100%" transform="rotate(-120)"/>
   </g>
-</g></defs><svg x="0" width="7" height="64" viewBox="0.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="7" width="64" height="64" viewBox="0 0 512 512" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="71" width="7" height="64" viewBox="511.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg></svg>
+</g></svg>

@@ -4,10 +4,10 @@
   'use strict';
   // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 22.15–24.0;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
-  const timing=Object.freeze({intro:180,list:680,stagger:125,read:350,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,
-    reaction:600,flight:1200,washStart:14000/30,wash:21000/30,totalOut:23000/30,totalWait:200,number:5000/30,move:13000/30,hold:760,retire:320,country:2900,swap:1950,
+  const timing=Object.freeze({intro:950,list:1150,stagger:100,read:350,media:600,mediaWait:400,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,
+    reaction:600,flight:1200,washStart:14000/30,wash:21000/30,totalOut:23000/30,totalWait:200,number:5000/30,move:13000/30,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
-  const heart='M500 190C360 10 90 50 90 310C90 545 330 740 500 900C670 740 910 545 910 310C910 50 640 10 500 190Z';
+  const heart='M465 220C355 65 165 100 145 310C120 525 320 735 495 900C665 730 855 505 850 310C846 85 620 25 465 220Z';
   function entrance(){return [{clipPath:'polygon(0 0,0 0,0 100%,0 100%)',opacity:1},{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',opacity:1}];}
   function colourFront(lag=0){return [{offset:0,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:lag,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:1,transform:'translate3d(140%,0,0) skewX(-18deg)'}];}
   // Native frame measurements (41.567–42.767). X and Y are independent:
@@ -85,8 +85,8 @@
   // Static curved apertures ride GPU transforms. Successive sheets cover one
   // another under the live country lettering; no canvas/raster score copies.
   function ribbonLayers(twelve=true){return (twelve?
-    [['#f6fc00',0,10000/30],['#ed008c',2000/30,10000/30],['#080844',4000/30,10000/30],['#1039fa',6000/30,10000/30],['#ed008c',11000/30,10000/30]]:
-    [['#f6fc00',0,390],['#ed008c',100,390],['#080844',200,390],['#1039fa',340,560]]
+    [['#fef902',0,10000/30],['#fe008c',2000/30,10000/30],['#04025d',4000/30,10000/30],['#0440ff',6000/30,10000/30],['#fe008c',11000/30,10000/30]]:
+    [['#fef902',0,390],['#fe008c',100,390],['#04025d',200,390],['#0440ff',340,560]]
   ).map(([colour,delay,duration])=>({colour,delay,duration}));}
   function ribbonFrames(twelve=false){
     if(!twelve)return [{transform:'translate3d(-110%,0,0)'},{transform:'translate3d(0%,0,0)'}];
@@ -96,10 +96,32 @@
       transform:`translate3d(${+((x/530-1.2)/1.2*100).toFixed(5)}%,0,0)`
     }));
   }
+  // Country sting19.1–22.2: nested FILLED hearts, not stroked rings
+  // with an expanding empty centre. Outer echoes grow before the inner mark.
+  function countryLayers(colours){
+    const palette=[colours[0],'#fff',colours[1],colours[2],'#fff'];
+    return [11,9,7.6,6.4,5.4,4.5,3.75,3.1,2.6,2.1,1.8,1.55,1.34,1.16,1,.85,.7,.56].map((scale,i)=>({colour:palette[i%palette.length],scale,delay:(17-i)*20,core:i===17}));
+  }
+  function countryLayerFrames(scale,delay,core=false){
+    const frame=(ms,s,opacity=1)=>({offset:ms/timing.country,transform:`translate3d(0,0,0) rotate(18deg) scale(${s})`,opacity});
+    return [frame(0,.001,0),frame(delay,.001,0),frame(400+delay,scale*.22),frame(900+delay,scale),frame(1900,scale),frame(1960,scale*3,core?0:1),frame(2400,scale*100,core?0:1),frame(3100,scale*300,core?0:1)];
+  }
   function countryFrames(){return {
-    heart:[{offset:0,transform:'translate3d(-10%,16%,0) rotate(-18deg) scale(.03)',opacity:0},{offset:.12,transform:'translate3d(-7%,13%,0) rotate(-16deg) scale(.32)',opacity:1},{offset:.42,transform:'translate3d(0,0,0) rotate(-12deg) scale(1)',opacity:1},{offset:.63,transform:'translate3d(0,0,0) rotate(-12deg) scale(1)',opacity:1},{offset:1,transform:'translate3d(0,-15%,0) rotate(-8deg) scale(9)',opacity:1}],
-    title:[{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.37,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.51,clipPath:'inset(0)',opacity:1},{offset:.83,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0 0 0 100%)',opacity:1}],
-    veil:[{offset:0,opacity:0},{offset:.2,opacity:0},{offset:.42,opacity:1},{offset:.67,opacity:1},{offset:1,opacity:0}]
+    heart:countryLayerFrames(1,0),
+    title:[{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:1250/3100,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:1700/3100,clipPath:'inset(0)',opacity:1},{offset:2400/3100,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0 0 0 100%)',opacity:1}],
+    veil:[{offset:0,opacity:0},{offset:500/3100,opacity:0},{offset:900/3100,opacity:1},{offset:2100/3100,opacity:1},{offset:2400/3100,opacity:0},{offset:1,opacity:0}]
   };}
-  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames});
+  function entryLayers(colours,finalColour='#0440ff'){
+    // Same voting-country palette across all nine plates, ending in blue.
+    return [colours[1],'#fff',colours[0],colours[2],finalColour].map((colour,i)=>({colour,delay:i*70,duration:410}));
+  }
+  function entryFrames(){return [{transform:'translate3d(-100%,0,0)'},{transform:'translate3d(0%,0,0)'}];}
+  function wrapFrames(track,from,to){
+    const down=to>from,step=112.5,curve=rankFrames(track,0,1,false);
+    const outBase=track.transformAt(from).match(/-?[\d.]+/g).map(Number),inBase=track.transformAt(to).match(/-?[\d.]+/g).map(Number);
+    const outgoing=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1);return {offset:f.offset,transform:`translate(${outBase[0]}%, ${outBase[1]+y}%)`,clipPath:`inset(${down?0:Math.min(100,-y)}% 0 ${down?Math.min(100,y):0}% 0)`};});
+    const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?Math.min(100,-remain):0}% 0 ${down?0:Math.min(100,remain)}% 0)`};});
+    return {outgoing,incoming};
+  }
+  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,entryLayers,entryFrames,wrapFrames});
 });
