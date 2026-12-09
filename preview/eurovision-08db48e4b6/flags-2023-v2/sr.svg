@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><defs><g id="v2-flag-art">
+  <path fill="#377e3f" d="M0 0h512v512H0z"/>
+  <path fill="#fff" d="M0 102.4h512v307.2H0z"/>
+  <path fill="#b40a2d" d="M0 153.6h512v204.8H0z"/>
+  <path fill="#ecc81d" d="m255.9 163.4 60.2 185.2-157.6-114.5h194.8L195.7 348.6z"/>
+</g></defs><svg x="0" width="7" height="64" viewBox="0.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="7" width="64" height="64" viewBox="0 0 512 512" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg><svg x="71" width="7" height="64" viewBox="511.0 0.0 1 512.0" preserveAspectRatio="none"><use xlink:href="#v2-flag-art"/></svg></svg>

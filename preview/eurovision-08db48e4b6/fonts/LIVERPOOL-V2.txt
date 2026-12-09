@@ -1,0 +1,9 @@
+Liverpool 2023 V2 / Erwin Rietveld concept
+
+The free Source Sans 3 variable font is used at weight 700, with its cv01 alternate capital I. This approximates the humanist uppercase reference lettering without requiring a commercial font. Text and points remain live vector glyphs at every resolution.
+
+Source Sans 3: Adobe / Frank Grießhammer, SIL Open Font License 1.1.
+Bundled license: SOURCE-SANS-LICENSE.txt
+https://github.com/adobe-fonts/source-sans
+
+Design reference: Erwin Rietveld, Eurovision 2023 scoreboard voting animation concept, https://www.youtube.com/watch?v=aohd5OugvYM

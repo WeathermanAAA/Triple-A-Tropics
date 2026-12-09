@@ -110,8 +110,10 @@
     // weight, without inventing a score or treating missing history as failure.
     const neutral = knownTotals.length ? (knownTotals[middle] + knownTotals[Math.max(0, Math.ceil(knownTotals.length / 2) - 1)]) / 2 : 100;
     const draw=countries.map(country=>({id:country.id,value:seededRandom(JSON.stringify([seed,'odds',country.id]))()})).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id));
+    // A clear favourite gets a stronger starting price; stage noise, shocks
+    // and voter tastes still decide the outcome. Other presets are unchanged.
     const weights = countries.map(country => ['random','open','frontrunner'].includes(key) ?
-      (key==='frontrunner'&&country.id===draw[0].id?countries.length*1.15:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
+      (key==='frontrunner'&&country.id===draw[0].id?countries.length*1.85:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
       Math.pow(Math.max(0, Number.isFinite(country.total) ? country.total : neutral) + 20, 1.75));
     const sum = weights.reduce((a, b) => a + b, 0);
     const decimalOdds = weights.map(weight => Math.max(1.01, Math.round(sum / weight * 100) / 100));

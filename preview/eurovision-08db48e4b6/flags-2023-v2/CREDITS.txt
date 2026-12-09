@@ -1,0 +1,1 @@
+2023 V2 flags: MIT flag-icons square-composed sources, from flags-2021. Adapted to the 78:64 plates in Erwin Rietveld’s 2023 concept. Emblems keep square-source proportions; only outer edges are extended. Original MIT license remains in flags/LICENSE.txt.

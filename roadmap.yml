@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-09T02:49:52Z"
+updated: "2026-12-09T04:10:01Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Vienna2015 native-frame rank timing, edge-wrapped neighbours, softened point pills and recovered moving backdrop. All five simulator test files and desktop/mobile checks pass. Reported41-voter contest and200 seeded contests match pre-suspense ballots/totals in every order. No scoring edits; credits and noindex retained."
+    note: "Added separately selectable2023 V2 from Erwin Rietveld’s authorized concept: blue/yellow bars, compact-to-board transfer, pink12 flight, country hearts and free typography. Clear frontrunner preset strengthened with user approval; saved odds and suspense ordering remain unchanged. Desktop/mobile and playback checks pass; credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

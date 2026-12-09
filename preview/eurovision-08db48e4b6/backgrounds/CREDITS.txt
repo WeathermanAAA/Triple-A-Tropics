@@ -718,3 +718,21 @@ Bold Scandinavia / Uncut; TV graphics SVT; voting graphics VXO.
 https://boldscandinavia.com/work/eurovision-2024
 Existing flag-icons artwork (flags-2014) retains its MIT credits.
 Unofficial fan recreation; broadcaster rights remain with their owners.
+
+
+Liverpool 2023 V2 — Erwin Rietveld concept (added 2026-12-08)
+Reference: https://www.youtube.com/watch?v=aohd5OugvYM
+“Eurovision 2023 scoreboard voting animation concept / motion design”
+Author: Erwin Rietveld / @erwrie. User reports permission to reproduce this design.
+The reference credits branding to Superunion / Starlight Creative and footage
+from Eurovision 2021 / NPO-NOS-AvroTros. Existing official 2023 theme is separate.
+
+liverpool-v2-hosts.mp4 and .jpg: silent crop of 25.5–29.9 seconds, hosts window
+x552,y96,width816,height492. No original result numbers or ballot are included.
+liverpool-v2-ribbons.svg and liverpool-v2-heart.svg: newly coded scalable
+reconstructions, animated in CSS. Country stings use national-colour vector
+heart rings and live lettering. These are not original production masters.
+liverpool-v2-map.svg: flat Europe silhouette from public-domain Natural Earth,
+using the same world-110m source already credited for the other map backgrounds.
+The concept has no public sequence: V2 public graphics adapt its overview board.
+Rehearsal images keep their existing photographer/source credits.
