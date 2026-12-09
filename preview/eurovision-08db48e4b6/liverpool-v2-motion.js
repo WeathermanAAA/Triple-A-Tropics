@@ -73,16 +73,18 @@
   // Switzerland's complete plate y633→75, sampled every two source frames.
   // Its acceleration is later and its settling tail longer than ease-in-out.
   const transferSamples=Object.freeze([633,631,619,599,567,523,463,393,317,247,187,143,111,91,79,75]);
-  function transferFrames(base,dx,dy){return smoothSamples(transferSamples.map((y,i)=>[i*2000/30,(y-75)/558]),timing.board,([left])=>({
-    transform:`${base} translate3d(${+(dx*left).toFixed(5)}px,${+(dy*left).toFixed(5)}px,0)`
-  }));}
-  function rankFrames(track,from,to,mobile){
-    const a=track.transformAt(from,mobile).match(/-?[\d.]+/g).map(Number);
-    const b=track.transformAt(to,mobile).match(/-?[\d.]+/g).map(Number);
-    // France 43.133–43.567, y148→76. Same clock for displaced neighbors.
-    const samples=[0,2,4,6,12,20,31,42,52,60,66,70,72,72];
-    return smoothSamples(samples.map((y,i)=>[i*1000/30,y]),timing.move,([y])=>({transform:`translate(${a[0]+(b[0]-a[0])*y/72}%, ${a[1]+(b[1]-a[1])*y/72}%)`,opacity:1}));
-  }
+  // Fit one continuous native curve to the source poses. Following each
+  // rounded video-frame coordinate introduced velocity ripples on long climbs.
+  // Maximum source error: transfer1.61px/558px; rank1.39px/72px.
+  const transferEase='cubic-bezier(.51,0,.49,1)',rankEase='cubic-bezier(.5,0,.49,1)';
+  function transferFrames(base,dx,dy){return [
+    {offset:0,transform:`${base} translate3d(${dx}px,${dy}px,0)`,easing:transferEase},
+    {offset:1,transform:`${base} translate3d(0px,0px,0)`}
+  ];}
+  function rankFrames(track,from,to,mobile){return [
+    {offset:0,transform:track.transformAt(from,mobile),opacity:1,easing:rankEase},
+    {offset:1,transform:track.transformAt(to,mobile),opacity:1}
+  ];}
   // Static curved apertures ride GPU transforms. Successive sheets cover one
   // another under the live country lettering; no canvas/raster score copies.
   function ribbonLayers(twelve=true){return (twelve?
@@ -203,8 +205,8 @@
   function wrapFrames(track,from,to){
     const down=to>from,step=112.5,curve=rankFrames(track,0,1,false);
     const outBase=track.transformAt(from).match(/-?[\d.]+/g).map(Number),inBase=track.transformAt(to).match(/-?[\d.]+/g).map(Number);
-    const outgoing=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1);return {offset:f.offset,transform:`translate(${outBase[0]}%, ${outBase[1]+y}%)`,clipPath:`inset(${down?0:Math.min(100,-y)}% 0 ${down?Math.min(100,y):0}% 0)`};});
-    const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?Math.min(100,-remain):0}% 0 ${down?0:Math.min(100,remain)}% 0)`};});
+    const outgoing=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${outBase[0]}%, ${outBase[1]+y}%)`,clipPath:`inset(${down?0:-y}% 0 ${down?y:0}% 0)`};});
+    const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?-remain:0}% 0 ${down?0:remain}% 0)`};});
     return {outgoing,incoming};
   }
   return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,curvedReveal,listDelay,mediaFrames,entryLayers,entryFrames,wrapFrames});

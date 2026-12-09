@@ -2827,13 +2827,13 @@
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
     }finally{stage.remove();}
   }
-  async function v2EntrySurface(parent,clock,token,colours,finalColour,compact=false) {
+  async function v2EntrySurface(parent,clock,token,colours,finalColour,compact=false,baseDelay=0) {
     const surface=document.createElement('span');surface.className='lv2-entry-surface';surface.setAttribute('aria-hidden','true');
     if(!compact)surface.style.left='0';parent.append(surface);
     try {
       const done=await Promise.all(liverpoolV2.entryLayers(colours,finalColour).map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
-        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay,easing:'linear',commitStyles:false});
+        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay:baseDelay+delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
       if(compact)parent.classList.remove('lv2-list-entering');else parent.style.backgroundColor=finalColour;
@@ -2888,13 +2888,15 @@
     row.classList.add('lv2-bar-entering');
     const name=row.querySelector('.country-name'),total=row.querySelector('.score-total'),flag=row.querySelector('.flag-slot');
     name.style.clipPath='inset(0 100% 0 0)';total.style.opacity='0';flag.style.opacity='0';
-    if(!await clock.wait(t.boardDelay+(index%track.geometry.rowsPerColumn)*t.entryStagger)||token!==runToken)return false;
+    const delay=t.boardDelay+(index%track.geometry.rowsPerColumn)*t.entryStagger;
+    // Prepare every entrance before any travelling bar starts. Native delays
+    // avoid allocating new ribbon layers on later frames of the transfer.
     row.style.opacity='1';
     const done=await Promise.all([
-      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86'),
-      clock.animate(name,liverpoolV2.entrance(),{duration:480,delay:180,easing:t.ease,commitStyles:false}),
-      clock.animate(flag,[{opacity:0,transform:'translate3d(0,12%,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240,delay:580,easing:t.ease,commitStyles:false}),
-      clock.animate(total,[{opacity:0},{opacity:1}],{duration:180,delay:680,easing:'linear',commitStyles:false})
+      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86',false,delay),
+      clock.animate(name,liverpoolV2.entrance(),{duration:480,delay:delay+180,easing:t.ease,commitStyles:false}),
+      clock.animate(flag,[{opacity:0,transform:'translate3d(0,12%,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240,delay:delay+580,easing:t.ease,commitStyles:false}),
+      clock.animate(total,[{opacity:0},{opacity:1}],{duration:180,delay:delay+680,easing:'linear',commitStyles:false})
     ]);
     row.classList.remove('lv2-bar-entering');
     if(done.includes(false)||token!==runToken)return false;
@@ -2935,13 +2937,13 @@
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
       if(!origin){moves.push(v2BoardIn(row,index,clock,token,colours));return;}
       const ordinal=[...broadcastRows.keys()].indexOf(country.id);
-      moves.push((async()=>{
-        if(!await clock.wait(ordinal*t.boardStagger)||token!==runToken)return false;
-        // Switch between matching-sized faces in the same paint. Keep the
-        // returning plate above stationary bars and their entrance ribbons.
-        broadcastRows.get(country.id).style.opacity='0';row.style.opacity='1';row.style.zIndex='7';
-        return clock.animate(row,liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top),{duration:t.board,easing:'linear',commitStyles:false});
-      })());
+      const frames=liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top);
+      // One matching-sized permanent face holds at the compact pose before
+      // its native delay, travels, then stays at the landing. No timed DOM
+      // swaps or texture creation while the other bars are in flight.
+      row.style.transform=frames[0].transform;row.style.opacity='1';row.style.zIndex='7';
+      broadcastRows.get(country.id).style.opacity='0';
+      moves.push(clock.animate(row,frames,{duration:t.board,delay:ordinal*t.boardStagger,easing:'linear',commitStyles:false}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     clearBroadcastInset();layout();syncBackdrop();return true;
