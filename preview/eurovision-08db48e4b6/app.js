@@ -2822,7 +2822,7 @@
       const done=await Promise.all(liverpoolV2.ribbonLayers(twelve).map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-ribbon';sheet.style.background=colour;
         sheet.style.transform='translate3d(-110%,0,0)';stack.append(sheet);
-        return clock.animate(sheet,liverpoolV2.ribbonFrames(),{duration,delay,easing:'cubic-bezier(.42,0,.58,1)',commitStyles:false});
+        return clock.animate(sheet,liverpoolV2.ribbonFrames(twelve),{duration,delay,easing:twelve?'linear':'cubic-bezier(.42,0,.58,1)',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
       if(twelve){const fill=body.querySelector('.award-fill');fill.style.opacity='1';fill.style.clipPath='inset(0)';}
@@ -2876,7 +2876,7 @@
         // Switch between matching-sized faces in the same paint. Keep the
         // returning plate above stationary bars and their entrance ribbons.
         broadcastRows.get(country.id).style.opacity='0';row.style.opacity='1';row.style.zIndex='7';
-        return clock.animate(row,liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top),{duration:t.board,easing:t.rankEase,commitStyles:false});
+        return clock.animate(row,liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top),{duration:t.board,easing:'linear',commitStyles:false});
       })());
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
@@ -2892,12 +2892,18 @@
         clock.animate($('lv2Reaction'),[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.reaction,easing:t.ease,commitStyles:false})
       ])).includes(false)||token!==runToken)return false;
       $('countryCard').style.clipPath=''; // Settled crop belongs only to V2 CSS.
+      if(!v2Visible()||isMobile()){v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);}
       // Fly directly to the permanent points column. The source never stops
       // over the country name or adds a second horizontal leg.
-      const frame=$('broadcast').getBoundingClientRect(),start=$('lv2TwelveDock').getBoundingClientRect(),end=row.getBoundingClientRect();
-      const width=end.width*.12682927,height=end.height,x=end.left+end.width*(1-.15609756-.12682927),y=end.top;
-      const flyer=document.createElement('span');flyer.className='lv2-flying-twelve';flyer.textContent='12';flyer.setAttribute('aria-hidden','true');
+      const frame=$('broadcast').getBoundingClientRect(),start=$('lv2TwelveDock').getBoundingClientRect(),end=row.querySelector('.award-tile').getBoundingClientRect();
+      const {width,height}=end,x=end.left,y=end.top,sx=start.width/width,sy=start.height/height;
+      const flyer=document.createElement('span');flyer.className='lv2-flying-twelve';flyer.setAttribute('aria-hidden','true');
+      const ink=document.createElement('span');ink.className='lv2-flight-ink';ink.textContent='12';flyer.append(ink);
       Object.assign(flyer.style,{left:`${(x-frame.left)/frame.width*100}%`,top:`${(y-frame.top)/frame.height*100}%`,width:`${width/frame.width*100}%`,height:`${height/frame.height*100}%`});
+      const flightFrames=liverpoolV2.flight(start.left+start.width/2-x-width/2,start.top+start.height/2-y-height/2,sx,sy),inkFrames=liverpoolV2.flightInk(sx,sy);
+      // Establish the dock pose before attaching. No frame may expose the
+      // replacement at its landing point before native animations start.
+      flyer.style.transform=flightFrames[0].transform;ink.style.transform=inkFrames[0].transform;
       $('broadcast').append(flyer);$('broadcast').dataset.v2Awarded='true';
       const wash=async()=>{
         if(!await clock.wait(t.washStart)||token!==runToken)return false;
@@ -2906,11 +2912,12 @@
       };
       const conceal=async()=>{
         if(!await clock.wait(t.totalOut)||token!==runToken)return false;
-        return clock.animate(total,[{opacity:1},{opacity:0}],{duration:90,easing:'linear',commitStyles:false});
+        total.style.opacity='0';return true;
       };
       try {
         if((await Promise.all([
-          clock.animate(flyer,liverpoolV2.flight(start.left+start.width/2-x-width/2,start.top+start.height/2-y-height/2,start.width/width,start.height/height),{duration:t.flight,easing:'linear',commitStyles:false}),
+          clock.animate(flyer,flightFrames,{duration:t.flight,easing:'linear',commitStyles:false}),
+          clock.animate(ink,inkFrames,{duration:t.flight,easing:'linear',commitStyles:false}),
           wash(),conceal()
         ])).includes(false)||token!==runToken)return false;
         row.querySelector('.award-tile').style.opacity='1';
@@ -2919,7 +2926,7 @@
       // the name live avoids a one-frame blank during the colour handoff.
       if(!await clock.wait(t.totalWait)||token!==runToken)return false;
       scores[id]+=12;numberTo(id,scores[id]);
-      return await clock.animate(total,[{opacity:1,transform:'scaleY(.02)'},{opacity:1,transform:'scaleY(1)'}],{duration:t.number,easing:t.ease,commitStyles:false})&&token===runToken;
+      return await clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:t.number,easing:t.ease,commitStyles:false})&&token===runToken;
     }
     v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);
   }

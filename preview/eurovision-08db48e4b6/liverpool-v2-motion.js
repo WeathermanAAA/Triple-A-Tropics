@@ -5,7 +5,7 @@
   // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 22.15–24.0;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
   const timing=Object.freeze({intro:180,list:680,stagger:125,read:350,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,
-    reaction:600,flight:1200,washStart:14000/30,wash:22000/30,totalOut:700,totalWait:160,number:200,move:13000/30,hold:760,retire:320,country:2900,swap:1950,
+    reaction:600,flight:1200,washStart:14000/30,wash:21000/30,totalOut:23000/30,totalWait:200,number:5000/30,move:13000/30,hold:760,retire:320,country:2900,swap:1950,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   const heart='M500 190C360 10 90 50 90 310C90 545 330 740 500 900C670 740 910 545 910 310C910 50 640 10 500 190Z';
   function entrance(){return [{clipPath:'polygon(0 0,0 0,0 100%,0 100%)',opacity:1},{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',opacity:1}];}
@@ -46,15 +46,35 @@
       return {offset:ms/duration,...paint(v)};
     });
   }
+  function flightScale(size,start,end,nativeStart,nativeEnd){
+    // Preserve both actual DOM endpoints, including fractional responsive
+    // dimensions. A forced final scale(1) creates a visible last-frame snap.
+    return end+(start-end)*(size-nativeEnd)/(nativeStart-nativeEnd);
+  }
   function flight(dx,dy,sx,sy){return smoothSamples(flightSamples,timing.flight,([x,y,w,h])=>({
-    transform:`translate3d(${+(dx*(1032-x)/586).toFixed(5)}px,${+(dy*(y-178)/763).toFixed(5)}px,0) scale(${+(sx*w/116).toFixed(6)},${+(sy*h/86).toFixed(6)})`
-  })).map((f,i,all)=>i===all.length-1?{...f,transform:'translate3d(0,0,0) scale(1,1)'}:f);}
-  // The compact-to-full transfer is a complete plate, not separately moving
-  // flag/ink. Measurements follow Switzerland y633→75, 30.0–31.0 seconds.
-  function transferFrames(base,dx,dy){return [
-    {transform:`${base} translate3d(${dx}px,${dy}px,0)`},
-    {transform:`${base} translate3d(0px,0px,0)`}
-  ];}
+    transform:`translate3d(${+(dx*(1032-x)/586).toFixed(5)}px,${+(dy*(y-178)/763).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`
+  }));}
+  function flightInk(sx,sy){
+    // The source's pink plate grows around the numeral. Its white ink stays
+    // about49px tall through the turn, then contracts to34px near the row.
+    const ink=[[0,49],[800,49],[866.667,47],[933.333,45],[1000,42],[1066.667,40],[1133.333,36],[1200,34]];
+    const scales=smoothSamples(ink,timing.flight,([h])=>({height:h}));
+    const plate=flight(0,0,sx,sy);
+    return plate.map(frame=>{
+      const ms=frame.offset*timing.flight;
+      let i=0;while(i<scales.length-2&&scales[i+1].offset<frame.offset)i++;
+      const a=scales[i],b=scales[i+1],t=(frame.offset-a.offset)/(b.offset-a.offset);
+      const h=a.height+(b.height-a.height)*t;
+      const [x,y]=frame.transform.match(/scale\(([^)]+)\)/)[1].split(',').map(Number);
+      return {offset:ms/timing.flight,transform:`scale(${+(h/34/x).toFixed(6)},${+(h/34/y).toFixed(6)})`};
+    });
+  }
+  // Switzerland's complete plate y633→75, sampled every two source frames.
+  // Its acceleration is later and its settling tail longer than ease-in-out.
+  const transferSamples=Object.freeze([633,631,619,599,567,523,463,393,317,247,187,143,111,91,79,75]);
+  function transferFrames(base,dx,dy){return smoothSamples(transferSamples.map((y,i)=>[i*2000/30,(y-75)/558]),timing.board,([left])=>({
+    transform:`${base} translate3d(${+(dx*left).toFixed(5)}px,${+(dy*left).toFixed(5)}px,0)`
+  }));}
   function rankFrames(track,from,to,mobile){
     const a=track.transformAt(from,mobile).match(/-?[\d.]+/g).map(Number);
     const b=track.transformAt(to,mobile).match(/-?[\d.]+/g).map(Number);
@@ -65,14 +85,21 @@
   // Static curved apertures ride GPU transforms. Successive sheets cover one
   // another under the live country lettering; no canvas/raster score copies.
   function ribbonLayers(twelve=true){return (twelve?
-    [['#f6fc00',0,350],['#ed008c',80,310],['#080844',170,300],['#1039fa',235,300],['#ed008c',400,timing.wash-400]]:
+    [['#f6fc00',0,10000/30],['#ed008c',2000/30,10000/30],['#080844',4000/30,10000/30],['#1039fa',6000/30,10000/30],['#ed008c',11000/30,10000/30]]:
     [['#f6fc00',0,390],['#ed008c',100,390],['#080844',200,390],['#1039fa',340,560]]
   ).map(([colour,delay,duration])=>({colour,delay,duration}));}
-  function ribbonFrames(){return [{transform:'translate3d(-110%,0,0)'},{transform:'translate3d(0%,0,0)'}];}
+  function ribbonFrames(twelve=false){
+    if(!twelve)return [{transform:'translate3d(-110%,0,0)'},{transform:'translate3d(0%,0,0)'}];
+    // Source edge across the530px name plate: a slow curved lead-in followed
+    // by a rapid sweep. Every subsequent colour follows the same trajectory.
+    return smoothSamples([0,6,14,24,36,54,80,120,306,490,556].map((x,i)=>[i*1000/30,x]),10000/30,([x])=>({
+      transform:`translate3d(${+((x/530-1.2)/1.2*100).toFixed(5)}%,0,0)`
+    }));
+  }
   function countryFrames(){return {
     heart:[{offset:0,transform:'translate3d(-10%,16%,0) rotate(-18deg) scale(.03)',opacity:0},{offset:.12,transform:'translate3d(-7%,13%,0) rotate(-16deg) scale(.32)',opacity:1},{offset:.42,transform:'translate3d(0,0,0) rotate(-12deg) scale(1)',opacity:1},{offset:.63,transform:'translate3d(0,0,0) rotate(-12deg) scale(1)',opacity:1},{offset:1,transform:'translate3d(0,-15%,0) rotate(-8deg) scale(9)',opacity:1}],
     title:[{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.37,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.51,clipPath:'inset(0)',opacity:1},{offset:.83,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0 0 0 100%)',opacity:1}],
     veil:[{offset:0,opacity:0},{offset:.2,opacity:0},{offset:.42,opacity:1},{offset:.67,opacity:1},{offset:1,opacity:0}]
   };}
-  return Object.freeze({timing,heart,entrance,colourFront,flight,flightSamples,transferFrames,rankFrames,ribbonLayers,ribbonFrames,countryFrames});
+  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames});
 });
