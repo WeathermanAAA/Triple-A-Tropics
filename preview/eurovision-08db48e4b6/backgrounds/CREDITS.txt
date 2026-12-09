@@ -120,13 +120,18 @@ rights holders; unofficial fan recreation, no endorsement.
 VIENNA / STOCKHOLM DETAIL PASS (2026-11-27)
 Vienna source: https://www.youtube.com/watch?v=hQETFB4jV_A
 Official Eurovision Song Contest channel, ORF/EBU, Grand Final 2015.
-Source interval 10644–10652 seconds, 1280x720 / 25fps.
+Hosts source interval 10644–10652 seconds, 1280x720 / 25fps.
 Files: vienna-2015-loop.mp4, vienna-2015-broadcast.jpg,
        vienna-2015-hosts.mp4, vienna-2015-hosts.jpg.
-The recorded graphics/portrait panel is covered with a rounded matte
-(x126,y99,w1026,h488,r27); the old point tray and voter caption are removed
-with spatial interpolation. Only the outer map, lights and bokeh remain.
-The separate hosts crop is x130,y100,w680,h336. Simulator countries,
+Backdrop updated 2026-12-08: source interval 10674–10682 seconds.
+The old opaque panel matte is replaced by recovered moving backdrop detail.
+Original flags, country names, scores and pills are removed by interpolating
+between the clean gaps above and below their rows. This recovers the broad
+light/map shapes, not the hidden fine detail of the original graphics master.
+The spokesperson is covered with a rounded matte; the source point circles
+and white caption lettering are locally inpainted. No historical result
+or voting country is baked into the adapted backdrop.
+The separate hosts crop remains x130,y100,w680,h336. Simulator countries,
 portraits, totals, badges, captions and progress are independent.
 The earlier original static Europe-map artwork is retained for mobile and
 public/final layouts, and its original attribution above remains intact.

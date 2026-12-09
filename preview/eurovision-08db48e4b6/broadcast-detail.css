@@ -107,7 +107,7 @@
 }
 
 .vienna-background{display:none}
-[data-theme="2015"] .broadcast:not([data-phase="public"]):not([data-phase="final"]){background:#0b081e url('backgrounds/vienna-2015-broadcast.jpg') center/100% 100% no-repeat}
+[data-theme="2015"] .broadcast:not([data-phase="public"]):not([data-phase="final"]){background:#0b081e url('backgrounds/vienna-2015-broadcast.jpg?v=20261208-vienna2') center/100% 100% no-repeat}
 [data-theme="2015"] .broadcast:not([data-phase="public"]):not([data-phase="final"]) .vienna-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 [data-theme="2015"] .wordmark{display:none}
 [data-theme="2015"] .broadcast-panel{background:radial-gradient(ellipse at 28% 60%,#57387844,transparent 55%),linear-gradient(100deg,#07102370,#0e061f70 65%,#07081b70)}
@@ -143,3 +143,12 @@
  [data-theme="2015"] .score-row .award-tile[data-point-digits="3"]{font-size:12px}
  [data-theme="2015"] .score-row .award-tile[data-point-digits="4"]{font-size:10px}
 }
+
+/* Vienna: the recovered plate already contains the broadcast's translucent
+   panel. A second solid panel flattened its moving map and coloured flare. */
+@media(min-width:651px){
+ [data-theme="2015"] .broadcast:not([data-phase="public"]):not([data-phase="final"]) .broadcast-panel{background:transparent;box-shadow:0 0 .12cqw #e8f6ff30;border-color:#e6edf23d}
+}
+[data-theme="2015"] .score-row .row-body .score-total{justify-content:center;text-align:center}
+[data-theme="2015"] .score-row .award-fill{background:#a2a9bf}
+[data-theme="2015"] .vienna-rank-echo{pointer-events:none}

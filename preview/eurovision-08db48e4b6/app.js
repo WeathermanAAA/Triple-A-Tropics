@@ -1289,13 +1289,22 @@
   async function stagedReorder(clock,token,profile,awardId=null) {
     const next=ranked(),mobile=isMobile();
     const awardFrom=order.findIndex(c=>c.id===awardId),awardTo=next.findIndex(c=>c.id===awardId);
+    const duration=awardId&&profile.moveDuration?profile.moveDuration(track,awardFrom,awardTo,mobile):profile.timing.move;
+    const echoes=[],wrapped=[];
     const moves=next.flatMap((c,to)=>{
-      const from=order.findIndex(old=>old.id===c.id);
+      const from=order.findIndex(old=>old.id===c.id),row=rows.get(c.id);
+      const wrap=awardId&&c.id!==awardId&&profile.wrapFrames?.(track,awardFrom,awardTo,from,to,mobile);
+      if(wrap){
+        const echo=row.cloneNode(true);echo.classList.add('vienna-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.clipPath=wrap.incoming[0].clipPath;
+        $('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
+        return [clock.animate(row,wrap.outgoing,{duration,easing:profile.timing.easing}),clock.animate(echo,wrap.incoming,{duration,easing:profile.timing.easing})];
+      }
       const frames=awardId&&c.id!==awardId?profile.neighborFrames(track,awardFrom,awardTo,from,to,mobile):profile.rowFrames(track,from,to,mobile);
-      return from===to?[]:[clock.animate(rows.get(c.id),frames,{duration:awardId&&c.id!==awardId?(profile.timing.neighborMove??profile.timing.move):profile.timing.move,easing:profile.timing.easing})];
+      return from===to?[]:[clock.animate(rows.get(c.id),frames,{duration:awardId&&c.id!==awardId?(profile.timing.neighborMove??duration):duration,easing:profile.timing.easing})];
     });
-    if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
-    order=next;layout();
+    const moved=await Promise.all(moves);
+    if(moved.includes(false)||token!==runToken){echoes.forEach(el=>el.remove());return false;}
+    order=next;layout();wrapped.forEach(row=>{row.style.clipPath='inset(0)';});echoes.forEach(el=>el.remove());
     const settling=[...active].filter(id=>rows.get(id).classList.contains('vienna-focus')).map(id=>clock.animate(rows.get(id).querySelector('.award-fill'),[{opacity:1},{opacity:profile.timing.restingOpacity??.42}],{duration:profile.timing.settle,easing:'linear'}));
     if((await Promise.all(settling)).includes(false)||token!==runToken)return false;
     rows.forEach(row=>row.classList.remove('vienna-focus'));
