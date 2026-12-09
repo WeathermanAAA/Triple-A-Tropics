@@ -11,7 +11,7 @@
 [data-theme="2023-v2"] .broadcast .broadcast-content,[data-theme="2023-v2"] .broadcast:is([data-v2-overview="true"],[data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2023-v2"] .broadcast .scoreboard{position:absolute;left:28.75%;top:6.851852%;width:65.9375%;height:86.666667%;background:none;overflow:visible}
 [data-theme="2023-v2"] .score-row{width:var(--row-width);height:var(--row-height);border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;will-change:transform}
-[data-theme="2023-v2"] .row-body{inset:0 0 0 13.821138%;background:var(--v2-plate);border:0;box-shadow:none;overflow:hidden}
+[data-theme="2023-v2"] .row-body{inset:0 0 0 13.821138%;background:var(--v2-blue);border:0;box-shadow:none;overflow:hidden}
 [data-theme="2023-v2"] :is(.score-row.awarded,.score-row.public-done) .row-body{background:var(--v2-plate)}
 [data-theme="2023-v2"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.682927%;height:100%;background:none;box-shadow:none}
 [data-theme="2023-v2"] .flag-slot .flag-image{width:100%;height:100%;max-height:none;object-fit:fill;border:0;border-radius:0;box-shadow:none}
@@ -52,7 +52,7 @@
 [data-theme="2023-v2"] .lv2-twelve-dock{display:grid;position:absolute;right:0;bottom:0;width:23%;height:9.65%;place-items:center;background:var(--v2-pink);color:#fff;font:700 3.4cqw/1 LiverpoolV2,sans-serif;z-index:7}
 [data-theme="2023-v2"] .broadcast[data-broadcast-view="compact"] .lv2-twelve-dock,[data-theme="2023-v2"] .broadcast[data-v2-awarded="true"] .lv2-twelve-dock{display:none}
 .lv2-flying-twelve{position:absolute;display:grid;place-items:center;background:#ed008c;color:white;font:700 1.875cqw/1 LiverpoolV2,sans-serif;z-index:20;transform-origin:50% 50%;pointer-events:none}
-[data-theme="2023-v2"] .lv2-reaction{position:absolute;inset:51% 0 0;overflow:hidden;background:var(--v2-navy);z-index:5}
+[data-theme="2023-v2"] .lv2-reaction{position:absolute;inset:57.865169% 0 0;overflow:hidden;background:var(--v2-navy);z-index:5}
 [data-theme="2023-v2"] .lv2-reaction img{width:100%;height:100%;object-fit:contain}
 [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .lv2-reaction{display:block}
 [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .country-caption{display:none}
@@ -102,5 +102,13 @@
 [data-theme="2023-v2"] .broadcast .winner-banner p{font-size:1cqw}
 @media(max-width:650px){[data-theme="2023-v2"] .winner-banner span{font-size:10px;max-width:85px}[data-theme="2023-v2"] .winner-banner strong{font-size:24px}[data-theme="2023-v2"] .broadcast .winner-banner p{font-size:12px}}
 
-[data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .country-card{clip-path:inset(0 0 50% 0)}
-html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve){display:none}
+[data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .country-card{clip-path:inset(0 0 44.94382% 0)}
+html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve,.lv2-ribbon-stack){display:none}
+
+/* Ribbon sheets stay clipped to the name plate, never the flag or live ink. */
+.lv2-ribbon-stack{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.lv2-ribbon{position:absolute;inset:0 auto 0 0;width:120%;height:100%;will-change:transform;clip-path:polygon(0 0,100% 0,99.7% 12.5%,99.2% 25%,98.4% 37.5%,97.4% 50%,96.2% 62.5%,94.7% 75%,93% 87.5%,91% 100%,0 100%)}
+[data-theme="2023-v2"] .lv2-bar-entering .row-body{background:var(--v2-plate)}
+[data-theme="2023-v2"] .broadcast[data-broadcast-view="expanding"] .broadcast-inset:before,[data-theme="2023-v2"] .broadcast[data-broadcast-view="expanding"] .lv2-location{visibility:hidden}
+.lv2-flying-twelve{will-change:transform;backface-visibility:hidden}
+[data-theme="2023-v2"] .lv2-bar-entering .lv2-ribbon:not(:last-child){opacity:.28}
