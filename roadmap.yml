@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-09T06:12:00Z"
+updated: "2026-12-09T06:44:34Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "V2 geographic opening: all 250 country/territory anchors share the blue-land map camera; asymmetric hearts, continuous aperture clearing, title wipes and staged curved compact reveals follow reference frames. All five simulator tests and focused checks pass; desktop/mobile verified. Votes, odds, ordering, credits and noindex retained."
+    note: "V2 country and compact polish: traced leaning-heart contours, smooth clearing, overlapping column reveal, yellow/blue media wipes and a quieter looping ribbon background. The map recedes into its geographic location window. Desktop/mobile and playback controls verified; all five simulator test files and host roadmap checks pass. Votes, odds, ordering, credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

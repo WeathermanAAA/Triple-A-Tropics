@@ -2781,10 +2781,10 @@
   function clearLiverpoolV2() {
     $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';
     for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')]){el.style.opacity='';el.style.clipPath='';}
-    $('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';
+    $('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';$('lv2MapBackground').style.clipPath='';
     $('lv2Reaction').replaceChildren();$('lv2Hosts').style.opacity='';$('countryCard').style.transform='';
     $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';
-    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo').forEach(n=>n.remove());
+    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo,.lv2-media-wipe').forEach(n=>n.remove());
     document.querySelectorAll('.lv2-bar-entering').forEach(n=>n.classList.remove('lv2-bar-entering'));
   }
   function v2Badge(id,amount,kind='awarded') {
@@ -2796,8 +2796,8 @@
     const geo=window.ESCLiverpoolV2Geography,camera=geo.camera(voter.id);
     if(!camera||isMobile())return Promise.resolve(true);
     const plane=$('lv2MapPlane'),image=$('lv2MapImage'),dot=$('lv2MapDot'),label=$('lv2Location');
-    $('lv2MapBackground').style.opacity='1';
-    image.src='backgrounds/liverpool-v2-map.svg?v=20261209-v2-geography#svgView(viewBox('+camera.viewBox.map(n=>n.toFixed(5)).join(',')+'))';
+    $('lv2MapBackground').style.opacity='1';$('lv2MapBackground').style.clipPath='inset(0)';
+    image.src='backgrounds/liverpool-v2-map.svg?v=20261209-v2-flow#svgView(viewBox('+camera.viewBox.map(n=>n.toFixed(5)).join(',')+'))';
     plane.style.transform='translate3d(0,0,0) scale(1)';
     dot.style.left=`${camera.initialMarker[0]/19.2}%`;dot.style.top=`${camera.initialMarker[1]/10.8}%`;
     dot.style.width=dot.style.height=`${1.2/camera.planeEnd.scale}cqw`;dot.style.opacity='0';
@@ -2849,12 +2849,25 @@
     const result=await Promise.all([
       v2EntrySurface(row,clock,token,colours,'#0440ff',true),
       clock.animate(flag,liverpoolV2.curvedReveal().map(f=>({...f,opacity:1})),{duration:400,delay:0,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
-      clock.animate(name,liverpoolV2.curvedReveal(),{duration:400,delay:700,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
-      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:260,delay:1050,easing:t.ease,commitStyles:false}),
-      clock.animate(ink,[{transform:'translate3d(0,100%,0)'},{transform:'translate3d(0,0,0)'}],{duration:260,delay:1100,easing:t.ease,commitStyles:false}),
-      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:200,delay:1250,easing:t.ease,commitStyles:false})
+      clock.animate(name,liverpoolV2.curvedReveal(),{duration:450,delay:450,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
+      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:260,delay:950,easing:t.ease,commitStyles:false}),
+      clock.animate(ink,[{transform:'translate3d(0,100%,0)'},{transform:'translate3d(0,0,0)'}],{duration:260,delay:1050,easing:t.ease,commitStyles:false}),
+      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:250,delay:1200,easing:t.ease,commitStyles:false})
     ]);
     row.classList.remove('lv2-list-entering');return !result.includes(false)&&token===runToken;
+  }
+  async function v2MediaWindow(parent,content,clock,token,delay=0) {
+    // The source opens each window with a yellow face followed by blue.
+    // Reveal the photograph under the fully covering blue face, then clear it.
+    if(!await clock.wait(delay)||token!==runToken)return false;
+    const wipe=document.createElement('div');wipe.className='lv2-media-wipe';parent.append(wipe);
+    const sheets=['#fef902','#0440ff'].map(colour=>{const el=document.createElement('span');el.style.background=colour;el.style.transform='translate3d(-100%,0,0)';wipe.append(el);return el;});
+    try {
+      const cover=Promise.all(sheets.map((el,i)=>clock.animate(el,liverpoolV2.mediaFrames(),{duration:liverpoolV2.timing.media,delay:i*200,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false})));
+      if(!await clock.wait(775)||token!==runToken)return false;
+      content.style.opacity='1';content.style.clipPath='inset(0)';
+      return !(await cover).includes(false)&&token===runToken;
+    }finally{wipe.remove();}
   }
   async function v2RibbonSweep(body,clock,token,twelve=false) {
     const stack=document.createElement('span');stack.className='lv2-ribbon-stack';stack.setAttribute('aria-hidden','true');
@@ -2992,15 +3005,20 @@
           $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
           const mapFlight=v2Map(voter,clock);
           if(!await clock.wait(t.intro)||token!==runToken)return false;
-          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,i*t.stagger,colours):Promise.resolve(true)))).includes(false))return false;
+          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,liverpoolV2.listDelay(i),colours):Promise.resolve(true)))).includes(false))return false;
           if(!isMobile()&&!reduced){
             if(!await mapFlight||token!==runToken)return false;
             if(!await clock.animate($('lv2MapDot'),[{opacity:0},{opacity:1}],{duration:250,easing:'linear',commitStyles:false}))return false;
             if(!await clock.wait(t.mediaWait)||token!==runToken)return false;
+            $('countryCard').style.clipPath='inset(0 100% 0 0)';$('lv2Hosts').style.opacity='0';
             $('broadcast').dataset.v2Media='true';
             if((await Promise.all([
-              ...[$('onAir'),$('lv2Hosts')].map(el=>clock.animate(el,[{opacity:1,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:t.media,easing:t.ease,commitStyles:false})),
-              clock.animate($('lv2Location'),[{opacity:0},{opacity:1}],{duration:t.media,easing:'linear',commitStyles:false})
+              v2MediaWindow($('onAir'),$('countryCard'),clock,token),
+              v2MediaWindow($('lv2HostWindow'),$('lv2Hosts'),clock,token,550),
+              clock.animate($('lv2Location'),[{opacity:0},{opacity:1}],{duration:450,delay:300,easing:'linear',commitStyles:false}),
+              // The map stays geographically registered. Its aperture retreats
+              // into the uncovered location window while the ribbons return.
+              clock.animate($('lv2MapBackground'),[{clipPath:'inset(0)'},{clipPath:'inset(0 0 44.5% 71.25%)'}],{duration:900,delay:1100,easing:t.ease,commitStyles:false})
             ])).includes(false)||token!==runToken)return false;
           }
           return await clock.wait(t.read)&&token===runToken;
@@ -3198,7 +3216,7 @@
   }
   function updateProgress() {
     const current = phase === 'jury' ? juryCount : publicCount, total = phase === 'jury' ? contest.voters.length : contest.contestants.length;
-    $('progressText').textContent = phase === 'jury' ? ['2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
+    $('progressText').textContent = phase === 'jury' ? ['2023-v2','2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
     if(phase==='jury'&&document.documentElement.dataset.theme==='2018'){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');const ordinal=document.createElement('sup');ordinal.textContent=suffix;$('progressText').replaceChildren(document.createTextNode(String(n)),ordinal,document.createTextNode(` OF ${total} COUNTRIES VOTING`));}
     if(phase==='jury'&&['2021','2022'].includes(document.documentElement.dataset.theme)){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');$('progressText').textContent=`${n}${suffix} of ${total} countries`;}
     if(phase!=='final'&&document.documentElement.dataset.theme==='2023'){const n=phase==='jury'?onAirJury+1:Number($('broadcast').dataset.liverpoolPublicOrdinal)||Math.max(1,publicCount),suffix=n%100>=11&&n%100<=13?'TH':({1:'ST',2:'ND',3:'RD'}[n%10]||'TH');$('progressText').textContent=`${n}${suffix} OF ${total} COUNTRIES`;}

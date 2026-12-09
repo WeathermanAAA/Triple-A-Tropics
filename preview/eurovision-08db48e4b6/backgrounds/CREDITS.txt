@@ -743,3 +743,11 @@ locations, not a claim about the spokesperson's studio location. Overseas
 territories retain separate ISO anchors; parent countries use their main feature.
 The concept has no public sequence: V2 public graphics adapt its overview board.
 Rehearsal images keep their existing photographer/source credits.
+
+2026-12-09 contour/flow follow-up: liverpool-v2-country.js contains vector
+contours traced from the permitted Rietveld reference's20.2s graphic, generated
+by tools/make-liverpool-v2-country.py. No video footage, original lettering,
+ballot data or score numerals are embedded in these paths. The ambient heart
+uses the same contours; background curves follow visible32.0s edge positions.
+Country animation and window wipes are reconstructed in code; existing author,
+video, photography, map and free-font credits above remain applicable.
