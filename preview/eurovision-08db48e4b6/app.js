@@ -2779,12 +2779,12 @@
   }
   const v2Visible=()=>document.documentElement.dataset.theme==='2023-v2';
   function clearLiverpoolV2() {
-    $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';
+    $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';$('broadcast').dataset.v2Settled='false';
     for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')]){el.style.opacity='';el.style.clipPath='';}
     $('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';$('lv2MapBackground').style.clipPath='';
     $('lv2Reaction').replaceChildren();$('lv2Hosts').style.opacity='';$('countryCard').style.transform='';
-    $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';
-    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo,.lv2-media-wipe').forEach(n=>n.remove());
+    $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';$('mainFlag').style.height='';$('mainFlag').style.bottom='';
+    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo,.lv2-media-wipe,.lv2-resting-face').forEach(n=>n.remove());
     document.querySelectorAll('.lv2-bar-entering').forEach(n=>n.classList.remove('lv2-bar-entering'));
   }
   function v2Badge(id,amount,kind='awarded') {
@@ -2893,7 +2893,7 @@
     // avoid allocating new ribbon layers on later frames of the transfer.
     row.style.opacity='1';
     const done=await Promise.all([
-      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86',false,delay),
+      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86d9',false,delay),
       clock.animate(name,liverpoolV2.entrance(),{duration:480,delay:delay+180,easing:t.ease,commitStyles:false}),
       clock.animate(flag,[{opacity:0,transform:'translate3d(0,12%,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240,delay:delay+580,easing:t.ease,commitStyles:false}),
       clock.animate(total,[{opacity:0},{opacity:1}],{duration:180,delay:delay+680,easing:'linear',commitStyles:false})
@@ -2901,6 +2901,24 @@
     row.classList.remove('lv2-bar-entering');
     if(done.includes(false)||token!==runToken)return false;
     name.style.clipPath='';flag.style.transform='';return true;
+  }
+  async function v2SettleBoard(clock,token) {
+    const t=liverpoolV2.timing,faces=[];
+    try {
+      const fades=order.flatMap((country,index)=>{
+        if(active.has(country.id))return [];
+        const face=document.createElement('span');face.className='lv2-resting-face';face.setAttribute('aria-hidden','true');
+        rows.get(country.id).querySelector('.row-body').append(face);faces.push(face);
+        const column=Math.floor(index/track.geometry.rowsPerColumn);
+        return [clock.animate(face,[{opacity:0},{opacity:1}],{duration:t.settle,delay:t.settleDelay+column*t.settleColumn,easing:'linear',commitStyles:false})];
+      });
+      if((await Promise.all(fades)).includes(false)||token!==runToken)return false;
+      if(v2Visible()){
+        $('broadcast').dataset.v2Settled='true';
+        rows.forEach(row=>{row.querySelector('.row-body').style.backgroundColor='';});
+      }
+      return true;
+    }finally{faces.forEach(face=>face.remove());}
   }
   async function v2Reorder(clock,token,recipient=null) {
     if(!v2Visible())return batchReorder(clock,token,liverpoolV2.timing.move);
@@ -2926,12 +2944,13 @@
     const t=liverpoolV2.timing,compact=v2Visible()&&!isMobile()&&$('broadcast').dataset.broadcastView==='compact';
     const origins=compact?new Map([...broadcastRows].map(([id,row])=>[id,row.getBoundingClientRect()])):new Map();
     awards.forEach(([id,p])=>{scores[id]+=p;numberTo(id,scores[id]);v2Badge(id,p);});
-    if(!compact){clearBroadcastInset();return v2Reorder(clock,token);}
+    if(!compact){clearBroadcastInset();$('broadcast').dataset.v2Settled='true';return v2Reorder(clock,token);}
     order=ranked();layout();
     $('broadcast').dataset.broadcastView='expanding';$('scoreboard').setAttribute('aria-hidden','false');$('scoreboard').inert=false;
     // Read every endpoint once, before hiding/writing any of the moving rows.
     const ends=new Map([...rows].map(([id,row])=>[id,row.getBoundingClientRect()]));
     rows.forEach(row=>{row.style.opacity='0';});
+    const settled=v2SettleBoard(clock,token);
     const moves=[clock.animate($('lv2Hosts'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'}),clock.animate($('lv2MapBackground'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear',commitStyles:false})];
     order.forEach((country,index)=>{
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
@@ -2946,7 +2965,7 @@
       moves.push(clock.animate(row,frames,{duration:t.board,delay:ordinal*t.boardStagger,easing:'linear',commitStyles:false}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
-    clearBroadcastInset();layout();syncBackdrop();return true;
+    clearBroadcastInset();layout();syncBackdrop();return await settled&&token===runToken;
   }
   async function v2Twelve(id,clock,token) {
     const row=rows.get(id),t=liverpoolV2.timing,total=row.querySelector('.score-total');
@@ -2954,10 +2973,13 @@
       const photo=replayPhoto(id),reaction=document.createElement('img');reaction.src=photo?.src||`flags-native/${id}.svg`;reaction.alt='';
       reaction.style.objectFit=photo?'cover':'contain';$('lv2Reaction').replaceChildren(reaction);$('broadcast').dataset.v2Reaction='true';
       if((await Promise.all([
+        // The fallback flag reframes into the upper window instead of being
+        // sliced at the photo crop line. Both use this same pausable clock.
+        clock.animate($('mainFlag'),[{height:'75%',bottom:'0%'},{height:'41.292135%',bottom:'44.94382%'}],{duration:t.reaction,easing:t.ease,commitStyles:false}),
         clock.animate($('countryCard'),[{clipPath:'inset(0)'},{clipPath:'inset(0 0 44.94382% 0)'}],{duration:t.reaction,easing:t.ease,commitStyles:false}),
         clock.animate($('lv2Reaction'),[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.reaction,easing:t.ease,commitStyles:false})
       ])).includes(false)||token!==runToken)return false;
-      $('countryCard').style.clipPath=''; // Settled crop belongs only to V2 CSS.
+      $('countryCard').style.clipPath='';$('mainFlag').style.height='';$('mainFlag').style.bottom=''; // Settled framing belongs only to V2 CSS.
       if(!v2Visible()||isMobile()){v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);}
       // Fly directly to the permanent points column. The source never stops
       // over the country name or adds a second horizontal leg.

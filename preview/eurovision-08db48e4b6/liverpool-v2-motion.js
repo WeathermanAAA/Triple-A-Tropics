@@ -2,9 +2,9 @@
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./liverpool-v2-country.js'));else root.ESCLiverpoolV2=factory(root.ESCLiverpoolV2Country);
 })(typeof globalThis!=='undefined'?globalThis:this,function(contours){
   'use strict';
-  // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 22.15–24.0;
+  // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 21.65–23.65;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
-  const timing=Object.freeze({intro:1050,list:1450,stagger:75,read:350,media:1200,mediaWait:150,map:2800,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,
+  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,media:1200,mediaWait:150,map:2800,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,settleDelay:3150,settleColumn:350,settle:1300,
     reaction:600,flight:1200,washStart:14000/30,wash:21000/30,totalOut:23000/30,totalWait:200,number:5000/30,move:13000/30,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
@@ -182,8 +182,9 @@
     face:[{offset:0,clipPath:'inset(0)'},{offset:2250/3100,clipPath:'inset(0)'},{offset:2750/3100,clipPath:'inset(0 100% 0 0)'},{offset:1,clipPath:'inset(0 100% 0 0)'}],
     veil:[{offset:0,opacity:0},{offset:1,opacity:0}]
   };}
-  // The right column follows the left by six frames, not five full row delays.
-  function listDelay(index){return index<5?index*75:200+(index-5)*75;}
+  // First visible national-colour fronts:21.755,21.822,…22.289s.
+  // Two source frames per row, continuing into the right column.
+  function listDelay(index){return index*2000/30;}
   function mediaFrames(){return [
     {offset:0,transform:'translate3d(-100%,0,0)'},
     {offset:.48,transform:'translate3d(0,0,0)',easing:'cubic-bezier(.4,0,.2,1)'},
