@@ -2780,7 +2780,8 @@
   const v2Visible=()=>document.documentElement.dataset.theme==='2023-v2';
   function clearLiverpoolV2() {
     $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';
-    for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')])el.style.opacity='';
+    for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')]){el.style.opacity='';el.style.clipPath='';}
+    $('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';
     $('lv2Reaction').replaceChildren();$('lv2Hosts').style.opacity='';$('countryCard').style.transform='';
     $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';
     document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo').forEach(n=>n.remove());
@@ -2791,22 +2792,36 @@
     active.add(id);row.classList.add(kind);tile.textContent=amount;tile.style.opacity='1';tile.style.visibility='';tile.style.clipPath='inset(0)';
     fill.style.clipPath='inset(0)';fill.style.opacity='1';fill.style.visibility='';return tile;
   }
+  function v2Map(voter,clock) {
+    const geo=window.ESCLiverpoolV2Geography,camera=geo.camera(voter.id);
+    if(!camera||isMobile())return Promise.resolve(true);
+    const plane=$('lv2MapPlane'),image=$('lv2MapImage'),dot=$('lv2MapDot'),label=$('lv2Location');
+    $('lv2MapBackground').style.opacity='1';
+    image.src='backgrounds/liverpool-v2-map.svg?v=20261209-v2-geography#svgView(viewBox('+camera.viewBox.map(n=>n.toFixed(5)).join(',')+'))';
+    plane.style.transform='translate3d(0,0,0) scale(1)';
+    dot.style.left=`${camera.initialMarker[0]/19.2}%`;dot.style.top=`${camera.initialMarker[1]/10.8}%`;
+    dot.style.width=dot.style.height=`${1.2/camera.planeEnd.scale}cqw`;dot.style.opacity='0';
+    dot.dataset.longitude=String(camera.location[0]);dot.dataset.latitude=String(camera.location[1]);
+    label.textContent=voter.name;label.style.left=`${(camera.marker[0]+42)/19.2}%`;label.style.top=`${camera.marker[1]/10.8}%`;
+    label.style.fontSize=`${Math.min(3.3,(1870-camera.marker[0]-42)/Math.max(1,voter.name.length)/10.5)}cqw`;
+    if(reduced){plane.style.transform=geo.transform(camera.planeEnd);dot.style.opacity='1';return Promise.resolve(true);}
+    return clock.animate(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],{duration:liverpoolV2.timing.map,easing:'cubic-bezier(.2,0,.25,1)',commitStyles:false});
+  }
   async function v2Country(voter,clock,token,opening) {
     if(!v2Visible()||isMobile()||reduced)return opening();
     const stage=document.createElement('div');stage.className='lv2-country-transition';stage.setAttribute('aria-hidden','true');
     const veil=document.createElement('div');veil.className='lv2-country-veil';
-    const colours=liverpool.countryColours(voter.id),path=liverpoolV2.heart;
-    // Each echo has its own growth clock. A mask leaves the centre open on
-    // exit; scaling a single stroked SVG made a giant blank heart instead.
-    const layers=liverpoolV2.countryLayers(colours).map(layer=>{
-      const art=document.createElement('img');art.className='lv2-country-heart';art.alt='';
-      art.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" overflow="visible"><defs><mask id="ring" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><path d="${path}" fill="white"/>${layer.core?'':`<path d="${path}" fill="black" transform="translate(500 500) scale(.72) translate(-500 -500)"/>`}</mask></defs><path d="${path}" fill="${layer.colour}" mask="url(#ring)"/></svg>`);
-      art.style.transform=liverpoolV2.countryLayerFrames(layer.scale,layer.delay,layer.core)[0].transform;return {art,...layer};
-    });
-    const title=document.createElement('div');title.className='lv2-country-title';title.textContent=voter.name;title.style.fontSize=`${Math.min(7.5,140/voter.name.length)}cqw`;
-    stage.append(veil,...layers.map(l=>l.art),title);$('broadcast').append(stage);
+    const field=document.createElement('canvas');field.className='lv2-country-field';
+    const colours=liverpool.countryColours(voter.id),layers=liverpoolV2.countryLayers(colours);
+    const bounds=$('broadcast').getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
+    field.width=Math.ceil(bounds.width*ratio);field.height=Math.ceil(bounds.height*ratio);
+    const ctx=field.getContext('2d');
+    const title=document.createElement('div');title.className='lv2-country-title';title.style.fontSize=`${Math.min(7.5,140/voter.name.length)}cqw`;
+    const ink=document.createElement('span');ink.textContent=voter.name;
+    const face=document.createElement('span');face.className='lv2-country-title-face';face.textContent=voter.name;
+    title.append(ink,face);stage.append(veil,field,title);$('broadcast').append(stage);
     const t=liverpoolV2.timing,f=liverpoolV2.countryFrames();
-    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),...layers.map(l=>clock.animate(l.art,liverpoolV2.countryLayerFrames(l.scale,l.delay,l.core),{duration:t.country,easing:'linear',commitStyles:false})),clock.animate(title,f.title,{duration:t.country,easing:'linear'})]);
+    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),clock.animate(field,[{opacity:1},{opacity:1}],{duration:t.country,easing:'linear',commitStyles:false,onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),clock.animate(title,f.title,{duration:t.country,easing:'linear'}),clock.animate(face,f.face,{duration:t.country,easing:'linear'})]);
     try {
       if(!await clock.wait(t.swap)||token!==runToken)return false;
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
@@ -2818,7 +2833,7 @@
     try {
       const done=await Promise.all(liverpoolV2.entryLayers(colours,finalColour).map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
-        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay,easing:'cubic-bezier(.25,.05,.25,1)',commitStyles:false});
+        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
       if(compact)parent.classList.remove('lv2-list-entering');else parent.style.backgroundColor=finalColour;
@@ -2827,17 +2842,17 @@
   }
   async function v2ListIn(row,id,clock,token,delay,colours) {
     const t=liverpoolV2.timing,name=row.querySelector('.broadcast-small-name'),total=row.querySelector('.broadcast-small-total'),badge=row.querySelector('.broadcast-small-badge'),flag=row.querySelector('.broadcast-small-flag');
-    const ink=document.createElement('span');ink.className='lv2-list-point-ink';ink.textContent=badge.textContent;badge.replaceChildren(ink);ink.style.opacity='0';
+    const ink=document.createElement('span');ink.className='lv2-list-point-ink';ink.textContent=badge.textContent;badge.replaceChildren(ink);ink.style.transform='translate3d(0,100%,0)';
     row.classList.add('lv2-list-entering');name.style.clipPath='inset(0 100% 0 0)';total.style.opacity='0';badge.style.opacity='0';flag.style.opacity='0';
     if(!await clock.wait(delay)||token!==runToken)return false;
     row.style.opacity='1';
     const result=await Promise.all([
       v2EntrySurface(row,clock,token,colours,'#0440ff',true),
-      clock.animate(flag,[{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:180,delay:100,easing:t.ease,commitStyles:false}),
-      clock.animate(name,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:430,delay:420,easing:'linear',commitStyles:false}),
-      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:200,delay:800,easing:t.ease,commitStyles:false}),
-      clock.animate(ink,[{opacity:0},{opacity:1}],{duration:120,delay:950,easing:'linear',commitStyles:false}),
-      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:150,delay:1000,easing:t.ease,commitStyles:false})
+      clock.animate(flag,liverpoolV2.curvedReveal().map(f=>({...f,opacity:1})),{duration:400,delay:0,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
+      clock.animate(name,liverpoolV2.curvedReveal(),{duration:400,delay:700,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
+      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:260,delay:1050,easing:t.ease,commitStyles:false}),
+      clock.animate(ink,[{transform:'translate3d(0,100%,0)'},{transform:'translate3d(0,0,0)'}],{duration:260,delay:1100,easing:t.ease,commitStyles:false}),
+      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:200,delay:1250,easing:t.ease,commitStyles:false})
     ]);
     row.classList.remove('lv2-list-entering');return !result.includes(false)&&token===runToken;
   }
@@ -2902,7 +2917,7 @@
     // Read every endpoint once, before hiding/writing any of the moving rows.
     const ends=new Map([...rows].map(([id,row])=>[id,row.getBoundingClientRect()]));
     rows.forEach(row=>{row.style.opacity='0';});
-    const moves=[clock.animate($('lv2Hosts'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'})];
+    const moves=[clock.animate($('lv2Hosts'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'}),clock.animate($('lv2MapBackground'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear',commitStyles:false})];
     order.forEach((country,index)=>{
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
       if(!origin){moves.push(v2BoardIn(row,index,clock,token,colours));return;}
@@ -2974,13 +2989,19 @@
         const opening=async()=>{
           if(token!==runToken)return false;
           onAirJury=event.index;clearInset();clearAwards();$('broadcast').dataset.v2Overview='false';phase='jury';setFeatured(voter,'Liverpool 2023 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
-          $('countryCaption').textContent=voter.name;$('lv2Location').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
+          $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
+          const mapFlight=v2Map(voter,clock);
           if(!await clock.wait(t.intro)||token!==runToken)return false;
           if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,i*t.stagger,colours):Promise.resolve(true)))).includes(false))return false;
           if(!isMobile()&&!reduced){
+            if(!await mapFlight||token!==runToken)return false;
+            if(!await clock.animate($('lv2MapDot'),[{opacity:0},{opacity:1}],{duration:250,easing:'linear',commitStyles:false}))return false;
             if(!await clock.wait(t.mediaWait)||token!==runToken)return false;
             $('broadcast').dataset.v2Media='true';
-            if((await Promise.all([$('onAir'),$('lv2Hosts'),$('lv2Location')].map(el=>clock.animate(el,[{opacity:0},{opacity:1}],{duration:t.media,easing:'linear',commitStyles:false})))).includes(false)||token!==runToken)return false;
+            if((await Promise.all([
+              ...[$('onAir'),$('lv2Hosts')].map(el=>clock.animate(el,[{opacity:1,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:t.media,easing:t.ease,commitStyles:false})),
+              clock.animate($('lv2Location'),[{opacity:0},{opacity:1}],{duration:t.media,easing:'linear',commitStyles:false})
+            ])).includes(false)||token!==runToken)return false;
           }
           return await clock.wait(t.read)&&token===runToken;
         };
