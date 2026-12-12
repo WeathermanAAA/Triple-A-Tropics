@@ -13,7 +13,7 @@ only inside named storms' footprints. Prints the new wsc/latest document as JSON
 import json, sys, re, time, datetime as dt
 import concurrent.futures as cf, urllib.request
 
-UA = {'User-Agent': 'WinterStormCenter personal project (coloradoskier2018@gmail.com)',
+UA = {'User-Agent': 'WinterStormCenter personal project (triple-a-tropics.com)',
       'Accept': 'application/geo+json'}
 HOURS = 72
 PEAK_LINK = 18      # h: neighboring counties belong to the same storm only if their peaks are this close
@@ -158,7 +158,7 @@ def season_list(now):
     return f'{y}-{str(y + 1)[2:]}', {0: 3, 1: 1, 2: 2}[(y - 2024) % 3]
 
 
-def build(results, grid, prev, now, failed=()):
+def build(results, grid, prev, now, failed=(), tracks=None):
     # ---- footprints ----
     # A storm is built around its core: touching counties at Level 2 or higher whose peaks fall within
     # PEAK_LINK hours of each other. Two cores join only
@@ -238,6 +238,33 @@ def build(results, grid, prev, now, failed=()):
                     stack.append(n)
         clusters.append(comp)
 
+    # ---- one storm per weather system ----
+    # Footprints whose snow comes mostly (>= half, snow-weighted) from the same 500 mb system in the
+    # GFS are one storm, even with a dry gap between them (Rockies snow and Midwest snow from one trough).
+    if tracks:
+        import wsc_track
+
+        def system_of(comp):
+            share = {}
+            for f in comp:
+                ll, ser = grid[f].get('ll'), results[f].get('ser')
+                if ll and ser:
+                    for k, v in wsc_track.assign(ll, ser, tracks).items():
+                        share[k] = share.get(k, 0.0) + v
+            tot = sum(share.values())
+            if not tot:
+                return None
+            k = max(share, key=share.get)
+            return k if share[k] >= 0.5 * tot else None
+        by_sys, own = {}, []
+        for comp in clusters:
+            k = system_of(comp)
+            if k is None:
+                own.append(comp)
+            else:
+                by_sys.setdefault(k, set()).update(comp)
+        clusters = list(by_sys.values()) + own
+
     # ---- naming ----
     season, lst = season_list(now)
     st = dict(prev.get('state') or {})
@@ -273,13 +300,33 @@ def build(results, grid, prev, now, failed=()):
         # persistence: the same area must also have been eligible (an unnamed 'elig' storm) in the previous run
         persisted = any(p.get('elig') and len(comp & set(p['counties'])) >= max(1, 0.2 * len(comp))
                         for p in (prev.get('storms') or []) if not p.get('name'))
-        best, ov = None, 0
+        # Which earlier storm does this continue? It must share counties with it AND overlap it in time
+        # (within a day), so a new wave over the same mountains does not inherit an old name. When pieces
+        # of one system merge, the oldest name wins.
+        on_c = [results[f]['onset'] for f in comp if results[f]['onset'] is not None]
+        en_c = [results[f]['end'] for f in comp if results[f]['end'] is not None]
+        c_win = (now + dt.timedelta(hours=min(on_c)), now + dt.timedelta(hours=max(en_c))) if on_c and en_c else None
+        best = None
         for p in prev_storms:
+            if p['name'] in claimed:
+                continue
             o = len(comp & set(p['counties']))
-            if o > ov and p['name'] not in claimed:
-                best, ov = p, o
+            if o < max(1, 0.2 * min(len(comp), len(p['counties']))):
+                continue
+            if c_win and prev.get('run') and p.get('onset') is not None and p.get('end') is not None:
+                pr = dt.datetime.fromisoformat(prev['run'])
+                p_win = (pr + dt.timedelta(hours=p['onset']), pr + dt.timedelta(hours=p['end']))
+                slack = dt.timedelta(hours=24)
+                if c_win[0] > p_win[1] + slack or c_win[1] < p_win[0] - slack:
+                    continue
+            if best is None or p['first'] < best['first']:
+                best = p
         if not lower48:
             best = None
+        if best and idx < NAME_INDEX:      # the storm has wound down below the naming bar: its name ends
+            claimed.add(best['name'])
+            best = None
+            eligible = False
         if best:
             claimed.add(best['name'])
             s = {'name': best['name'], 'adv': best['adv'] + 1, 'first': best['first'], 'peakCat': max(best.get('peakCat', 0), cat)}
@@ -470,6 +517,7 @@ def nbm_results(grid, index_path, cycle):
         end = STEPS[wet_steps[-1]] if wet_steps else None
         peak = STEPS[int(np.argmax(col))] - 3 if wet_steps else None
         results[f] = {'lvl': lvl, 'sb': sb, 'L': [Lv['snow'], Lv['ice'], Lv['wind'], Lv['cold']],
+                      'ser': [round(float(x), 3) for x in col],    # snow per 6-h window, for system tracking
                       'onset': onset, 'peak': peak, 'end': end, 'snow': round(sn, 1), 's24': round(s2, 1),
                       'ice': round(ic, 2), 'gust': round(g), 'chill': None if ch >= 98 else round(ch)}
     return results
@@ -509,8 +557,18 @@ def main():
                     results[f] = rate(fut.result(), cycle, grid[f]['thr'])
                 except Exception:
                     failed.append(f)
-    doc = build(results, grid, prev, cycle, failed)
+    # parent weather systems (GFS 500 mb vorticity) so one system's separate snow areas share a storm;
+    # if the GFS is unavailable the run carries on with footprints alone
+    tracks = None
+    try:
+        import wsc_track
+        tracks = wsc_track.systems(cycle)
+    except Exception as e:
+        print(f'system tracking skipped: {e}', file=sys.stderr)
+    doc = build(results, grid, prev, cycle, failed, tracks)
     doc['source'] = f'National Blend of Models {cycle:%Y-%m-%d %H}Z, next 72 h (Alaska and Hawaii: NWS gridded forecast)'
+    if tracks is not None:
+        doc['source'] += '; storm systems tracked with the GFS 500 mb vorticity'
     if a.special:
         doc['special'] = True
         doc['issued'] = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
