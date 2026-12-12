@@ -87,11 +87,28 @@ def km(a, b):
     return 12742 * math.asin(min(1, math.sqrt(h)))
 
 
+def gfs_cycle(cycle):
+    """Latest GFS run, at or before the NBM run, that already covers NBM hour 72. The GFS publishes
+    a couple of hours after the NBM, so this is often the previous cycle (offset 6 h)."""
+    import datetime as dt
+    for off in (0, 6, 12, 18):
+        g = cycle - dt.timedelta(hours=off)
+        url = f"{GFS}/gfs.{g:%Y%m%d}/{g:%H}/atmos/gfs.t{g:%H}z.pgrb2.0p25.f{72 + off:03d}.idx"
+        try:
+            _get(url)
+            return g, off
+        except Exception:
+            continue
+    raise RuntimeError('no GFS run covering the NBM window')
+
+
 def systems(cycle):
-    """Tracks of 500 mb vorticity centres: [{'id', 'pts': {step: (lat, lon, vort)}}]."""
+    """Tracks of 500 mb vorticity centres: [{'id', 'pts': {nbm_hour: (lat, lon, vort)}}].
+    Hours are counted from the NBM run, whichever GFS run supplies them."""
+    gcyc, off = gfs_cycle(cycle)
     tracks = []
     for s in STEPS:
-        z, lat, lon = _vort(cycle, s)
+        z, lat, lon = _vort(gcyc, s + off)
         cs = sorted(_centres(_box(z, 13), lat, lon), key=lambda c: -c[2])
         # tracks seen in the last 12 h can continue: a centre often weakens below the threshold for one
         # step while it crosses the Rockies, and should not come back as a different system
