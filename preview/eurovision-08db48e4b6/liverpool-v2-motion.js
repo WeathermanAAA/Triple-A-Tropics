@@ -127,8 +127,9 @@
       [3,710,283,407,507,287,2145],[2,717,315,345,458,240,2151,19],
       [0,724,349,289,384,202,2168,22],[3,728,370,252,334,160,2173,23],
       [1,732,391,215,285,117,'edge',25],[0,759,435,144,191,67,'core',26]
-    ].map(([index,x,y,w,h,delay,exit,outline])=>({
+    ].map(([index,x,y,w,h,delay,exit,outline],i)=>({
       colour:palette[index],x:x+w/2,y:y+h/2,w,h,delay,scale:w/144,
+      peak:(20-i)*1000/30,
       ring:contours[outline]?.rings[0],
       // Follow the continuous outer four bands and the core through the
       // zoom. The intermediate bands disappear behind them, outside in.
@@ -140,6 +141,16 @@
   function countryGrowth(ms,delay=0){
     const t=Math.max(0,Math.min(1,(ms-delay)/(1050-delay)));
     return t*t*t*(t*(t*6-15)+10);
+  }
+  // The first 120px-wide crest is at 19.30s. Each larger shell peaks
+  // one source frame later, recoils, then catches up in the second pulse.
+  // Widths measured on the 144px centre. Sample the curve between source
+  // frames so at 60/120Hz the two beats retain their asymmetric shape.
+  const pulse=smoothSamples([0,5,32,58,84,104,116,120,114,90,79,75,73,73,73,80,96,110,118,121]
+    .map((width,i)=>[i*1000/30,width]),19000/30,([width])=>({width}));
+  function pulseWidth(ms){
+    const t=Math.max(0,Math.min(pulse.length-1,ms*120/1000)),i=Math.floor(t);
+    return pulse[i].width+(pulse[Math.min(i+1,pulse.length-1)].width-pulse[i].width)*(t-i);
   }
   function countryLayerFrames(scale,delay=0){return [
     {offset:0,transform:'scale(.001)',opacity:0},
@@ -255,13 +266,14 @@
       drawBands(ctx,palette,ms,rightStrokes,-1,-drift);
       ctx.restore();
     }
-    const settleX=countryGrowth(ms-90),hold=countryGrowth(ms-955);
+    const settleX=countryGrowth(ms-150),hold=countryGrowth(ms-955);
     for(const layer of layers){
       const age=ms-layer.delay;if(age<=0)continue;
-      const crest=countryGrowth(age*5.7),dip=countryGrowth((age-198)*5.6);
-      const settle=countryGrowth((age-425)*4.8);
-      let scale=.85*crest-.34*dip+.38*settle+.11*settleX+.06*hold;
-      let x=layer.x+23*(1-settleX),y=layer.y;
+      const phase=ms-layer.peak,depth=(layer.peak-300)/(11000/30);
+      const settle=Math.max(0,Math.min(1,(phase-400)/(800-layer.peak)));
+      let scale=pulseWidth(phase+7000/30)/144+23/144*settle+.06*hold;
+      if(!scale)continue;
+      let x=layer.x+21*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.05,Math.max(0,.12*(.94-scale)));
       if(ms>2000){
         if(layer.exit){
           const w=pose[layer.exit],pull=countryGrowth((ms-2100)*5.7);
@@ -377,7 +389,9 @@
       .map(([a,b,c,d,e])=>({opacity:1,clipPath:`polygon(0 0,${a}% 0,${b}% 25%,${c}% 50%,${d}% 75%,${e}% 100%,0 100%)`}));
   }
   function wrapFrames(track,from,to){
-    const down=to>from,step=112.5,curve=rankFrames(track,0,1,false);
+    const down=to>from,curve=rankFrames(track,0,1,false);
+    // Jury and overview rows have different pitches in the Malmö concept.
+    const step=Number(curve.at(-1).transform.match(/, ([^%]+)/)[1]);
     const outBase=track.transformAt(from).match(/-?[\d.]+/g).map(Number),inBase=track.transformAt(to).match(/-?[\d.]+/g).map(Number);
     const outgoing=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${outBase[0]}%, ${outBase[1]+y}%)`,clipPath:`inset(${down?0:-y}% 0 ${down?y:0}% 0)`};});
     const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?-remain:0}% 0 ${down?0:remain}% 0)`};});

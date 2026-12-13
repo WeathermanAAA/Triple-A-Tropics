@@ -12,7 +12,7 @@
 [data-theme="2023-v2"] .broadcast .scoreboard{position:absolute;left:28.75%;top:6.851852%;width:65.9375%;height:86.666667%;background:none;overflow:visible}
 [data-theme="2023-v2"] .score-row{width:var(--row-width);height:var(--row-height);border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;will-change:transform}
 [data-theme="2023-v2"] .row-body{inset:0 0 0 13.821138%;background:var(--v2-plate);border:0;box-shadow:none;overflow:hidden}
-[data-theme="2023-v2"] .score-row.public-done .row-body{background:var(--v2-plate)}
+[data-theme="2023-v2"] .broadcast[data-phase="public"] .score-row.public-done .row-body{background:#ae0068}
 [data-theme="2023-v2"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.682927%;height:100%;background:none;box-shadow:none}
 /* Both flag windows are exactly 78 × 64 at 1080p. Keep the same SVG
    surface, aspect ratio and alignment through the compact handoff. */
@@ -113,6 +113,7 @@
  [data-theme="2023-v2"] .award-tile,[data-theme="2023-v2"] .score-row:is(.twelve,.public-active) .award-tile{right:45px;width:37.78125px;font-size:17px}
  [data-theme="2023-v2"] .broadcast:is([data-v2-overview="true"],[data-phase="public"],[data-phase="final"]) .country-name{left:36px;font-size:16px}
  [data-theme="2023-v2"] .lv2-rank{left:7px;width:25px;font-size:16px}
+ [data-theme="2023-v2"] .broadcast .score-row.public-active .award-tile[data-wide]{font-size:13px}
  [data-theme="2023-v2"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:180px;margin-top:14px}
  [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .country-card{right:50.5%}
  [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .lv2-reaction{inset:0 0 0 50.5%}

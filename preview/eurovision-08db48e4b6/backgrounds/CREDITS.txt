@@ -763,3 +763,12 @@ use unambiguous national capitals, with the existing administrative anchors
 retained where a city cannot be selected reliably.
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/
 https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
+
+2026-12-12 — Malmö 2024 V2
+Scoreboard design reference by Erwin Rietveld
+https://www.youtube.com/watch?v=bSGDzc_eVnI
+The map, country captions, light columns and point animations are drawn
+in the browser. This theme reuses the credited SVT/EBU Malmö presenter
+loop, Natural Earth coastlines and city positions, and Inter font.
+Jury and reaction windows use the national flag catalogue. Square plate
+adaptations are documented in ../flags-2024-v2/CREDITS.txt.

@@ -1,0 +1,9 @@
+Malmö 2024 V2 square flags
+
+These local scoreboard and compact list adaptations use the 44 × 44 geometry
+sampled from the V2 reference. Malta’s George Cross is adapted from the
+flag-icons 7.6.0 square artwork, copyright (c) 2013 Panayiotis Lipiridis.
+MIT licence and original square flag credits are in ../flags-2021/.
+The remaining countries use the existing square catalogue directly.
+
+Generator: tools/make-malmo-v2-flags.py

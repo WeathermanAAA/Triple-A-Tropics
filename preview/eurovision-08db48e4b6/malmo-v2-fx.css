@@ -1,0 +1,46 @@
+/* Temporary faces for the Malmö concept. The working face is 520 × 60,
+   preceded by a 44px flag in a 564px row at 1920 × 1080. */
+[data-theme="2024-v2"] .m24v-points {
+  position:absolute;inset:0 0 0 7.801418%;z-index:4;
+  overflow:hidden;pointer-events:none;background:#2f1de0;
+  box-shadow:inset 0 .055cqw .1cqw #fff3;
+  color:white;backface-visibility:hidden;transform-origin:center;
+}
+[data-theme="2024-v2"] :is(.m24v-pearl,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-flash) {
+  position:absolute;display:block;inset:0;pointer-events:none;
+}
+[data-theme="2024-v2"] .m24v-pearl {background:linear-gradient(105deg,#fffde2,#dedfbc)}
+[data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#ed29e4aa,#cd28df9c);z-index:0}
+[data-theme="2024-v2"] .m24v-glint {background:linear-gradient(105deg,#fff9,#fff);z-index:4}
+[data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ink,.m24v-point-ring) {
+  position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;
+  line-height:1;text-transform:uppercase;white-space:nowrap;text-align:left;
+  font-weight:750;letter-spacing:.035em;color:white;padding-left:4.61538%;z-index:3;
+}
+[data-theme="2024-v2"] .m24v-point-ink {font-size:1.75cqw}
+[data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ring) {
+  color:transparent;-webkit-text-stroke:.095cqw white;
+}
+[data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits).m24v-dark {-webkit-text-stroke-color:#202121}
+[data-theme="2024-v2"] .m24v-point-ring {font-size:2.25cqw;right:auto}
+[data-theme="2024-v2"] .m24v-outline {font-size:3.88cqw;padding-left:.8%;letter-spacing:.04em}
+[data-theme="2024-v2"] .m24v-digits {
+  inset:0 0 0 auto;width:21.5%;padding:0 2.65% 0 0;
+  justify-content:flex-end;font-size:2.15cqw;
+}
+[data-theme="2024-v2"] .m24v-back {
+  position:absolute;inset:13.3333% auto 13.3333% 0;width:7.801418%;
+  background:linear-gradient(180deg,#413ab9,#2d2798);pointer-events:none;
+}
+[data-theme="2024-v2"] .m24v-badge {
+  z-index:3;background:inherit;overflow:hidden;display:grid;place-items:center;
+}
+[data-theme="2024-v2"] .m24v-badge-ink {
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;color:white;
+}
+[data-theme="2024-v2"] .m24v-flash {
+  background:linear-gradient(135deg,transparent 28%,#ffffff96 49%,transparent 70%);
+}
+/* A theme switch can occur while the previous ballot finishes. */
+html:not([data-theme="2024-v2"]) :is(.m24v-points,.m24v-outline,.m24v-digits,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-back) {display:none}
