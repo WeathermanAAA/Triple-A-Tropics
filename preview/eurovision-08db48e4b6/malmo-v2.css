@@ -5,7 +5,7 @@
   --mv2-pink:#ed36ec;--mv2-text:#ebecff;
   --mv2-bar:linear-gradient(#554aaa 0%,#7268e4 3%,#5049d9 14%,#3932be 58%,#2d27af 82%,#281f97);
   font-family:Malmo24,Arial,sans-serif;color:white;font-synthesis:none;
-  background:radial-gradient(ellipse 60% 63% at 47% 48%,#33305c,transparent),#1c2042;isolation:isolate;
+  background:radial-gradient(ellipse 60% 63% at 47% 48%,#242853,transparent),#1c2144;isolation:isolate;
 }
 [data-theme="2024-v2"] .broadcast:before{
   content:"";position:absolute;inset:-15%;pointer-events:none;opacity:.29;
@@ -70,8 +70,8 @@
 [data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .country-name{font-size:1.77cqw}
 [data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .score-total{font-size:2cqw}
 [data-theme="2024-v2"] .score-row .award-tile,[data-theme="2024-v2"] .score-row:is(.twelve,.public-active) .award-tile{
-  inset:-5% 19.858156% auto auto;width:10.638298%;height:110%;padding:0;overflow:hidden;border:0;border-radius:0;
-  background:linear-gradient(#da25db,#f142ef 55%,#d51ad8);color:#fff;z-index:4;
+  inset:-6.666667% 19.858156% auto auto;width:10.638298%;height:113.33333%;padding:0;overflow:hidden;border:0;border-radius:0;
+  background:linear-gradient(#f151ea,#eb34e7 5%,#eb34e7 92%,#cf27d9);color:#fff;z-index:4;
   font:850 1.61cqw/1 Malmo24,sans-serif;box-shadow:0 .08cqw .18cqw #29134b55;transition:none;
 }
 [data-theme="2024-v2"] .score-row .award-fill{inset:0;background:none}
@@ -111,7 +111,7 @@
 [data-theme="2024-v2"] .mv2-portrait img{width:76%;height:22%;object-fit:contain;z-index:1;position:relative}
 [data-theme="2024-v2"] .mv2-portrait .panel-name{position:relative}
 [data-theme="2024-v2"] .mv2-portrait[data-long-name="true"] .panel-name{font-size:1.19cqw}
-[data-theme="2024-v2"] #mv2Recipient{inset:50% 0 0;transform:translateY(100%);background:linear-gradient(145deg,#5238ac,#2b206a 65%,#31154a)}
+[data-theme="2024-v2"] #mv2Recipient{inset:51.68% 0 0;transform:translateY(100%);background:linear-gradient(145deg,#5238ac,#2b206a 65%,#31154a)}
 [data-theme="2024-v2"] #mv2Recipient img{height:44%}
 [data-theme="2024-v2"] [data-mv2-split="true"] #mv2Recipient{transform:none}
 [data-theme="2024-v2"] [data-mv2-split="true"] #mv2Jury{transform:translateY(-25%)}

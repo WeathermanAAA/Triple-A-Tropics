@@ -9,7 +9,7 @@
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
   const heart='M74 18C54-8 27-5 12 28C-9 66-2 117 19 155C28 172 38 184 49 192C94 165 127 125 140 83C151 46 143 16 121 7C106 0 87 6 74 18Z';
-  function entrance(){return [{clipPath:'polygon(0 0,0 0,0 100%,0 100%)',opacity:1},{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',opacity:1}];}
+  function entrance(){return [{clipPath:'inset(0 100% 0 0)',opacity:1},{clipPath:'inset(0 0% 0 0)',opacity:1}];}
   function colourFront(lag=0){return [{offset:0,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:lag,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:1,transform:'translate3d(140%,0,0) skewX(-18deg)'}];}
   // Native frame measurements (41.61–42.91). X and Y are independent:
   // the tile swells at the dock, accelerates right, then turns upward and
@@ -29,19 +29,26 @@
     [1133.333,1032,183,93,74],[1166.667,1032,181,84,69],
     [1200,1032,179.5,80,65],[1233.333,1032,178.5,78,64],[1300,1032,178,78,64]
   ].map(Object.freeze));
-  // Shape-preserving Hermite interpolation keeps velocity continuous through
-  // the measured 30fps samples, rendered as subpixel120Hz compositor frames.
+  // Shape-preserving Hermite tangents shared by the flight and plate wipes.
+  function tangents(samples,axis){
+    const d=samples.slice(1).map((s,i)=>(s[axis]-samples[i][axis])/(s[0]-samples[i][0]));
+    return samples.map((s,i)=>{
+      if(!i||i===samples.length-1||d[i-1]*d[i]<=0)return 0;
+      const before=s[0]-samples[i-1][0],after=samples[i+1][0]-s[0],w1=2*after+before,w2=after+2*before;
+      return (w1+w2)/(w1/d[i-1]+w2/d[i]);
+    });
+  }
   function smoothSamples(samples,duration,paint){
     const dimensions=samples[0].length-1;
-    const slopes=Array.from({length:dimensions},(_,axis)=>{
-      const d=samples.slice(1).map((s,i)=>(s[axis+1]-samples[i][axis+1])/(s[0]-samples[i][0]));
-      return samples.map((s,i)=>{
-        if(!i||i===samples.length-1||d[i-1]*d[i]<=0)return 0;
-        const before=s[0]-samples[i-1][0],after=samples[i+1][0]-s[0],w1=2*after+before,w2=after+2*before;
-        return (w1+w2)/(w1/d[i-1]+w2/d[i]);
-      });
-    });
-    const times=[...new Set([...samples.map(s=>s[0]),...Array.from({length:Math.ceil(duration/1000*120)},(_,i)=>i*1000/120),duration])].sort((a,b)=>a-b);
+    const slopes=Array.from({length:dimensions},(_,i)=>tangents(samples,i+1));
+    // Source times rounded to thousandths (233.333 etc.) describe exactly
+    // the same tick as the 120 Hz grid. Avoid sub-microsecond WAAPI segments.
+    const times=Array.from({length:Math.ceil(duration*120/1000)},(_,i)=>i*1000/120);
+    times.push(duration);
+    for(const [ms] of samples){
+      if(Math.abs(times[Math.round(ms*120/1000)]-ms)>.001)times.push(ms);
+    }
+    times.sort((a,b)=>a-b);
     return times.map(ms=>{
       let i=0;while(i<samples.length-2&&ms>samples[i+1][0])i++;
       const a=samples[i],b=samples[i+1],h=b[0]-a[0],t=(ms-a[0])/h,t2=t*t,t3=t2*t;
@@ -96,9 +103,16 @@
   // Edge positions at the top of a 530px name plate. The curved bottom
   // trails by 25px. Carry it completely off the plate before clearing.
   function sheetFrames(positions){
-    return smoothSamples(positions.map((x,i)=>[i*1000/30,x]),(positions.length-1)*1000/30,([x])=>({
-      transform:`translate3d(${+((x/636-1)*100).toFixed(5)}%,0,0)`
-    }));
+    // One native cubic per measured interval instead of 4 linear pieces.
+    // x(t)=t and the endpoint slopes reproduce the original Hermite trace
+    // at every refresh rate. A full board can start 85 sheets together.
+    const speed=tangents(positions.map((x,i)=>[i,x]),1);
+    return positions.map((x,i)=>{
+      const frame={offset:i/(positions.length-1),transform:`translate3d(${+((x/636-1)*100).toFixed(5)}%,0,0)`};
+      const span=positions[i+1]-x;
+      if(span)frame.easing=`cubic-bezier(.33333333,${speed[i]/(3*span)},.66666667,${1-speed[i+1]/(3*span)})`;
+      return frame;
+    });
   }
   function ribbonFrames(){
     return sheetFrames([0,5,11,19,29,42,60,85,125,309,495,535,558]);
@@ -234,6 +248,24 @@
     }
     ctx.closePath();
   }
+  // The contours never change between ballots. Cache their vector paths,
+  // leaving the canvas transform to position them at device resolution.
+  const heartPaths=new Map();
+  function fillHeart(ctx,ring){
+    if(typeof Path2D==='function'){
+      let path=heartPaths.get(ring);
+      if(!path){
+        path=new Path2D();
+        if(ring)drawOutline(path,ring);else drawHeart(path);
+        heartPaths.set(ring,path);
+      }
+      ctx.fill(path);
+    }else{
+      ctx.beginPath();
+      if(ring)drawOutline(ctx,ring);else drawHeart(ctx);
+      ctx.fill();
+    }
+  }
   function paintCountry(ctx,width,height,layers,ms){
     const sx=width/1920,sy=height/1080,{palette}=layers;
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
@@ -271,7 +303,11 @@
       const age=ms-layer.delay;if(age<=0)continue;
       const phase=ms-layer.peak,depth=(layer.peak-300)/(11000/30);
       const settle=Math.max(0,Math.min(1,(phase-400)/(800-layer.peak)));
-      let scale=pulseWidth(phase+7000/30)/144+23/144*settle+.06*hold;
+      // The shells do not all have the same lead-in. Sample from zero at
+      // each actual entrance instead of jumping to an already-wide heart.
+      // Keep each crest and all subsequent pulse landmarks at source time.
+      const pulseTime=phase<0 ? age/(layer.peak-layer.delay)*(7000/30) : phase+7000/30;
+      let scale=pulseWidth(pulseTime)/144+23/144*settle+.06*hold;
       if(!scale)continue;
       let x=layer.x+21*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.05,Math.max(0,.12*(.94-scale)));
       if(ms>2000){
@@ -287,15 +323,13 @@
           scale*=1-close;x+=(830-x)*close;
         }
       }
-      ctx.beginPath();
       if(layer.ring){
         ctx.setTransform(sx*scale,0,0,sy*scale,(x-layer.x*scale)*sx,(y-layer.y*scale)*sy);
-        drawOutline(ctx,layer.ring);
       }else{
         const w=layer.w*scale,h=layer.h*scale;
-        ctx.setTransform(sx*w/144,0,0,sy*h/192,(x-w/2)*sx,(y-h/2)*sy);drawHeart(ctx);
+        ctx.setTransform(sx*w/144,0,0,sy*h/192,(x-w/2)*sx,(y-h/2)*sy);
       }
-      ctx.fillStyle=layer.colour;ctx.fill();
+      ctx.fillStyle=layer.colour;fillHeart(ctx,layer.ring);
     }
     ctx.restore();
   }

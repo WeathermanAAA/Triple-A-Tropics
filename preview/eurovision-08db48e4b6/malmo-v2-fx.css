@@ -2,22 +2,23 @@
    preceded by a 44px flag in a 564px row at 1920 × 1080. */
 [data-theme="2024-v2"] .m24v-points {
   position:absolute;inset:0 0 0 7.801418%;z-index:4;
-  overflow:hidden;pointer-events:none;background:#2f1de0;
+  overflow:hidden;pointer-events:none;background:#3119ee;
   box-shadow:inset 0 .055cqw .1cqw #fff3;
   color:white;backface-visibility:hidden;transform-origin:center;
 }
 [data-theme="2024-v2"] :is(.m24v-pearl,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-flash) {
   position:absolute;display:block;inset:0;pointer-events:none;
 }
-[data-theme="2024-v2"] .m24v-pearl {background:linear-gradient(105deg,#fffde2,#dedfbc)}
-[data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#ed29e4aa,#cd28df9c);z-index:0}
+[data-theme="2024-v2"] .m24v-pearl {background:linear-gradient(105deg,#eee9d8,#dbd5ce)}
+[data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#ff43eeee,#ea19d1de);z-index:0}
 [data-theme="2024-v2"] .m24v-glint {background:linear-gradient(105deg,#fff9,#fff);z-index:4}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ink,.m24v-point-ring) {
   position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;
   line-height:1;text-transform:uppercase;white-space:nowrap;text-align:left;
   font-weight:750;letter-spacing:.035em;color:white;padding-left:4.61538%;z-index:3;
 }
-[data-theme="2024-v2"] .m24v-point-ink {font-size:1.75cqw}
+[data-theme="2024-v2"] .m24v-point-ink {font-size:1.75cqw;text-shadow:0 0 .32cqw #fff4}
+[data-theme="2024-v2"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){padding-left:9.8%}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ring) {
   color:transparent;-webkit-text-stroke:.095cqw white;
 }
@@ -25,15 +26,15 @@
 [data-theme="2024-v2"] .m24v-point-ring {font-size:2.25cqw;right:auto}
 [data-theme="2024-v2"] .m24v-outline {font-size:3.88cqw;padding-left:.8%;letter-spacing:.04em}
 [data-theme="2024-v2"] .m24v-digits {
-  inset:0 0 0 auto;width:21.5%;padding:0 2.65% 0 0;
-  justify-content:flex-end;font-size:2.15cqw;
+  inset:0 2.65% 0 auto;width:max-content;padding:0;
+  justify-content:flex-end;font-size:2.15cqw;font-variant-numeric:tabular-nums;
 }
 [data-theme="2024-v2"] .m24v-back {
   position:absolute;inset:13.3333% auto 13.3333% 0;width:7.801418%;
-  background:linear-gradient(180deg,#413ab9,#2d2798);pointer-events:none;
+  z-index:1;background:linear-gradient(180deg,#413ab9,#2d2798);pointer-events:none;
 }
 [data-theme="2024-v2"] .m24v-badge {
-  z-index:3;background:inherit;overflow:hidden;display:grid;place-items:center;
+  z-index:3;background:inherit;overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;
 }
 [data-theme="2024-v2"] .m24v-badge-ink {
   position:relative;display:flex;align-items:center;justify-content:center;
@@ -42,5 +43,29 @@
 [data-theme="2024-v2"] .m24v-flash {
   background:linear-gradient(135deg,transparent 28%,#ffffff96 49%,transparent 70%);
 }
+/* Use the ink width during the right-to-left reveal, including short
+   names and scores. Keep its resting left or right anchor unchanged. */
+[data-theme="2024-v2"] .score-row .row-body:has(.m24v-outline) .country-name{
+  width:max-content;right:auto;
+}
+[data-theme="2024-v2"] .score-row .row-body:has(.m24v-digits) .score-total{
+  width:max-content;right:3.46%;padding:0;
+}
+[data-theme="2024-v2"] .score-row .flag-slot{transform-origin:left center}
+[data-theme="2024-v2"] .m24v-folding .flag-slot{z-index:0}
+[data-theme="2024-v2"] .score-row.m24v-folding .row-body,
+[data-theme="2024-v2"] .m24v-folding .m24v-edge {
+  z-index:2;transform-origin:72.6923077% 50%;
+}
+[data-theme="2024-v2"] .m24v-folding .m24v-edge {
+  position:absolute;inset:0 0 0 7.801418%;z-index:1;
+  background:linear-gradient(90deg,#4338ca,#554ade);pointer-events:none;
+}
+[data-theme="2024-v2"] [data-mv2-view="expanding"] .mv2-host{
+  box-shadow:0 1.16cqw #205bdf;
+}
+@media(min-width:651px){
+  [data-theme="2024-v2"] .score-row.twelve .row-body{transform:translateX(.576923%) scaleX(1.01153846)}
+}
 /* A theme switch can occur while the previous ballot finishes. */
-html:not([data-theme="2024-v2"]) :is(.m24v-points,.m24v-outline,.m24v-digits,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-back) {display:none}
+html:not([data-theme="2024-v2"]) :is(.m24v-edge,.m24v-points,.m24v-outline,.m24v-digits,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-back) {display:none}

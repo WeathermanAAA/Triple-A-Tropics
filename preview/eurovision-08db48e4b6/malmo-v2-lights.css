@@ -1,0 +1,13 @@
+/* The public overview uses the same container for a different sweep. */
+[data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing {
+  inset: 0;
+  opacity: 1 !important;
+  transform: none !important;
+}
+[data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing > i { display: none }
+[data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

@@ -138,6 +138,7 @@
 html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo){display:none}
 
 /* Ribbon sheets stay clipped to the name plate, never the flag or live ink. */
+.lv2-ribbon-stack,.lv2-entry-surface,.lv2-media-wipe,.lv2-country-transition{contain:paint}
 .lv2-ribbon-stack{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .lv2-ribbon,.lv2-entry-sheet{
   position:absolute;inset:0 auto 0 0;width:120%;height:100%;

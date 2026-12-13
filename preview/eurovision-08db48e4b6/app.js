@@ -371,6 +371,7 @@
   function clearRowAward(id) {
     const row=rows.get(id);
     active.delete(id);
+    if(row.classList.contains('twelve')&&mv2Visible())row.querySelector('.row-body').style.transform='';
     row.classList.remove('awarded','twelve','public-active','vienna-focus','dusseldorf-focus','lisbon-twelve-reveal','lisbon-retiring');
     row.classList.toggle('public-done',revealed.has(id));
     const tile=row.querySelector('.award-tile'),fill=row.querySelector('.award-fill');
@@ -441,7 +442,11 @@
     if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(mv2Visible())for(const id of ids){
       const row=rows.get(id);
-      if(row.classList.contains('twelve'))for(const key of ['.country-name','.score-total']){
+      if(!row.classList.contains('twelve'))continue;
+      if(!isMobile())fades.push(clock.animate(row.querySelector('.row-body'),[
+        {transform:mv2.whitePose},{transform:'translateX(0%) scaleX(1)'}
+      ],{duration,commitStyles:false}));
+      for(const key of ['.country-name','.score-total']){
         fades.push(clock.animate(row.querySelector(key),[{color:'#1c1d25'},{color:'#fff'}],{duration,commitStyles:false}));
       }
     }
@@ -2846,12 +2851,21 @@
     active.add(id);row.classList.add(kind);tile.textContent=amount;tile.style.opacity='1';tile.style.visibility='';tile.style.clipPath='inset(0)';
     fill.style.clipPath='inset(0)';fill.style.opacity='1';fill.style.visibility='';return tile;
   }
-  function v2Map(voter,clock) {
-    const geo=window.ESCLiverpoolV2Geography,camera=geo.camera(voter.id);
-    if(!camera||isMobile())return Promise.resolve(true);
-    const plane=$('lv2MapPlane'),image=$('lv2MapImage'),dot=$('lv2MapDot'),label=$('lv2Location');
-    $('lv2MapBackground').style.opacity='1';$('lv2MapBackground').style.clipPath='inset(0)';
+  function v2PrepareMap(voter) {
+    if(isMobile()||!v2Visible())return;
+    const camera=window.ESCLiverpoolV2Geography.camera(voter.id);
+    if(!camera)return;
+    // Decode the selected region while the hearts cover the board.
+    const image=$('lv2MapImage');
     image.src='backgrounds/liverpool-v2-map.svg?v=20261209-v2-flow#svgView(viewBox('+camera.viewBox.map(n=>n.toFixed(5)).join(',')+'))';
+    if(image.decode)image.decode().catch(()=>{});
+    return camera;
+  }
+  function v2Map(voter,clock,camera) {
+    const geo=window.ESCLiverpoolV2Geography;
+    if(!camera||isMobile()||!v2Visible())return Promise.resolve(true);
+    const plane=$('lv2MapPlane'),dot=$('lv2MapDot'),label=$('lv2Location');
+    $('lv2MapBackground').style.opacity='1';$('lv2MapBackground').style.clipPath='inset(0)';
     plane.style.transform='translate3d(0,0,0) scale(1)';
     dot.style.left=`${camera.initialMarker[0]/19.2}%`;dot.style.top=`${camera.initialMarker[1]/10.8}%`;
     dot.style.width=dot.style.height=`${1.2/camera.planeEnd.scale}cqw`;dot.style.opacity='0';
@@ -2867,7 +2881,9 @@
     const veil=document.createElement('div');veil.className='lv2-country-veil';
     const field=document.createElement('canvas');field.className='lv2-country-field';
     const colours=liverpool.countryColours(voter.id),layers=liverpoolV2.countryLayers(colours);
-    const bounds=$('broadcast').getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
+    // Bound the full-screen hearts' fill cost on high-DPI displays.
+    const bounds=$('broadcast').getBoundingClientRect();
+    const ratio=Math.min(2,window.devicePixelRatio||1,2560/Math.max(1,bounds.width));
     field.width=Math.ceil(bounds.width*ratio);field.height=Math.ceil(bounds.height*ratio);
     const ctx=field.getContext('2d');
     const title=document.createElement('div');title.className='lv2-country-title';title.style.fontSize=`${Math.min(7.5,140/voter.name.length)}cqw`;
@@ -3200,11 +3216,12 @@
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
+        const camera=v2PrepareMap(voter);
         const opening=async()=>{
           if(token!==runToken)return false;
           onAirJury=event.index;clearInset();clearAwards();$('broadcast').dataset.v2Overview='false';phase='jury';setFeatured(voter,'Liverpool 2023 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
           $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
-          const mapFlight=v2Map(voter,clock);
+          const mapFlight=v2Map(voter,clock,camera);
           if(!await clock.wait(t.intro)||token!==runToken)return false;
           if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),clock,token,liverpoolV2.listDelay(i),colours):Promise.resolve(true)))).includes(false))return false;
           if(!isMobile()&&!reduced&&v2Visible()&&$('broadcast').dataset.broadcastView==='compact'){
@@ -3324,7 +3341,7 @@
       const tile=row.querySelector('.award-tile');tile.style.clipPath='inset(0)';tile.style.opacity='1';tile.textContent=p;
       row.querySelector('.score-total').textContent=scores[id]+p;
       list.append(row);
-      if(!reduced)cues.push(mv2.compact(row,p,clock,143*1000/30+mv2.compactDelay(p)));
+      if(!reduced)cues.push(mv2.compact(row,p,clock,141*mv2.frame+mv2.compactDelay(p)));
     });
     const ok=await Promise.all(cues);
     if(token!==runToken||ok.includes(false))return false;
@@ -3349,18 +3366,15 @@
     const bounds=board.getBoundingClientRect();
     const ends=order.map(c=>rows.get(c.id).getBoundingClientRect());
     const moves=[
-      mv2LightSweep(clock,2170),
-      mv2Cue(clock,$('mv2HostWindow'),[
-        {transform:'translateY(0) perspective(70cqw) rotateX(0deg)'},
-        {transform:'translateY(-138%) perspective(70cqw) rotateX(-32deg)'}
-      ],635,0,'cubic-bezier(.45,0,.65,1)')
+      window.ESCMalmoV2Lights.play($('mv2Lights'),clock),
+      mv2.hostOut($('mv2HostWindow'),clock)
     ];
     order.forEach(({id},index)=>{
       const origin=origins.get(id),end=ends[index],row=rows.get(id);
       if(origin){
-        row.style.zIndex='7';
-        moves.push(mv2.transfer(row,track.transformAt(index,false),origin.left-end.left,origin.top-end.top,clock,
-          mv2.compactDelay(Number(row.querySelector('.award-tile').textContent))));
+        const points=Number(row.querySelector('.award-tile').textContent);
+        row.style.zIndex=String(6+points);
+        moves.push(mv2.transfer(row,track.transformAt(index,false),origin.left-end.left,origin.top-end.top,clock,points));
       }else if(end.top+2*end.height>=bounds.top&&end.top-end.height<bounds.top+bounds.height){
         moves.push(mv2.incoming(row,clock,mv2.incomingDelay(index,track.geometry.rowsPerColumn)));
       }
@@ -3398,8 +3412,10 @@
       panelFlag($('mv2Recipient'),byId(id));$('broadcast').dataset.mv2Split='true';
     }
     if(mv2Visible()&&!isMobile()&&!reduced){
-      const split=mv2Cue(clock,$('mv2Recipient'),[{transform:'translateY(100%)'},{transform:'translateY(0)'}],540,520,ease);
-      const jury=mv2Cue(clock,$('mv2Jury'),[{transform:'translateY(0)'},{transform:'translateY(-25%)'}],540,520,ease);
+      row.style.zIndex='9';
+      const slide=[26*mv2.frame,22*mv2.frame,'cubic-bezier(.955,0,.045,1)'];
+      const split=mv2Cue(clock,$('mv2Recipient'),[{transform:'translateY(100%)'},{transform:'translateY(0)'}],...slide);
+      const jury=mv2Cue(clock,$('mv2Jury'),[{transform:'translateY(0)'},{transform:'translateY(-25%)'}],...slide);
       if((await Promise.all([split,jury,mv2.twelve(row,clock,commit)])).includes(false)||token!==runToken)return;
     }else commit();
     if(!await v2Reorder(clock,token,id,false,620))return;
