@@ -3167,6 +3167,15 @@
     // at a column wrap. The recipient crosses in front three frames later.
     const motion={duration,delay:twelve?liverpoolV2.timing.rankLead:0,easing:'linear',commitStyles:false};
     try {
+      // The new leader is already blue beneath the award. Dissolve the
+      // previous leader to its resting colour before the rank swap ends.
+      if(bv2.visible()&&phase==='public'&&next[0].id!==order[0].id){
+        const cover=document.createElement('span');
+        cover.className='bv2-row-leader';
+        rows.get(order[0].id).querySelector('.row-body').append(cover);
+        echoes.push(cover);
+        moves.push(clock.animate(cover,[{opacity:0},{opacity:0,offset:.48},{opacity:1}],motion));
+      }
       for(let to=0;to<next.length;to++){
         const id=next[to].id,from=positions.get(id);if(from===to)continue;
         const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
@@ -3575,6 +3584,11 @@
     if(!await retireJuryAwards(clock,token,320,true))return;
     setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
   }
+  // The Basel V2 cut only retires the current ballot. Reset and
+  // changes of theme still use the full board cleanup.
+  function clearBV2Badges(){
+    for(const id of active)clearRowAward(id);
+  }
   function bv2Delegation(voter){
     const city=voter.id==='ch'?'Basel':mv2Map.cityName(voter,window.ESCLiverpoolV2Geography);
     bv2.delegation(voter,city,contest.format==='combined',onAirJury,contest.voters.length,flag);
@@ -3644,14 +3658,15 @@
     focusAward(id);
     if(!await clock.wait(36*bv2.frame)||token!==runToken)return;
     if(bv2.visible()){
-      if(!await bv2.reaction(stage,clock,byId(id),voter,flag,liverpool.countryColours(id),clearAwards,isMobile()||reduced)||token!==runToken)return;
+      if(!await bv2.reaction(stage,clock,byId(id),voter,flag,liverpool.countryColours(id),clearBV2Badges,isMobile()||reduced)||token!==runToken)return;
     }
     if(active.size&&!await retireJuryAwards(clock,token,320,true))return;
     setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
   }
   async function performConceptPublic(event,token,clock){
     const id=event.id,amount=contest.televoteTotals[id],row=rows.get(id);
-    clearAwards();focusAward(id);tone('public');setFeatured(byId(id),'Public vote','PUBLIC POINTS',amount);
+    if(bv2.visible())clearBV2Badges();else clearAwards();
+    focusAward(id);tone('public');setFeatured(byId(id),'Public vote','PUBLIC POINTS',amount);
     // Hand off the total while the points face covers the entire bar.
     // The original rank and flag stay put until the badge has landed.
     const commit=()=>{
@@ -3981,7 +3996,7 @@
     if(pendingBoard)$('conceptPreview').replaceChildren();
     if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023','2023-v2','2024','2024-v2','2025-v2'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset(ballotTheme==='2021'&&event.index>0);updateProgress();}}
     if(!event.type.startsWith('jury-')){
-      clearInset();
+      if(event.type!=='public'||!bv2.visible())clearInset();
       if((mv2Visible()||bv2.visible()||v2Visible()&&event.type==='public-start')&&event.type!=='public'){refreshGeometry();layout();}
     }
     const turinCue=event.type.startsWith('jury-')&&ballotTheme==='2022';

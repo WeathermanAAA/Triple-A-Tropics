@@ -103,21 +103,25 @@ window.ESCBaselV2=(()=>{
     $('scoreboard').inert=true;$('scoreboard').setAttribute('aria-hidden','true');
     stage.dataset.bv2View=reduced?'compact':'intro';
     const cues=[];
+    // The seed and all nine bars share the start of the country cue.
+    // Schedule even the late masks now so a timer or a delayed refresh
+    // can't insert an empty frame between the two halves of the heart.
+    const batch=clock.entranceBatch(132*frame);
+    const listClock={animate:(node,keys,timing)=>batch.animate(node,keys,{
+      ...timing,delay:timing.delay+162*frame
+    })};
     if(!reduced){
       cues.push(art.transition(stage,clock),seed(stage,clock,170,180),
         cue(clock,$('bv2Title'),0,172,[
           {transform:'scale(1.025)',opacity:1},{transform:'scale(1)',offset:35/172},
           {transform:'scale(.947)',offset:171/172,opacity:1},{transform:'scale(.947)',opacity:0}]));
-      if(!await clock.wait(162*frame))return false;
-      if(!visible()||stage.dataset.bv2View!=='intro')return together(cues);
-      cues.push(art.aperture(heading,clock,30,14));
+      cues.push(art.aperture(heading,batch,192,14));
     }
-    const batch=clock.entranceBatch();
     awards.forEach(([id,p],i)=>{
       const row=clone(id,p);
       row.style.left=i<5?'0':'52.06896552%';row.style.top=i%5*80/380*100+'%';
       list.append(row);
-      if(!reduced)cues.push(motion.enter(row,batch,'compact',i,5));
+      if(!reduced)cues.push(motion.enter(row,listClock,'compact',i,5));
     });
     if(!await together(cues))return false;
     if(visible()&&stage.dataset.bv2View==='intro')stage.dataset.bv2View='compact';
@@ -174,16 +178,63 @@ window.ESCBaselV2=(()=>{
   // (f1626). Leave a full bar of horizontal space until the four
   // clears the five, even with all nine headed to the first column.
   const splitY=retime(tracks[10],10,52),mergeX=retime(tracks.cross,26,65);
-  function transfer(clock,base,move,group){
-    const {row,start,end,points,cross}=move;
-    const dx=start.left-end.left,dy=start.top-end.top;
-    const vertical=group?splitY:tracks[points];
-    const drift=cross?(start.column?1:-1)*604/556*end.width:0;
+  // Later juries can reverse the order within a bank. Identical x tracks
+  // then hide a whole country behind another, sometimes for several frames.
+  // Offer earlier departures first, then a short outward arc if necessary.
+  // The offsets and their velocities vanish at both ends of the transfer.
+  function ramp(t){
+    t=Math.max(0,Math.min(1,t));
+    return t*t*(3-2*t);
+  }
+  const depart=tracks.straight.map((_,i)=>ramp(i/21));
+  const arc=depart.map((t,i)=>t*ramp((46-i)/17));
+  const pass=depart.map((_,i)=>ramp((i-32)/13)*ramp((65-i)/15));
+  function transferPaths(moves){
+    const group=moves.filter(m=>m.cross).length>1;
+    const paths=moves.map(move=>{
+      const {start,end,points,cross}=move;
+      const horizontal=group||!cross?tracks.straight:tracks.cross;
+      const vertical=group?splitY:tracks[points];
+      const sign=start.column?1:-1;
+      const drift=group&&cross?sign*604/556*end.width:0;
+      // Bars exchanging sides can finish in the same vertical slot.
+      // Pass a third of a bar above and below it at the column crossing.
+      const swap=cross&&moves.some(m=>m.cross&&m.start.column!==start.column);
+      const y=vertical.map((t,i)=>end.top+(start.top-end.top)*t+(swap?sign*end.height/3*pass[i]:0));
+      const x=horizontal.map((t,i)=>end.left+(start.left-end.left-drift)*t+drift*mergeX[i]);
+      const options=[x,...[-128,-256,116,220].map(dx=>x.map((v,i)=>
+        v+dx*end.width/556*(dx<0?horizontal[i]*depart[i]:arc[i])))];
+      return {move,x,y,options};
+    });
+    // Resolve close passes once, before playback. Keep the measured route
+    // unless another travelling bar would cover most of this one. Include
+    // crossings between samples, even when both frame edges look clear.
+    for(let round=0;round<3;round++)for(const p of paths){
+      const {width,height}=p.move.end;
+      let best=Infinity;
+      for(let k=0;k<p.options.length&&best>0;k++){
+        const candidate=p.options[k];
+        let cost=k*.001;
+        for(const q of paths)if(p!==q){
+          for(let i=1;i<p.y.length-1;i++){
+            const dy=p.y[i]-q.y[i],next=p.y[i+1]-q.y[i+1];
+            const h=dy*next<0?1:1-Math.abs(dy)/height;
+            if(h<=.78)continue;
+            const w=1-Math.abs(candidate[i]-q.x[i])/width;
+            cost+=Math.max(0,h*w-.78)**2;
+          }
+        }
+        if(cost<best){best=cost;p.x=candidate;}
+      }
+    }
+    return paths;
+  }
+  function transfer(clock,base,{move,x,y}){
+    const {row,end,points,cross}=move;
     // Keep the offsets relative to each bar. A window resize during
     // the move must not pull the measured path off the new grid.
-    const keys=tracks.straight.map((t,i)=>{
-      const x=group?(dx-drift)*t+drift*mergeX[i]:dx*(cross?tracks.cross[i]:t);
-      const tx=100*x/(end.width||1),ty=100*dy*vertical[i]/(end.height||1);
+    const keys=x.map((left,i)=>{
+      const tx=100*(left-end.left)/(end.width||1),ty=100*(y[i]-end.top)/(end.height||1);
       return {transform:base+' translate3d('+tx+'%,'+ty+'%,0)'};
     });
     row.style.transform=keys[0].transform;
@@ -219,7 +270,7 @@ window.ESCBaselV2=(()=>{
     const bounds=$('scoreboard').getBoundingClientRect(),ends=rankedRows.map(row=>row.getBoundingClientRect());
     const cues=[art.aperture($('bv2Heading'),clock,16,11,true),
       seed(stage,clock,10,19,true),windowIn($('bv2Jury'),clock,30),windowIn($('bv2Studio'),clock,43)];
-    const size=track.geometry.rowsPerColumn,travellers=[],batch=clock.entranceBatch();
+    const size=track.geometry.rowsPerColumn,travellers=[],batch=clock.entranceBatch(85*frame);
     rankedRows.forEach((row,i)=>{
       const start=origins.get(row.dataset.country),end=ends[i];
       if(start){
@@ -229,12 +280,11 @@ window.ESCBaselV2=(()=>{
         cues.push(motion.enter(row,batch,'incoming',i,size));
       }
     });
-    const grouped=travellers.filter(move=>move.cross).length>1;
-    for(const move of travellers)cues.push(transfer(clock,track.transformAt(move.i),move,grouped));
+    for(const path of transferPaths(travellers))cues.push(transfer(clock,track.transformAt(path.move.i),path));
     return together(cues);
   }
   function overview(stage,clock,rankedRows,size){
-    const batch=clock.entranceBatch();
+    const batch=clock.entranceBatch(108*frame);
     return together([seed(stage,clock,7,28),...rankedRows.map((row,i)=>motion.enter(row,batch,'overview',i,size))]);
   }
   // Measured vertical edges of the 12, and of the live caption below
@@ -296,26 +346,26 @@ window.ESCBaselV2=(()=>{
         show();
         return await clock.wait(hold*frame);
       }
-      // Switching away removes the curtain and may skip its swap cue.
-      // In that case let the caller finish retiring the ballot.
-      let camera=true;
-      const covered=await art.close(stage,clock,()=>{
-        if(current!==revision||!visible())return;
-        show();
-        camera=together([
-          art.celebration(panel,clock,colours,start+end),
-          cue(clock,heart,10,21,[{transform:'scale(0)'},{transform:'scale(.87)',offset:.58},{transform:'scale(1)'}],'ease-out'),
-          art.aperture(name,clock,7,16),
-          art.aperture(caption,clock,9,ready-start-9),
-          cue(clock,$('bv2Arena'),0,exit,[
-            {opacity:.35,transform:'scale(1.08) rotate(-3deg)'},
-            {opacity:1,transform:'scale(1) rotate(0deg)',offset:.48},
-            {opacity:.96,transform:'scale(1.04) rotate(2deg)',offset:.74},
-            {opacity:0,transform:'scale(1.07) rotate(3deg)'}]),
-          cue(clock,panel,exit,fade,[{opacity:1},{opacity:0}])
-        ]);
-      });
-      return covered&&await camera;
+      // Prepare the lettering while the curtain is still rising. The
+      // covered frame should only swap visibility and retire the badges,
+      // never measure text or start a second animation clock.
+      stage.dataset.bv2Reaction='ready';
+      const lead=start-2214,batch=clock.entranceBatch();
+      return await together([
+        art.close(stage,clock,()=>{
+          if(current===revision&&visible())show();
+        }),
+        art.celebration(panel,clock,colours,start+end),
+        cue(batch,heart,lead+10,21,[{transform:'scale(0)'},{transform:'scale(.87)',offset:.58},{transform:'scale(1)'}],'ease-out'),
+        art.aperture(name,batch,lead+7,16),
+        art.aperture(caption,batch,lead+9,ready-start-9),
+        cue(batch,$('bv2Arena'),lead,exit,[
+          {opacity:.35,transform:'scale(1.08) rotate(-3deg)'},
+          {opacity:1,transform:'scale(1) rotate(0deg)',offset:.48},
+          {opacity:.96,transform:'scale(1.04) rotate(2deg)',offset:.74},
+          {opacity:0,transform:'scale(1.07) rotate(3deg)'}]),
+        cue(batch,panel,lead+exit,fade,[{opacity:1},{opacity:0}])
+      ]);
     }finally{
       if(current===revision)stage.dataset.bv2Reaction='false';
     }

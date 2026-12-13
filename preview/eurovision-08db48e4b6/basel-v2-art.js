@@ -45,9 +45,17 @@
     }
     return set[edge];
   }
-  function grid(parent,name,raster){
-    const canvas=add(parent,name,'canvas'),ctx=canvas.getContext?.('2d');
+  // A ballot never needs more than two full-size surfaces in front
+  // of the pulse. Reuse their backing stores between shots. Check them
+  // out separately so cancelled cues can never draw into the new shot.
+  function grid(parent,name,state){
+    const canvas=state?.spare.pop()||document.createElement('canvas');
+    canvas.className='bv2-'+name;
+    canvas.style.opacity='';
+    parent.append(canvas);
+    const ctx=canvas.getContext?.('2d'),raster=state?.sheet.canvas;
     let scale=1,alpha=1,ox=0,oy=0;
+    if(ctx)ctx.globalAlpha=1;
     function resize(){
       // All shutters occupy the same stage as the pulse. Reuse its
       // dimensions instead of forcing layout as each layer is mounted.
@@ -70,16 +78,29 @@
       if(alpha!==opacity)ctx.globalAlpha=alpha=opacity;
       ctx.drawImage(stamp(colour,w),x,y,w,h);
     }
-    return {canvas,start,dot,resize};
+    function release(){
+      canvas.remove();
+      if(state&&state.spare.length<2)state.spare.push(canvas);
+    }
+    start();
+    function cover(){
+      if(!ctx)return;
+      ctx.globalAlpha=alpha=1;
+      ctx.fillStyle='#242033';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+    return {canvas,start,dot,resize,release,cover};
   }
 
-  function ripples(sheet,t,colour,maximum){
+  function ripples(sheet,t,colour,maximum,mix){
     sheet.start();
     if(!silhouette)return;
     for(const p of slots){
       const wave=Math.sin(p.phase+t*1.31)+Math.sin(p.i*.25+p.j*.64-t*.92);
       const k=clamp(.45+.27*wave+.095*Math.sin(p.i*3.8+p.j*2.6+t*2));
-      sheet.dot(p,maximum*(.11+.89*k),colour);
+      const size=maximum*(.11+.89*k);
+      if(mix<1)sheet.dot(p,size,'#1b1923',1-mix);
+      if(mix>0)sheet.dot(p,size,colour,mix);
     }
   }
 
@@ -91,14 +112,24 @@
       const art=document.getElementById('bv2Art');
       const blue=add(add(art,'wash'),'blue');
       const sheet=grid(art,'pulse');
-      state={art,sheet,blue,timer:null};fields.set(stage,state);
+      state={art,sheet,blue,timer:null,spare:[]};fields.set(stage,state);
       state.draw=now=>{
         state.timer=null;
         if(fields.get(stage)!==state)return;
         const view=stage.dataset.bv2View;
-        const dim=view==='intro'||view==='compact';
-        const colour=dim?'#1b1923':view==='overview'?'#eda1ff25':'#dc8df811';
-        if(!document.hidden&&!state.coveredBy)ripples(sheet,now/1000,colour,dim?69:63);
+        if(!document.hidden&&!state.coveredBy){
+          // Ease the contrast out of the compact field as the jury
+          // lights come up. Avoid flipping every dark heart to lilac.
+          const dim=view==='intro'||view==='compact';
+          if(state.dim===undefined){state.dim=dim;state.change=now-850;}
+          if(state.dim!==dim){
+            state.change=now;
+            state.dim=dim;
+          }
+          const mix=dim?0:smooth((now-state.change)/850);
+          const colour=view==='overview'?'#eda1ff25':'#dc8df811';
+          ripples(sheet,now/1000,colour,69-6*mix,mix);
+        }
         if(!state.reduced&&typeof requestAnimationFrame==='function')
           state.timer=requestAnimationFrame(state.draw);
       };
@@ -137,7 +168,7 @@
     sheet.start();
     // The warm wave reaches the edges long after it is opaque through
     // the middle. Keep the national ink and the smaller motifs separate.
-    if(f<1276){
+    if(f<1284){
       const radius=(f-1239)*.393;
       for(const p of slots){
         const d=radius-p.r;
@@ -154,13 +185,18 @@
       const phase=Math.sin(drift)+.82*Math.sin(p.phase+age*.039);
       const size=rise*(16+24*smooth(t/94)+12*phase+9*Math.cos(2*drift-p.j));
       const rim=clamp(.32+.92*Math.sin(p.phase*.4+drift-age*.042))*smooth(t/34);
-      if(rim>.02)sheet.dot(p,size,'#ffe8ef',.91);
-      sheet.dot(p,size*(1-.41*rim),'#1b191f');
+      // Antialiased edges used to blink as the second, white stamp
+      // switched on. Bring its opacity up with the width of the rim.
+      if(rim>0)sheet.dot(p,size,'#ffe8ef',.78*smooth(rim/.56));
+      sheet.dot(p,size*(1-.34*rim),'#1b191f');
     }
   }
   // Both waves grow up from the lowest row. Extend the trailing edge
   // past the top of frame. At the swap even the corners must be opaque.
   function wipe(sheet,f,first,pivot,end){
+    // Keep the actual handoff opaque, even at fast pace when the
+    // display samples to either side of the intended cut.
+    if(Math.abs(f-pivot)<.55)return sheet.cover();
     sheet.start();
     const opening=f<pivot;
     const t=opening?(f-first)/(pivot-first):(end-f)/(end-pivot);
@@ -177,14 +213,14 @@
     }
   }
   function curtain(stage,state,out=false){
-    const sheet=grid(stage,'curtain',state.sheet.canvas);
+    const sheet=grid(stage,'curtain',state);
     sheet.canvas.setAttribute('aria-hidden','true');
     if(out)sheet.canvas.classList.add('bv2-out');
     state.curtain?.remove();state.curtain=sheet.canvas;
     return sheet;
   }
   function end(state,sheet){
-    sheet.canvas.remove();
+    sheet.release();
     if(state.curtain===sheet.canvas)state.curtain=null;
   }
   function animate(clock,node,first,last,render){
@@ -206,7 +242,9 @@
     // the last dimensions for each node so resize never grows a cache.
     const previous=stencils.get(node);
     if(previous&&previous.w===w&&previous.h===h&&previous.step===step)return previous.keys;
-    const nx=Math.ceil(w/step/2),ny=Math.ceil(h/step/2);
+    // Skip the former extra ring outside the text box. It never
+    // touches visible ink but used as many curves as the caption.
+    const nx=Math.floor(w/step/2+.5),ny=Math.floor(h/step/2+.5);
     const cells=[];
     for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++)
       cells.push({x:w/2+i*step,y:h/2+j*step,d:Math.hypot(i,j)});
@@ -257,7 +295,7 @@
     const state=fields.get(stage);
     if(!state)return true;
     if(state.reduced||clock.reduced){stage.dataset.bv2Win='true';return true;}
-    const sheet=grid(state.art,'swell',state.sheet.canvas);
+    const sheet=grid(state.art,'swell',state);
     const blue=state.blue;
     try{
       const ok=await clock.animate(blue,[
@@ -271,7 +309,7 @@
       if(ok&&fields.get(stage)===state)stage.dataset.bv2Win='true';
       return ok;
     }finally{
-      sheet.canvas.remove();
+      sheet.release();
       blue.style.opacity='';
     }
   }
@@ -280,10 +318,11 @@
     const state=fields.get(stage);
     if(!state||state.reduced||clock.reduced)return true;
     const intro=add(state.art,'sting'),hall=add(intro,'hall');
-    const sheet=grid(intro,'voting',state.sheet.canvas),cover=curtain(stage,state);
+    const sheet=grid(intro,'voting',state),cover=curtain(stage,state);
     const emblem=add(intro,'emblem'),flag=add(emblem,'nation','img'),centre=add(emblem,'core','i');
     flag.alt='';flag.dataset.country=state.voter?.id||'';flag.src=state.flagURL;
     const colour=themeColour(state.colours);
+    intro.style.backgroundColor=colour;
     state.coveredBy=intro;
     // Three layers share the same centre. The national emblem opens
     // inside the charcoal edge and is covered from within as the title
@@ -295,8 +334,8 @@
       const results=await Promise.all([
         // The flag starts over the arena lights. Keep them below the
         // advancing flag colour until it covers the outermost hearts.
-        clock.animate(hall,[{opacity:1},{offset:.76,opacity:1},{opacity:0}],
-          {duration:38*frame,easing:'linear',commitStyles:false}),
+        clock.animate(hall,[{opacity:1},{offset:.68,opacity:1},{opacity:0}],
+          {duration:44*frame,easing:'linear',commitStyles:false}),
         aperture(document.getElementById('bv2Title'),clock,10,33),
         zoom(emblem,[[1238,.445],[1246,.459],[1248,.482],[1250,.52],[1252,.58],[1254,.74],[1256,.92],
           [1259,.989],[1263,1],[1300,.994],[1360,.96],[1396,.932],[1414,.93]]),
@@ -305,11 +344,11 @@
         animate(clock,sheet.canvas,1238,1414,f=>{
           if(fields.get(stage)!==state||state.curtain!==cover.canvas)return;
           if(f<1409){
-            if(f>=1276&&!intro.style.backgroundColor)intro.style.backgroundColor=colour;
             country(sheet,f,colour);
           }else if(state.coveredBy===intro){
             state.coveredBy=null;
             intro.style.opacity='0';
+            if(f<1414)return cover.cover();
           }
           if(f>=1392)wipe(cover,f,1392,1409,1414);
         })
@@ -317,7 +356,7 @@
       return results.every(Boolean);
     }finally{
       if(state.coveredBy===intro)state.coveredBy=null;
-      intro.remove();end(state,cover);
+      sheet.release();intro.remove();end(state,cover);
     }
   }
 
@@ -326,8 +365,7 @@
   // follows the first pulse and shows through as the centres recede.
   async function celebration(panel,clock,colours,end=2395){
     const state=fields.get(document.getElementById('broadcast'));
-    const sheet=grid(panel,'cheers',state?.sheet.canvas),dots=[];
-    if(state)state.coveredBy=sheet;
+    const sheet=grid(panel,'cheers',state),dots=[];
     for(let j=0;j<16;j++)for(let i=0;i<19;i++){
       const d=.67*i+j;
       if(d>15.6)continue;
@@ -336,8 +374,8 @@
     const [first,middle,last]=colours;
     const accent=last===first?middle:last;
     try{
-      return await animate(clock,sheet.canvas,2238,end,f=>{
-        if(f>=end-16&&state?.coveredBy===sheet)state.coveredBy=null;
+      return await animate(clock,sheet.canvas,2214,end,f=>{
+        if(state&&f>=2238)state.coveredBy=f<end-16?sheet:null;
         if(f<=2260)return;
         sheet.start();
         const front=(f-2263)*.38;
@@ -352,13 +390,14 @@
           const b=41*swell*returnWave*smooth((16-p.d)/5);
           const echo=clamp(.94-.078*p.i-.174*p.j+.35*Math.sin(f*.12+p.d));
           const size=Math.min(53,a+b);
-          if(echo>0&&w>1)sheet.dot(p,size*(.76+echo*.28),accent);
-          sheet.dot(p,size*(1-echo*smooth((w-1)/4)),first);
+          const mix=echo*smooth((w-1)/4);
+          if(mix>0)sheet.dot(p,size*(.76+mix*.28),accent,smooth(mix/.45));
+          sheet.dot(p,size*(1-mix),first);
         }
       });
     }finally{
       if(state?.coveredBy===sheet)state.coveredBy=null;
-      sheet.canvas.remove();
+      sheet.release();
     }
   }
 
@@ -370,7 +409,12 @@
     try{
       const ok=await animate(clock,sheet.canvas,2214,2256,f=>{
         if(fields.get(stage)!==state||state.curtain!==sheet.canvas)return;
-        if(f>=2238&&!switched){switched=true;swap();}
+        if(f>=2238&&!switched){
+          switched=true;
+          sheet.cover();
+          swap();
+          return;
+        }
         wipe(sheet,f,2214,2238,2256);
       });
       return ok;

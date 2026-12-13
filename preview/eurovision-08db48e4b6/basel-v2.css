@@ -55,7 +55,8 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 [data-theme="2025-v2"] .broadcast .score-row.public-active .award-tile{width:13.67%}
 [data-theme="2025-v2"] .broadcast .score-row.public-active .award-tile[data-wide="true"]{font-size:1.32cqw}
 [data-theme="2025-v2"] .score-row .award-fill{inset:0 var(--bv2-cap-width,19.230769%) 0 0;background:none}
-[data-theme="2025-v2"] .score-row.public-done .row-body{background:linear-gradient(#433d76,#252246)}
+[data-theme="2025-v2"] .score-row.public-done :is(.row-body,.bv2-row-leader){background:linear-gradient(#433d76,#252246)}
+[data-theme="2025-v2"] .bv2-leading .country-name{z-index:1}
 [data-theme="2025-v2"] .score-row:is(.twelve,.public-active) .award-fill,
 [data-theme="2025-v2"] [data-bv2-view="overview"] .score-row.bv2-leading .row-body{background:var(--bv2-blue)}
 [data-theme="2025-v2"] [data-bv2-view="overview"] .score-row.bv2-leading.public-done .row-body{
@@ -70,11 +71,11 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   /* At f2172 the pools sit down the centre of the blue bar.
      A mask is applied after blur, so feather the mask itself. */
   mask:radial-gradient(ellipse 47% 49% at 50% 50%,#000b,transparent 82%) center/var(--bv2-spark,1.9cqw) var(--bv2-spark,1.9cqw) repeat-x;
-  animation:bv2-ripple 3.6s ease-in-out infinite alternate;
+  animation:bv2-ripple 4.2s ease-in-out infinite alternate;
 }
 @keyframes bv2-ripple{
   from{transform:translate3d(-4%,3%,0) scale(.94);opacity:.44}
-  to{transform:translate3d(5%,-4%,0) scale(1.06);opacity:.87}
+  to{transform:translate3d(5%,-4%,0) scale(1.06);opacity:.64}
 }
 [data-theme="2025-v2"].reduced-motion .score-row :is(.award-fill,.row-body):before{animation:none}
 
@@ -110,8 +111,10 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 }
 #bv2Jury:before,#bv2Jury:after{content:"";position:absolute;pointer-events:none;z-index:-1}
 #bv2Jury:before{
-  inset:-12%;background:var(--bv2-flag) center/cover;
-  transform:rotate(-19deg);filter:blur(2.7cqw);opacity:.44;
+  /* The flag behind the panel is entirely defocused. Blur the
+     smaller texture before enlarging, keeping the same light spread. */
+  inset:34.5%;background:var(--bv2-flag) center/cover;
+  transform:rotate(-19deg) scale(4);filter:blur(.675cqw);opacity:.44;
 }
 #bv2Jury:after{
   inset:0;background:radial-gradient(ellipse 54% 42% at 47% 37%,#c4acff3d,transparent),
@@ -139,12 +142,16 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 [data-bv2-win="true"] #bv2Count{color:#88b6fa}
 /* The recipient stays in the lower third. Arena lights recede behind
    the flag, then leave the two lines of type and the last heart wave. */
-[data-theme="2025-v2"] [data-bv2-reaction="true"] #bv2Reaction{
+[data-theme="2025-v2"] [data-bv2-reaction="ready"] #bv2Reaction{visibility:hidden}
+[data-theme="2025-v2"] :is([data-bv2-reaction="ready"],[data-bv2-reaction="true"]) #bv2Reaction{
   display:block;position:absolute;inset:0;z-index:7;pointer-events:none;isolation:isolate;overflow:hidden;
   background:#1b101e;
 }
+/* Only the atmospheric layers use a smaller backing surface. Their
+   final extent is 118% of the stage. Letters, hearts and flags stay
+   on independent, full-resolution layers. */
 #bv2Arena,.bv2-hall{
-  position:absolute;inset:-9%;z-index:-2;isolation:isolate;overflow:hidden;
+  position:absolute;inset:20.5%;scale:2;z-index:-2;isolation:isolate;overflow:hidden;
   background:radial-gradient(ellipse 47% 36% at 77% 57%,#421e99,transparent),
     radial-gradient(ellipse 46% 36% at 20% 55%,#3b0d83,transparent),#090524;
 }
@@ -158,10 +165,10 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 #bv2Arena:before{
   /* Render the diffuse flag spill separately from the sharp beams. */
   content:"";position:absolute;inset:37.5%;background:var(--bv2-country) center/cover;
-  opacity:.17;filter:blur(1cqw);transform:rotate(-12deg) scale(4);
+  opacity:.17;filter:blur(.5cqw);transform:rotate(-12deg) scale(4);
 }
 #bv2Arena:after,.bv2-hall:after{
-  content:"";position:absolute;inset:0;
+  content:"";position:absolute;inset:0;opacity:.62;
   background:repeating-conic-gradient(from 300deg at 38% 64%,
       transparent 0deg 6.4deg,#a093ffc7 7.15deg,#ebeaff 7.7deg,#cbceff4d 8deg,transparent 8.4deg 11.3deg),
     repeating-conic-gradient(from 309deg at 42% 68%,transparent 0deg 10deg,#8e74f55c 10.6deg,transparent 12deg 14deg);

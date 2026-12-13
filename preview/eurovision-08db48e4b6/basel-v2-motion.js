@@ -175,7 +175,9 @@
       const lettering = stagger + (overview ? 11 : compact ? 0 : 3);
       const total = stagger - (kind==='incoming' ? 8 : 0);
       const wipeStart = compact ? slot : (overview ? 5 : -3) + (left ? 12-slot : slot);
-      const wipe = w=>({clipPath:left?'inset(0 '+pct(100-w)+' 0 0)':'inset(0 0 0 '+pct(100-w)+')'});
+      // Vertical gradients can retract as a single texture. A moving
+      // clip on every pale, dark and leading face repainted the board.
+      const wipe = w=>({transformOrigin:left?'0 50%':'100% 50%',transform:'scaleX('+w/100+')'});
       const name = row.querySelector('.country-name');
       styles(body,{transformOrigin:'0 50%'});
       separate(body,play,kind,slot,left);
@@ -283,24 +285,30 @@
         const wash = layer(body,'wash');
         const flare = layer(wash,'flare');
         const delay = jury ? 18 : 0;
-        play(wash,delay,[[0,100],[1,99],[2,92],[3,54],[4,8],[5,0]],
-          x=>({clipPath:'inset(0 0 0 '+x+'%)'}));
-        play(flare,delay,[[0,100,0],[4,90,.95],[11,78,.33],[20,69,.1],[30,54,.86],
-          [40,29,.66],[45,13,.88],[56,-20,0]], (x,opacity)=>({
-          transform:'translateX('+x+'%)',opacity
+        // Let a single light follow the blue edge. Keep the launch and
+        // landing beats, without a white flash on either side of the roll.
+        play(wash,delay,[[0,0],[11,1]],k=>({
+          transformOrigin:'100% 50%',transform:'scaleX('+k+')',easing:'cubic-bezier(.33,0,.26,1)'
+        }));
+        play(flare,delay,[[0,100,0],[11,78,.42],[23,58,.55],
+          [36,32,.44],[46,9,.21],[56,-20,0]], (x,opacity)=>({
+          transform:'translate3d('+x+'%,0,0)',opacity
         }));
         play(wash,delay,[[36,1],[56,0]],opacity=>({opacity}));
         const roll = dy=>({transform:'translateY('+pct(dy*100/60)+')'});
         const old = digits();
-        const departure = play(old,delay,[[22,0],[24,-1],[25,-3],[26,-6],[27,-12],[28,-43],[29,-56],[30,-61]],roll);
+        const departure = play(old,delay,[[22,0],[30,-61]],dy=>({
+          ...roll(dy),easing:'cubic-bezier(.48,0,.73,.56)'
+        }));
         if (!(await (journey?.landing || departure))) return false;
         if (commit() === false) return false;
         committed = true;
         old.remove();
         if (journey) journey.badge.remove();
         else play(tile,0,[[0,0],[2,17],[5,78],[8,141],[10,260]],publicBadge);
-        await play(digits(),0,[[1,58],[3,47],[4,41],[5,35],[6,29],[7,22],[8,16],[9,13],[10,9],
-          [13,3],[17,0]],roll);
+        await play(digits(),0,[[0,61],[17,0]],dy=>({
+          ...roll(dy),easing:'cubic-bezier(.23,.45,.38,1)'
+        }));
       } finally {
         if (!committed && source) source.style.visibility = originalVisibility;
       }

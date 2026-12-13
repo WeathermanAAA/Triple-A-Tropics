@@ -117,13 +117,16 @@
     // native delays. Register the later effects across the quiet lead-in
     // instead of asking the browser to parse them all on the cut. Callers
     // set each waiting face's first pose before enqueuing it.
-    entranceBatch() {
+    entranceBatch(span = 350) {
       if (this.reduced) return this;
-      const span = 350, jobs = [];
+      const jobs = [];
       let next = 0, open = true;
       const prepare = elapsed => {
+        // Longer entrances can spread registration over the shot.
+        // Prepare in cue order so late flags never delay early shutters.
+        if (span > 350 && !next) jobs.sort((a,b) => a.timing.delay - b.timing.delay);
         const count = Math.ceil(jobs.length * elapsed / span);
-        while (next < count) {
+        while (next < jobs.length && (next < count || jobs[next].timing.delay <= elapsed + 100)) {
           const {element, frames, timing, resolve, reject} = jobs[next++];
           this.animate(element, frames, {...timing, delay: timing.delay - elapsed}, true)
             .then(resolve, reject);
@@ -138,7 +141,7 @@
         jobs.length = 0;
       };
       return {reduced: false, animate: (element, frames, timing) => {
-        if (!open || !(timing?.delay >= span + 100)) return this.animate(element, frames, timing);
+        if (!open || !(timing?.delay >= 450)) return this.animate(element, frames, timing);
         // This empty effect only supplies elapsed time. It shares the
         // pause, cancellation and speed controls with every other cue.
         if (!jobs.length) this.animate(element, [], {
