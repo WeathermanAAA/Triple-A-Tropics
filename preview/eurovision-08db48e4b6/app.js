@@ -61,7 +61,7 @@
     return ['2010','2011','2012','2013','2014','2016','2017','2018','2023','2024'].includes(theme)?'flags-2014':'flags-native';
   }
   function themedFlagSource(theme,id) {
-    return `${themeFlagFolder(theme)}/${id}.svg${theme==='2023-v2'?'?v=20261212-v2-jury':''}`;
+    return `${themeFlagFolder(theme)}/${id}.svg${theme==='2023-v2'?'?v=20261212-v2-motion':''}`;
   }
   function flag(id, parent, themed=false) {
     parent.replaceChildren();
@@ -411,7 +411,7 @@
         ]).then(results=>results.every(Boolean));
       }
       const opacity=layer.style.opacity===''||layer.style.opacity===undefined?1:Number(layer.style.opacity);
-      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:!['2021','2022'].includes(document.documentElement.dataset.theme)});
+      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:!['2021','2022','2023-v2'].includes(document.documentElement.dataset.theme)});
     }));
     if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(readingHold&&clock.reduced)fades.push(clock.wait(duration));
@@ -2795,6 +2795,7 @@
   function clearLiverpoolV2() {
     $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';$('broadcast').dataset.v2Settled='false';
     for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')]){el.style.opacity='';el.style.clipPath='';}
+    $('lv2MapDot').replaceChildren();$('lv2Location').replaceChildren();
     $('lv2MapDot').style.transform='';$('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';$('lv2MapBackground').style.clipPath='';
     $('lv2Reaction').replaceChildren();$('countryCard').style.transform='';
     $('lv2TwelveDock').style.clipPath='';$('lv2TwelveInk').style.clipPath='';$('progressText').style.opacity='';
@@ -2837,7 +2838,7 @@
     const face=document.createElement('span');face.className='lv2-country-title-face';face.textContent=voter.name;
     title.append(ink,face);stage.append(veil,field,title);$('broadcast').append(stage);
     const t=liverpoolV2.timing,f=liverpoolV2.countryFrames();
-    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),clock.animate(field,[{opacity:1},{opacity:1}],{duration:t.country,easing:'linear',commitStyles:false,onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),clock.animate(title,f.title,{duration:t.country,easing:'linear'}),clock.animate(face,f.face,{duration:t.country,easing:'linear'})]);
+    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),clock.animate(field,[{opacity:1},{opacity:1}],{duration:2500,easing:'linear',commitStyles:false,onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),clock.animate(title,f.title,{duration:t.country,easing:'linear'}),clock.animate(face,f.face,{duration:t.country,easing:'linear'})]);
     try {
       if(!await clock.wait(t.swap)||token!==runToken)return false;
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
@@ -2845,8 +2846,9 @@
   }
   // All the sheets use the same path. Reuse it across a ballot instead of
   // constructing thousands of interpolated keyframes while the rows move.
-  const v2EntryPath=liverpoolV2.entryFrames();
-  async function v2EntrySurface(parent,clock,token,{colours,cue}) {
+  const v2EntryPath=liverpoolV2.entryFrames(),v2FlagPath=liverpoolV2.flagFrames();
+  const v2TwelvePath=liverpoolV2.ribbonFrames();
+  async function v2EntrySurface(parent,clock,token,{colours,cue,lead=0}) {
     const surface=document.createElement('span');surface.className='lv2-entry-surface';surface.setAttribute('aria-hidden','true');
     if(cue)surface.style.left='0';
     if(cue?.right)surface.style.transform='scaleX(-1)';
@@ -2854,7 +2856,7 @@
     try {
       const done=await Promise.all(liverpoolV2.entryLayers(colours).map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
-        return clock.animate(sheet,v2EntryPath,{duration,delay:(cue?.face||0)+delay,easing:'linear',commitStyles:false});
+        return clock.animate(sheet,v2EntryPath,{duration,delay:(cue?.face??lead)+delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
       if(cue)parent.style.backgroundColor='var(--v2-plate)';
@@ -2862,47 +2864,86 @@
       return true;
     }finally{surface.remove();}
   }
-  async function v2ListIn(row,id,clock,token,delay,colours) {
-    const t=liverpoolV2.timing,name=row.querySelector('.broadcast-small-name'),total=row.querySelector('.broadcast-small-total'),badge=row.querySelector('.broadcast-small-badge'),flag=row.querySelector('.broadcast-small-flag');
-    const ink=document.createElement('span');ink.className='lv2-list-point-ink';ink.textContent=badge.textContent;badge.replaceChildren(ink);ink.style.transform='translate3d(0,100%,0)';
-    row.classList.add('lv2-list-entering');name.style.clipPath='inset(0 100% 0 0)';total.style.opacity='0';badge.style.opacity='0';flag.style.opacity='0';
-    if(!await clock.wait(delay)||token!==runToken)return false;
-    row.style.opacity='1';
+  async function v2ListIn(row,clock,token,delay,colours) {
+    const name=row.querySelector('.broadcast-small-name'),total=row.querySelector('.broadcast-small-total');
+    const badge=row.querySelector('.broadcast-small-badge'),flag=row.querySelector('.broadcast-small-flag');
+    const ink=document.createElement('span');ink.className='lv2-list-point-ink';ink.textContent=badge.textContent;badge.replaceChildren(ink);
+    // Start all nine rows on the same compositor frame. During each native
+    // delay, every child holds its own concealed pose, including the ink.
+    row.classList.add('lv2-list-entering');row.style.opacity='1';
+    const cue=(element,frames,at,duration,easing='linear')=>{
+      Object.assign(element.style,frames[0]);
+      return clock.animate(element,frames,{duration,delay:delay+at,easing,commitStyles:false});
+    };
     const result=await Promise.all([
-      v2EntrySurface(row,clock,token,{colours}),
-      clock.animate(flag,liverpoolV2.curvedReveal().map(f=>({...f,opacity:1})),{duration:400,delay:0,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
-      clock.animate(name,liverpoolV2.curvedReveal(),{duration:450,delay:450,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
-      clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:260,delay:950,easing:t.ease,commitStyles:false}),
-      clock.animate(ink,[{transform:'translate3d(0,100%,0)'},{transform:'translate3d(0,0,0)'}],{duration:260,delay:1050,easing:t.ease,commitStyles:false}),
-      clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:250,delay:1200,easing:t.ease,commitStyles:false})
+      v2EntrySurface(row,clock,token,{colours,lead:delay}),
+      cue(flag,v2FlagPath,5000/30,8000/30),
+      cue(name,liverpoolV2.entrance(),600,600,'cubic-bezier(.33,.43,.67,.84)'),
+      cue(badge,[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],26000/30,7000/30,'ease-in-out'),
+      cue(ink,[
+        {clipPath:'inset(50% 0)',transform:'translate3d(0,9%,0)'},
+        {clipPath:'inset(31% 0)',transform:'translate3d(0,3%,0)'},
+        {clipPath:'inset(0)',transform:'translate3d(0,0,0)'}
+      ],34000/30,300,'ease-out'),
+      cue(total,[{clipPath:'inset(50% 0)'},{clipPath:'inset(0)'}],38500/30,5000/30,'cubic-bezier(.45,0,.85,.7)')
     ]);
-    row.classList.remove('lv2-list-entering');return !result.includes(false)&&token===runToken;
+    return !result.includes(false)&&token===runToken;
   }
-  async function v2MediaWindow(parent,content,clock,token,delay=0) {
-    // The source opens each window with a yellow face followed by blue.
-    // Reveal the panel under the fully covering blue face, then clear it.
-    if(!await clock.wait(delay)||token!==runToken)return false;
-    const wipe=document.createElement('div');wipe.className='lv2-media-wipe';parent.append(wipe);
-    const sheets=['#fef902','#0440ff'].map(colour=>{const el=document.createElement('span');el.style.background=colour;el.style.transform='translate3d(-100%,0,0)';wipe.append(el);return el;});
-    try {
-      const cover=Promise.all(sheets.map((el,i)=>clock.animate(el,liverpoolV2.mediaFrames(),{duration:liverpoolV2.timing.media,delay:i*200,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false})));
-      if(!await clock.wait(775)||token!==runToken)return false;
-      // Release the opening mask so a later responsive split can use CSS.
-      content.style.opacity='1';content.style.clipPath='';
-      return !(await cover).includes(false)&&token===runToken;
-    }finally{wipe.remove();}
+  async function v2MediaIn(clock,token) {
+    const parent=$('onAir'),card=$('countryCard'),host=$('lv2Hosts'),dot=$('lv2MapDot'),label=$('lv2Location');
+    const text=label.textContent,frames=liverpoolV2.mediaFrames(),wipe=document.createElement('div');
+    wipe.className='lv2-media-wipe';parent.append(wipe);
+    const yellow=document.createElement('span'),blue=document.createElement('span'),ring=document.createElement('i');
+    yellow.style.background='var(--v2-yellow)';blue.style.background='var(--v2-blue)';wipe.append(yellow,blue);
+    ring.className='lv2-map-ring';dot.append(ring);
+    const run=(el,path,start,length)=>{
+      Object.assign(el.style,path[0]);
+      return clock.animate(el,path,{delay:start*1000/30,duration:length*1000/30,easing:'linear',commitStyles:false});
+    };
+    const layers=['blue','pink','yellow'].map(colour=>{
+      const ink=document.createElement('span');ink.style.color='var(--v2-'+colour+')';ink.textContent=text;return ink;
+    });
+    label.replaceChildren(...layers);
+    // The city appears in three passes. The first two have trailing masks.
+    const city=(starts,ends)=>starts.map((x,i)=>({clipPath:'inset(0 '+(100-ends[i])+'% 0 '+x+'%)'}));
+    const dotFrames=[0,.09,.24,.4,.57,.71,.85,.92,.98,1].map(scale=>({
+      transform:'translate(-50%,-50%) scale('+scale+')',opacity:1
+    }));
+    const pass=frames.blue.concat(frames.clear);
+    $('broadcast').dataset.v2Media='true';
+    try{
+      const moves=[
+        run(dot,dotFrames,0,9),
+        run(ring,[{opacity:0,transform:'scale(.8)'},{offset:.32,opacity:.8,transform:'scale(1.4)'},{opacity:0,transform:'scale(2.8)'}],8,21),
+        run(layers[0],city([0,0,0,0,0,0,40,75,82,88,92,95,97,99,100],[0,2,40,78,86,92,96,98,100,100,100,100,100,100,100]),11,14),
+        run(layers[1],city([0,0,0,0,0,4,42,80,91,96,100],[0,3,42,80,90,94,97,100,100,100,100]),19,10),
+        run(layers[2],city([0,0,0,0,0,0,0,0],[0,2,10,48,85,94,99,100]),22,7),
+        run(yellow,frames.yellow,16,9),
+        run(yellow,[{opacity:1},{opacity:0}],35,1),
+        run(blue,pass,26,22),
+        // Keep the picture hidden until yellow covers every pixel. Remove
+        // yellow only when blue is across, before the leading edge clears.
+        run(card,[{opacity:0},{opacity:1}],25,1),
+        run(host,frames.hosts,31,18),
+        clock.animate($('lv2MapBackground'),[{clipPath:'inset(0)'},{clipPath:'inset(0 0 44.5% 71.25%)'}],{duration:900,delay:1100,easing:liverpoolV2.timing.ease,commitStyles:false})
+      ];
+      return !(await Promise.all(moves)).includes(false)&&token===runToken;
+    }finally{
+      wipe.remove();ring.remove();
+      if(token===runToken)label.textContent=text;
+    }
   }
-  async function v2RibbonSweep(body,clock,token,twelve=false) {
+  async function v2RibbonSweep(body,clock,token) {
     const stack=document.createElement('span');stack.className='lv2-ribbon-stack';stack.setAttribute('aria-hidden','true');
     body.append(stack);
     try {
-      const done=await Promise.all(liverpoolV2.ribbonLayers(twelve).map(({colour,delay,duration})=>{
+      const done=await Promise.all(liverpoolV2.ribbonLayers().map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-ribbon';sheet.style.background=colour;
         sheet.style.transform='translate3d(-110%,0,0)';stack.append(sheet);
-        return clock.animate(sheet,liverpoolV2.ribbonFrames(twelve),{duration,delay,easing:twelve?'linear':'cubic-bezier(.42,0,.58,1)',commitStyles:false});
+        return clock.animate(sheet,v2TwelvePath,{duration,delay:liverpoolV2.timing.washStart+delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
-      if(twelve){const fill=body.querySelector('.award-fill');fill.style.opacity='1';fill.style.clipPath='inset(0)';}
+      const fill=body.querySelector('.award-fill');fill.style.opacity='1';fill.style.clipPath='inset(0)';
       return true;
     }finally{stack.remove();}
   }
@@ -2918,18 +2959,18 @@
     const done=await Promise.all([
       v2EntrySurface(row.querySelector('.row-body'),clock,token,{cue}),
       clock.animate(name,liverpoolV2.entrance(),{duration:380,delay:cue.name,easing:t.ease,commitStyles:false}),
-      clock.animate(flag,[{opacity:1,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:180,delay:cue.flag,easing:t.ease,commitStyles:false}),
+      clock.animate(flag,v2FlagPath,{duration:8000/30,delay:cue.flag,easing:'linear',commitStyles:false}),
       clock.animate(total,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:190,delay:cue.total,easing:t.ease,commitStyles:false})
     ]);
     row.classList.remove('lv2-bar-entering');
     if(done.includes(false)||token!==runToken)return false;
     name.style.clipPath='';flag.style.clipPath='';total.style.clipPath='';return true;
   }
-  async function v2SettleBoard(clock,token) {
+  async function v2SettleBoard(clock,token,visible) {
     const t=liverpoolV2.timing,faces=[];
     try {
       const fades=order.flatMap((country,index)=>{
-        if(active.has(country.id))return [];
+        if(active.has(country.id)||!visible.has(country.id))return [];
         const face=document.createElement('span');face.className='lv2-resting-face';face.setAttribute('aria-hidden','true');
         rows.get(country.id).querySelector('.row-body').append(face);faces.push(face);
         const column=Math.floor(index/track.geometry.rowsPerColumn);
@@ -2943,21 +2984,27 @@
       return true;
     }finally{faces.forEach(face=>face.remove());}
   }
-  async function v2Reorder(clock,token,recipient=null) {
+  async function v2Reorder(clock,token,recipient=null,twelve=false) {
     if(!v2Visible())return batchReorder(clock,token,liverpoolV2.timing.move);
     const next=ranked(),mobile=isMobile(),moves=[],echoes=[],wrapped=[];
     const distance=recipient?Math.abs(order.findIndex(c=>c.id===recipient)-next.findIndex(c=>c.id===recipient)):1;
     // The source shows a one-place swap. Longer custom climbs need more
     // travel time, without slowing the measured one-place433ms motion.
     const duration=liverpoolV2.timing.move+Math.min(500,Math.max(0,distance-1)*28);
+    // The displaced bar yields first. Its two halves share a single delay
+    // at a column wrap. The recipient crosses in front three frames later.
+    const motion={duration,delay:twelve?liverpoolV2.timing.rankLead:0,easing:'linear',commitStyles:false};
     try {
       for(let to=0;to<next.length;to++){
         const id=next[to].id,from=order.findIndex(c=>c.id===id);if(from===to)continue;
         const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
         if(!mobile&&id!==recipient&&Math.abs(from-to)===1&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn)){
           const wrap=liverpoolV2.wrapFrames(track,from,to),echo=row.cloneNode(true);echo.classList.add('lv2-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.transform=wrap.incoming[0].transform;echo.style.clipPath=wrap.incoming[0].clipPath;$('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
-          moves.push(clock.animate(row,wrap.outgoing,{duration,easing:'linear',commitStyles:false}),clock.animate(echo,wrap.incoming,{duration,easing:'linear',commitStyles:false}));
-        }else moves.push(clock.animate(row,liverpoolV2.rankFrames(track,from,to,mobile),{duration,easing:'linear',commitStyles:false}));
+          moves.push(clock.animate(row,wrap.outgoing,motion),clock.animate(echo,wrap.incoming,motion));
+        }else{
+          const delay=motion.delay+(twelve&&id===recipient?liverpoolV2.timing.recipientLag:0);
+          moves.push(clock.animate(row,liverpoolV2.rankFrames(track,from,to,mobile),{...motion,delay}));
+        }
       }
       if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
       order=next;layout();wrapped.forEach(row=>{row.style.clipPath='inset(0)';});return true;
@@ -2969,7 +3016,12 @@
     const dock=$('lv2TwelveDock'),ink=$('lv2TwelveInk'),progress=$('progressText');
     const frames=[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}];
     dock.style.clipPath=ink.style.clipPath=frames[0].clipPath;
-    const moves=[dock,ink].map((el,i)=>clock.animate(el,frames,{delay:1430+i*100,duration:200,easing:'linear',commitStyles:false}));
+    const moves=[dock,ink].map(async(el,i)=>{
+      const ok=await clock.animate(el,frames,{delay:1430+i*100,duration:200,easing:'linear',commitStyles:false});
+      // Even inset(0) clips all hearts that drift outside the dock.
+      if(ok&&token===runToken)el.style.clipPath='';
+      return ok;
+    });
     moves.push(clock.animate(progress,[{opacity:0},{opacity:1}],{delay:1760,duration:480,easing:'linear',commitStyles:false}));
     const sparks=[];
     for(let i=0;i<14;i++){
@@ -2998,8 +3050,15 @@
     $('broadcast').dataset.broadcastView='expanding';$('scoreboard').setAttribute('aria-hidden','false');$('scoreboard').inert=false;
     // Read every endpoint once, before hiding/writing any of the moving rows.
     const ends=new Map([...rows].map(([id,row])=>[id,row.getBoundingClientRect()]));
+    // With a scrollable roster, prepare the visible rows plus a row of
+    // overscan. Awarded bars must travel even if their target is offscreen.
+    const board=$('scoreboard').getBoundingClientRect(),visible=new Set();
+    ends.forEach(({top,height},id)=>{
+      if(track.geometry.rowsPerColumn<=track.geometry.visibleRows ||
+        (top+2*height>=board.top && top-height<=board.top+board.height))visible.add(id);
+    });
     rows.forEach(row=>{row.style.opacity='0';});
-    const settled=v2SettleBoard(clock,token);
+    const settled=v2SettleBoard(clock,token,visible);
     // At 29.65s the lettering retracts first, then the dot and hosts.
     // Keep the compact poses through the wipe. The nine rows leave at 30.15s.
     const close=[{clipPath:'inset(0 0% 0 0)'},{clipPath:'inset(0 100% 0 0)'}];
@@ -3012,7 +3071,11 @@
     ];
     order.forEach((country,index)=>{
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
-      if(!origin){moves.push(v2BoardIn(row,index,clock,token));return;}
+      if(!origin){
+        if(visible.has(country.id))moves.push(v2BoardIn(row,index,clock,token));
+        else row.style.opacity='1';
+        return;
+      }
       const ordinal=[...broadcastRows.keys()].indexOf(country.id);
       const frames=liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top);
       // One matching-sized permanent face holds at the compact pose before
@@ -3060,25 +3123,20 @@
       const flyer=document.createElement('span');flyer.className='lv2-flying-twelve';flyer.setAttribute('aria-hidden','true');
       const ink=document.createElement('span');ink.className='lv2-flight-ink';ink.textContent='12';flyer.append(ink);
       Object.assign(flyer.style,{left:`${(x-frame.left)/frame.width*100}%`,top:`${(y-frame.top)/frame.height*100}%`,width:`${width/frame.width*100}%`,height:`${height/frame.height*100}%`});
-      const flightFrames=liverpoolV2.flight(start.left+start.width/2-x-width/2,start.top+start.height/2-y-height/2,sx,sy),inkFrames=liverpoolV2.flightInk(sx,sy);
+      const flightFrames=liverpoolV2.flight(start.left+start.width/2-x-width/2,start.top+start.height/2-y-height/2,sx,sy),inkFrames=liverpoolV2.flightInk(sx,sy,flightFrames);
       // Establish the dock pose before attaching. No frame may expose the
       // replacement at its landing point before native animations start.
       flyer.style.transform=flightFrames[0].transform;ink.style.transform=inkFrames[0].transform;
       $('broadcast').append(flyer);$('broadcast').dataset.v2Awarded='true';
-      const wash=async()=>{
-        if(!await clock.wait(t.washStart)||token!==runToken)return false;
-        const tile=v2Badge(id,12,'twelve');tile.style.opacity='0';row.querySelector('.award-fill').style.opacity='0';
-        return v2RibbonSweep(row.querySelector('.row-body'),clock,token,true);
-      };
-      const conceal=async()=>{
-        if(!await clock.wait(t.totalOut)||token!==runToken)return false;
-        total.style.opacity='0';return true;
-      };
+      // Prepare the sweep and score mask with the carrier. No timer creates
+      // or measures new layers while the tile is moving across the board.
+      const tile=v2Badge(id,12,'twelve');tile.style.opacity='0';row.querySelector('.award-fill').style.opacity='0';
       try {
         if((await Promise.all([
           clock.animate(flyer,flightFrames,{duration:t.flight,easing:'linear',commitStyles:false}),
           clock.animate(ink,inkFrames,{duration:t.flight,easing:'linear',commitStyles:false}),
-          wash(),conceal()
+          v2RibbonSweep(row.querySelector('.row-body'),clock,token),
+          clock.animate(total,[{opacity:1},{opacity:0}],{delay:t.totalOut-1000/30,duration:1000/30,easing:'linear',commitStyles:false})
         ])).includes(false)||token!==runToken)return false;
         row.querySelector('.award-tile').style.opacity='1';
       }finally{flyer.remove();}
@@ -3086,11 +3144,17 @@
       // the name live avoids a one-frame blank during the colour handoff.
       if(!await clock.wait(t.totalWait)||token!==runToken)return false;
       scores[id]+=12;numberTo(id,scores[id]);
-      return await clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:t.number,easing:t.ease,commitStyles:false})&&token===runToken;
+      const resolved=await Promise.all([
+        clock.animate(total,liverpoolV2.totalFrames(),{duration:t.number,easing:'linear',commitStyles:false}),
+        v2Reorder(clock,token,id,true)
+      ]);
+      return !resolved.includes(false)&&token===runToken;
     }
     // The dock is also spent when reduced motion or mobile skips the flight.
     $('broadcast').dataset.v2Awarded='true';
-    v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);
+    v2Badge(id,12,'twelve');
+    if(!await lisbonCount(id,12,clock,token,t.number)||token!==runToken)return false;
+    return v2Reorder(clock,token,id);
   }
   async function performLiverpoolV2(event,token,clock) {
     const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id],colours=liverpool.countryColours(voter.id);
@@ -3103,21 +3167,10 @@
           $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
           const mapFlight=v2Map(voter,clock);
           if(!await clock.wait(t.intro)||token!==runToken)return false;
-          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),id,clock,token,liverpoolV2.listDelay(i),colours):Promise.resolve(true)))).includes(false))return false;
+          if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),clock,token,liverpoolV2.listDelay(i),colours):Promise.resolve(true)))).includes(false))return false;
           if(!isMobile()&&!reduced){
             if(!await mapFlight||token!==runToken)return false;
-            if(!await clock.animate($('lv2MapDot'),[{opacity:0},{opacity:1}],{duration:250,easing:'linear',commitStyles:false}))return false;
-            if(!await clock.wait(t.mediaWait)||token!==runToken)return false;
-            $('countryCard').style.clipPath='inset(0 100% 0 0)';$('lv2Hosts').style.opacity='0';$('lv2Location').style.opacity='0';
-            $('broadcast').dataset.v2Media='true';
-            if((await Promise.all([
-              v2MediaWindow($('onAir'),$('countryCard'),clock,token),
-              v2MediaWindow($('lv2HostWindow'),$('lv2Hosts'),clock,token,550),
-              clock.animate($('lv2Location'),[{opacity:0},{opacity:1}],{duration:450,delay:300,easing:'linear',commitStyles:false}),
-              // The map stays geographically registered. Its aperture retreats
-              // into the uncovered location window while the ribbons return.
-              clock.animate($('lv2MapBackground'),[{clipPath:'inset(0)'},{clipPath:'inset(0 0 44.5% 71.25%)'}],{duration:900,delay:1100,easing:t.ease,commitStyles:false})
-            ])).includes(false)||token!==runToken)return false;
+            if(!await v2MediaIn(clock,token))return false;
           }
           return await clock.wait(t.read)&&token===runToken;
         };
@@ -3131,8 +3184,8 @@
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12);focusAward(id);tone('twelve');
       if(!await v2Twelve(id,clock,token)||token!==runToken)return;
-      juryCount++;if(!await v2Reorder(clock,token,id))return;
-      focusAward(id);if(!await clock.wait(t.hold)||token!==runToken)return;
+      juryCount++;focusAward(id);
+      if(!await clock.wait(t.awardHold)||token!==runToken)return;
       if(!await retireJuryAwards(clock,token,t.retire,true))return;
       setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
     }

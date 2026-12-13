@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><g transform="translate(-3.666667 -0.000000) scale(0.133333333)">
-  <g fill-rule="evenodd">
-    <path fill="#009a44" d="M426.8 0H640v480H426.8z"/>
-    <path fill="#ff8200" d="M0 0h212.9v480H0z"/>
-    <path fill="#fff" d="M212.9 0h214v480h-214z"/>
-  </g>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><rect fill="#fff" x="0" y="0" width="78" height="64"/><rect fill="#ff8200" x="0" y="0" width="26" height="64"/><rect fill="#009a44" x="52" y="0" width="26" height="64"/></svg>

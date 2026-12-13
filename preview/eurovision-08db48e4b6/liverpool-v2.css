@@ -14,7 +14,12 @@
 [data-theme="2023-v2"] .row-body{inset:0 0 0 13.821138%;background:var(--v2-plate);border:0;box-shadow:none;overflow:hidden}
 [data-theme="2023-v2"] .score-row.public-done .row-body{background:var(--v2-plate)}
 [data-theme="2023-v2"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.682927%;height:100%;background:none;box-shadow:none}
-[data-theme="2023-v2"] .flag-slot .flag-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none}
+/* Both flag windows are exactly 78 × 64 at 1080p. Keep the same SVG
+   surface, aspect ratio and alignment through the compact handoff. */
+[data-theme="2023-v2"] :is(.flag-slot,.broadcast-small-flag) .flag-image{
+  display:block;width:100%;height:100%;max-height:none;object-fit:contain;
+  object-position:center;border:0;border-radius:0;box-shadow:none;
+}
 [data-theme="2023-v2"] .row-body .country-name{inset:0 18% 0 5.660377%;padding:0;font:700 1.875cqw/1 LiverpoolV2,sans-serif;letter-spacing:0;transform:none;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-theme="2023-v2"] .score-row:is(.awarded,.twelve,.public-active) .country-name{right:33%}
 [data-theme="2023-v2"] .row-body .score-total{inset:0 0 0 auto;width:18%;padding:0 3.5% 0 0;font:700 1.875cqw/1 LiverpoolV2,sans-serif;color:var(--v2-yellow);background:none;box-shadow:none;overflow:visible;clip-path:none}
@@ -57,9 +62,8 @@
 [data-theme="2023-v2"] .broadcast-small{position:absolute;left:0;top:58.688525%;width:100%;height:39.344262%;overflow:visible}
 [data-theme="2023-v2"] .broadcast-small-row{position:absolute;width:48.578199%;height:17.777778%;background:linear-gradient(90deg,transparent 13.821138%,var(--v2-blue) 13.821138%);overflow:hidden}
 [data-theme="2023-v2"] .broadcast-small-flag{position:absolute;inset:0 auto 0 0;width:12.682927%;height:100%}
-[data-theme="2023-v2"] .broadcast-small-flag img{display:block;width:100%;height:100%;object-fit:contain;border:0;border-radius:0;box-shadow:none}
-[data-theme="2023-v2"] .broadcast-small-name{position:absolute;inset:0 28.5% 0 18.7%;display:flex;align-items:center;font:700 1.875cqw/1 LiverpoolV2,sans-serif;white-space:nowrap;overflow:hidden;color:white;justify-content:flex-start;text-align:left}
-[data-theme="2023-v2"] .broadcast-small-total{position:absolute;inset:0 3% 0 auto;width:12%;display:flex;justify-content:flex-end;align-items:center;font:700 1.875cqw/1 LiverpoolV2,sans-serif;color:var(--v2-yellow)}
+[data-theme="2023-v2"] .broadcast-small-name{position:absolute;inset:0 28.439024% 0 18.699187%;display:flex;align-items:center;font:700 1.875cqw/1 LiverpoolV2,sans-serif;white-space:nowrap;overflow:hidden;color:white;justify-content:flex-start;text-align:left}
+[data-theme="2023-v2"] .broadcast-small-total{position:absolute;inset:0 3.01626% 0 auto;width:12.495935%;display:flex;justify-content:flex-end;align-items:center;font:700 1.875cqw/1 LiverpoolV2,sans-serif;color:var(--v2-yellow)}
 [data-theme="2023-v2"] .broadcast-small-badge{position:absolute;inset:0 15.609756% 0 auto;width:12.682927%;display:flex;align-items:center;justify-content:center;font:700 1.875cqw/1 LiverpoolV2,sans-serif;background:var(--v2-yellow);color:#08092d}
 .lv2-front{position:absolute;inset:0;pointer-events:none;z-index:5}
 [data-theme="2023-v2"] .lv2-twelve-dock{display:grid;position:absolute;right:0;bottom:0;width:23%;height:9.65%;place-items:center;background:var(--v2-pink);color:#fff;font:700 3.903186cqw/1 LiverpoolV2,sans-serif;z-index:7}
@@ -134,10 +138,11 @@ html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve,
 
 /* Ribbon sheets stay clipped to the name plate, never the flag or live ink. */
 .lv2-ribbon-stack{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.lv2-ribbon{position:absolute;inset:0 auto 0 0;width:120%;height:100%;will-change:transform;clip-path:polygon(0 0,100% 0,99.93% 12.5%,99.73% 25%,99.38% 37.5%,98.9% 50%,98.28% 62.5%,97.52% 75%,96.63% 87.5%,95.6% 100%,0 100%)}
-[data-theme="2023-v2"] .lv2-bar-entering .row-body{background:var(--v2-plate)}
+.lv2-ribbon,.lv2-entry-sheet{
+  position:absolute;inset:0 auto 0 0;width:120%;height:100%;
+  clip-path:polygon(0 0,100% 0,99.69% 16.67%,99.06% 33.33%,98.43% 50%,97.8% 66.67%,96.86% 83.33%,96.07% 100%,0 100%);
+}
 .lv2-flying-twelve{will-change:transform;backface-visibility:hidden}
-[data-theme="2023-v2"] .lv2-bar-entering .lv2-ribbon:not(:last-child){opacity:.28}
 
 .lv2-flight-ink{display:block;transform-origin:center;will-change:transform}
 
@@ -145,7 +150,6 @@ html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve,
 [data-theme="2023-v2"] :is(.country-name,.score-total,.award-tile,.broadcast-small-name,.broadcast-small-total,.broadcast-small-badge,.lv2-country-title,.lv2-location,.lv2-rank,.broadcast-progress,.lv2-twelve-dock,.lv2-flight-ink){font-feature-settings:'cv01' 1}
 [data-theme="2023-v2"] .broadcast-small-row.lv2-list-entering{background:none}
 .lv2-entry-surface{position:absolute;inset:0 0 0 13.821138%;overflow:hidden;z-index:0;pointer-events:none}
-.lv2-entry-sheet{position:absolute;inset:0 auto 0 0;width:110%;will-change:transform;clip-path:polygon(0 0,100% 0,99.8% 15%,99.2% 30%,98.2% 45%,96.8% 60%,95% 75%,91% 100%,0 100%)}
 [data-theme="2023-v2"] .broadcast-small-row :is(.broadcast-small-name,.broadcast-small-total,.broadcast-small-badge){z-index:1}
 [data-theme="2023-v2"] .lv2-bar-entering .row-body{background:none}
 [data-theme="2023-v2"] .lv2-map-background{position:absolute;inset:0;opacity:0;pointer-events:none;background:#01000e;overflow:hidden}
@@ -165,6 +169,9 @@ html:not([data-theme="2023-v2"]) .lv2-map-background{display:none}
 
 [data-theme="2023-v2"] .lv2-map-plane img{filter:none}
 [data-theme="2023-v2"] .lv2-location{z-index:2}
+.lv2-location span{display:block}
+.lv2-location span+span{position:absolute;inset:0}
+.lv2-map-ring{position:absolute;inset:0;border-radius:50%;border:.14cqw solid var(--v2-yellow);box-shadow:0 0 .48cqw #fef90288,inset 0 0 .4cqw #fef90288}
 
 /* Compositor-only window faces; remove the entire overlay after its tail clears. */
 .lv2-media-wipe{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:12}
