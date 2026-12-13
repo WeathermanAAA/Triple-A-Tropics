@@ -1,0 +1,20 @@
+/* Ranked board f370. These broad ribbons and the cropped lower heart
+   belong to the standings shot. The jury has its own left-side art. */
+#lv2OverviewArt{display:none}
+[data-theme="2023-v2"] .broadcast:is([data-v2-overview="true"],[data-phase="public"],[data-phase="final"]) .lv2-background img{display:none}
+[data-theme="2023-v2"] .broadcast:is([data-v2-overview="true"],[data-phase="public"],[data-phase="final"]) #lv2OverviewArt{display:block;position:absolute;inset:0;overflow:hidden}
+#lv2OverviewArt::before,#lv2OverviewArt::after{content:"";position:absolute}
+#lv2OverviewArt::before{inset:-1%;background:url(backgrounds/liverpool-v2-overview.svg) center/cover no-repeat}
+#lv2OverviewArt::after{width:18%;height:42.41%;left:85.9%;top:60%;background:url(backgrounds/liverpool-v2-heart.svg) center/contain no-repeat}
+@media(prefers-reduced-motion:no-preference){
+  #lv2OverviewArt::before{animation:lv2-drift 26s ease-in-out infinite alternate}
+  #lv2OverviewArt::after{animation:lv2-heart-drift 18s ease-in-out infinite alternate}
+}
+[data-theme="2023-v2"] .broadcast[data-phase="public"] .score-row.lv2-leading:not(.public-done) .row-body{background:var(--v2-pink)}
+[data-theme="2023-v2"] .broadcast.lv2-overview-entering .score-row .row-body{background:transparent!important}
+.lv2-overview-front{inset:0;z-index:0}
+.lv2-podium-shutter{position:absolute;inset:0 auto 0 0;width:14.72%;background:var(--v2-yellow)}
+[data-theme="2023-v2"] .broadcast[data-phase="public"] #progressText{display:inline-block}
+@media(min-width:651px){
+  [data-theme="2023-v2"] .broadcast[data-phase="public"] #progressText{white-space:pre-line}
+}

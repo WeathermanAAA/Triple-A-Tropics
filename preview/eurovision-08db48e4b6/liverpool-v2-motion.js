@@ -7,9 +7,35 @@
   const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,map:2700,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:11500/30,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:116500/30,settleColumn:400,settle:1000,
     reaction:600,flight:1300,washStart:400,wash:23000/30,totalOut:23000/30,totalWait:100,number:5000/30,move:13000/30,rankLead:2000/30,recipientLag:100,awardHold:1000,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
+  // Source Sans 3 Bold uppercase advances with cv01's barred I, in
+  // 1000 units per em. Reserve the points lane even on idle rows. No
+  // layout reads or late font measurements in the middle of a wipe.
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ .-'";
+  const widths=[573,605,582,635,548,524,638,674,396,509,614,518,762,665,684,596,684,613,556,556,665,556,813,567,525,541,200,300,332,300];
+  function advance(name){
+    const letters=String(name).toUpperCase().normalize('NFD').replace(/\p{M}/gu,'');
+    let units=0;
+    for(const letter of letters)units+=widths[alphabet.indexOf(letter)]??850;
+    return Math.max(1,units/1000);
+  }
+  // The public award rides over the rank block, keeping the full name
+  // lane open between the leading block and the running score (f370).
+  function labelFit(name,overview=false){return Math.min(1,(overview?318:316)/(36*advance(name)));}
+  function titleSize(name){return Math.min(7.5,72/advance(name));}
+  function locationSize(city,markerX){
+    const space=Math.min(.26*1920,1870-markerX-42);
+    return Math.min(3.8,Math.max(1,space-4)/(19.2*advance(city)));
+  }
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
   const heart='M74 18C54-8 27-5 12 28C-9 66-2 117 19 155C28 172 38 184 49 192C94 165 127 125 140 83C151 46 143 16 121 7C106 0 87 6 74 18Z';
-  function entrance(){return [{clipPath:'inset(0 100% 0 0)',opacity:1},{clipPath:'inset(0 0% 0 0)',opacity:1}];}
+  function entrance(){
+    // Carry the same 25px curved leading edge as the jury sheets across
+    // the public row. Clear both lower corners before the score rolls.
+    return [0,558].map(front=>({
+      opacity:1,clipPath:'polygon(0 0,'+[0,2,6,10,14,20,25].map((dx,i)=>
+        ((front-dx)/5.3)+'% '+(i*100/6)+'%').join(',')+',0 100%)'
+    }));
+  }
   function colourFront(lag=0){return [{offset:0,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:lag,transform:'translate3d(-120%,0,0) skewX(-18deg)'},{offset:1,transform:'translate3d(140%,0,0) skewX(-18deg)'}];}
   // Native frame measurements (41.61–42.91). X and Y are independent:
   // the tile swells at the dock, accelerates right, then turns upward and
@@ -50,8 +76,9 @@
       if(Math.abs(times[Math.round(ms*120/1000)]-ms)>.001)times.push(ms);
     }
     times.sort((a,b)=>a-b);
+    let i=0;
     return times.map(ms=>{
-      let i=0;while(i<samples.length-2&&ms>samples[i+1][0])i++;
+      while(i<samples.length-2&&ms>samples[i+1][0])i++;
       const a=samples[i],b=samples[i+1],h=b[0]-a[0],t=(ms-a[0])/h,t2=t*t,t3=t2*t;
       const v=slopes.map((m,j)=>(2*t3-3*t2+1)*a[j+1]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*b[j+1]+(t3-t2)*h*m[i+1]);
       return {offset:ms/duration,...paint(v)};
@@ -62,27 +89,29 @@
     // dimensions. A forced final scale(1) creates a visible last-frame snap.
     return end+(start-end)*(size-nativeEnd)/(nativeStart-nativeEnd);
   }
+  // Only the dock and landing differ between ballots. Build the 120 Hz
+  // carrier and independent ink envelopes once, before the first reveal.
+  const carrier=smoothSamples(flightSamples,timing.flight,([x,y,w,h])=>({run:(1032-x)/586,rise:(y-178)/763,w,h}));
+  const inkHeights=smoothSamples([[0,49],[800,49],[866.667,48],[933.333,46],[1000,41],[1066.667,37],[1133.333,34],[1300,34]],timing.flight,([height])=>({height}));
   function flight(dx,dy,sx,sy){
     // France receives the twelve high in the left bank. Stretching its X
     // trace unchanged to the far bank made the plate race horizontally
     // and almost stop while shrinking. For flatter routes carry more of
     // the tracked rise into the run, retaining both measured endpoints.
     const flat=dx?Math.max(0,1-Math.abs(dy/dx)*586/763):0;
-    return smoothSamples(flightSamples,timing.flight,([x,y,w,h])=>{
-      const run=(1032-x)/586,rise=(y-178)/763;
+    return carrier.map(({offset,run,rise,w,h})=>{
       const across=run+.63*flat*(rise-run);
-      return {transform:`translate3d(${+(dx*across).toFixed(5)}px,${+(dy*rise).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`};
+      return {offset,transform:`translate3d(${+(dx*across).toFixed(5)}px,${+(dy*rise).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`};
     });
   }
   function flightInk(sx,sy,plate=flight(0,0,sx,sy)){
     // The source's pink plate grows around the numeral. Its white ink stays
-    // about49px tall through the turn, then contracts to34px near the row.
-    const ink=[[0,49],[800,49],[866.667,48],[933.333,46],[1000,41],[1066.667,37],[1133.333,34],[1300,34]];
-    const scales=smoothSamples(ink,timing.flight,([h])=>({height:h}));
+    // about 49px tall through the turn, then contracts to 34px near the row.
+    let i=0;
     return plate.map(frame=>{
       const offset=frame.offset;
-      let i=0;while(i<scales.length-2&&scales[i+1].offset<frame.offset)i++;
-      const a=scales[i],b=scales[i+1],t=(frame.offset-a.offset)/(b.offset-a.offset);
+      while(i<inkHeights.length-2&&inkHeights[i+1].offset<offset)i++;
+      const a=inkHeights[i],b=inkHeights[i+1],t=(offset-a.offset)/(b.offset-a.offset);
       const h=a.height+(b.height-a.height)*t;
       const [x,y]=frame.transform.match(/scale\(([^)]+)\)/)[1].split(',').map(Number);
       return {offset,transform:`scale(${+(h/34/x).toFixed(6)},${+(h/34/y).toFixed(6)})`};
@@ -95,10 +124,32 @@
   // rounded video-frame coordinate introduced velocity ripples on long climbs.
   // Maximum source error: transfer1.61px/558px; rank1.39px/72px.
   const transferEase='cubic-bezier(.51,0,.49,1)',rankEase='cubic-bezier(.5,0,.49,1)';
-  function transferFrames(base,dx,dy){return [
-    {offset:0,transform:`${base} translate3d(${dx}px,${dy}px,0)`,easing:transferEase},
-    {offset:1,transform:`${base} translate3d(0px,0px,0)`}
+  function transferFrames(base,dx,dy,unit='px',easing=transferEase){return [
+    {offset:0,transform:`${base} translate3d(${dx}${unit},${dy}${unit},0)`,easing},
+    {offset:1,transform:`${base} translate3d(0${unit},0${unit},0)`}
   ];}
+  // The film shows a mid-contest board. On the first ballot the nine
+  // recipients fill consecutive slots on the left instead. Let the upper
+  // five lift clear before the lower four travel across. Keep each theme's
+  // original launch stagger and landing time, including the folding faces.
+  function listTransfer(base,origin,end,groupIndex=-1,fold=false){
+    const dx=100*(origin.left-end.left)/(end.width||1);
+    const dy=100*(origin.top-end.top)/(end.height||1);
+    const pose=(x,y)=>({transform:base+' translate3d('+(dx*x)+'%,'+(dy*y)+'%,0)'});
+    if(groupIndex<0)return transferFrames(base,dx,dy,'%',fold?'cubic-bezier(.5573,0,.44317,1)':transferEase);
+    const remain=(t,from,to)=>{
+      const p=Math.min(1,Math.max(0,(t-from)/(to-from)));
+      return 1-p*p*(3-2*p);
+    };
+    return Array.from({length:61},(_,i)=>{
+      const t=i/60;
+      if(groupIndex<5){
+        const y=remain(t,0,.75);
+        return pose(y,y);
+      }
+      return pose(remain(t,.44,1),remain(t,.27,1));
+    });
+  }
   function rankFrames(track,from,to,mobile){return [
     {offset:0,transform:track.transformAt(from,mobile),opacity:1,easing:rankEase},
     {offset:1,transform:track.transformAt(to,mobile),opacity:1}
@@ -110,19 +161,23 @@
       colour,delay:[0,2,4,6,11][i]*1000/30,duration:400
     }));
   }
-  // Edge positions at the top of a 530px name plate. The curved bottom
-  // trails by 25px. Carry it completely off the plate before clearing.
-  function sheetFrames(positions){
-    // One native cubic per measured interval instead of 4 linear pieces.
-    // x(t)=t and the endpoint slopes reproduce the original Hermite trace
-    // at every refresh rate. A full board can start 85 sheets together.
+  // Monotone cubic slopes through the measured 30 Hz positions. Web
+  // Animations evaluates between samples at the display refresh rate. No
+  // explicit offsets here as the two blue window passes share one end pose.
+  function tracedFrames(positions,pose){
     const speed=tangents(positions.map((x,i)=>[i,x]),1);
     return positions.map((x,i)=>{
-      const frame={offset:i/(positions.length-1),transform:`translate3d(${+((x/636-1)*100).toFixed(5)}%,0,0)`};
-      const span=positions[i+1]-x;
+      const frame=pose(x,i),span=positions[i+1]-x;
       if(span)frame.easing=`cubic-bezier(.33333333,${speed[i]/(3*span)},.66666667,${1-speed[i+1]/(3*span)})`;
       return frame;
     });
+  }
+  // Edge positions at the top of a 530px name plate. The curved bottom
+  // trails by 25px. Carry it completely off the plate before clearing.
+  function sheetFrames(positions){
+    return tracedFrames(positions,(x,i)=>({
+      offset:i/(positions.length-1),transform:`translate3d(${+((x/636-1)*100).toFixed(5)}%,0,0)`
+    }));
   }
   function ribbonFrames(){
     return sheetFrames([0,5,11,19,29,42,60,85,125,309,495,535,558]);
@@ -130,7 +185,7 @@
   // Frames 1289–1294. The new total rises into a narrow horizontal
   // opening. The displaced row starts to move while the ink resolves.
   function totalFrames(){
-    return [0,3,12,18,22,24].map((height,i)=>{
+    return tracedFrames([0,3,12,18,22,24],(height,i)=>{
       const dy=[12,10,6,4,2,0][i],edge=height===24?0:32-height/2;
       return {opacity:1,clipPath:`inset(${(edge-dy)/.64}% 0 ${(edge+dy)/.64}%)`,transform:`translate3d(0,${dy/.64}%,0)`};
     });
@@ -393,11 +448,15 @@
     const edges=[985,980,965,936,887,821,749,683,635,605,589,585,585];
     const top=y=>(y-95)/8.9;
     const upper=[],lower=[],blue=[];
+    // The two margins of the blue edge are also the two window masks.
+    // Share the midpoint's timing to prevent seams between source ticks.
+    const midpoint=edges.map((y,i)=>(y+edges[Math.max(0,i-1)])/2);
+    const cadence=tracedFrames(midpoint,()=>({}));
     edges.forEach((y,i)=>{
       const trail=edges[Math.max(0,i-1)];
-      upper.push({clipPath:`inset(0 0 ${100-top(y)}% 0)`});
-      lower.push({clipPath:`inset(${Math.max(0,trail-610)/3.75}% 0 0)`});
-      blue.push({clipPath:`inset(${top(y)}% 0 ${100-top(trail)}% 0)`});
+      upper.push({...cadence[i],clipPath:`inset(0 0 ${100-top(y)}% 0)`});
+      lower.push({...cadence[i],clipPath:`inset(${Math.max(0,trail-610)/3.75}% 0 0)`});
+      blue.push({...cadence[i],clipPath:`inset(${top(y)}% 0 ${100-top(trail)}% 0)`});
     });
     return {upper,lower,blue};
   }
@@ -407,11 +466,11 @@
     const shift=x=>({transform:`translate3d(${x/5.04}%,0,0)`});
     const exit=[0,18,56,106,168,238,306,366,414,450,476,492,501,504];
     return {
-      yellow:[0,32,102,198,300,386,444,480,498,504].map(x=>shift(x-504)),
-      blue:[0,3,83,172,257,333,397,449,489,504].map(x=>shift(x-504)),
-      clear:exit.map(shift),
-      hosts:[0,3,8,16,26,41,60,86,120,166,230,328,483,646,734,778,801,812,816]
-        .map(x=>({clipPath:`inset(0 ${100-x/8.16}% 0 0)`}))
+      yellow:tracedFrames([0,32,102,198,300,386,444,480,498,504],x=>shift(x-504)),
+      blue:tracedFrames([0,3,83,172,257,333,397,449,489,504],x=>shift(x-504)),
+      clear:tracedFrames(exit,shift),
+      hosts:tracedFrames([0,3,8,16,26,41,60,86,120,166,230,328,483,646,734,778,801,812,816],
+        x=>({clipPath:`inset(0 ${100-x/8.16}% 0 0)`}))
     };
   }
   function boardEntry(index,rowsPerColumn){
@@ -431,7 +490,7 @@
   // Frames 926–932, Georgia: a diagonal mask travels at a steady 22px
   // per tick. A full-width eased inset made short names pop into view.
   function boardNameFrames(){
-    return [-6,101].map(x=>({opacity:1,clipPath:`polygon(0 0,${x}% 0,${x+8}% 100%,0 100%)`}));
+    return [-8,101].map(x=>({opacity:1,clipPath:`polygon(0 0,${x}% 0,${x+8}% 100%,0 100%)`}));
   }
   // Unlike the left bank's repeated sweep, the right bank enters with a
   // broad blue stroke. Successive fronts get narrower. The last blue
@@ -472,14 +531,26 @@
       [109,108,107,105,103,100,96,90,81],[123,122,121,119,117,114,110,106,100]
     ].map(edge=>({opacity:1,clipPath:`polygon(0 0,${edge.map((x,i)=>x+'% '+(i*12.5)+'%').join(',')},0 100%)`}));
   }
-  function wrapFrames(track,from,to){
+  function wrapFrames(track,from,to,bleed=0){
     const down=to>from,curve=rankFrames(track,0,1,false);
-    // Jury and overview rows have different pitches in the Malmö concept.
     const step=Number(curve.at(-1).transform.match(/, ([^%]+)/)[1]);
-    const outBase=track.transformAt(from).match(/-?[\d.]+/g).map(Number),inBase=track.transformAt(to).match(/-?[\d.]+/g).map(Number);
-    const outgoing=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${outBase[0]}%, ${outBase[1]+y}%)`,clipPath:`inset(${down?0:-y}% 0 ${down?y:0}% 0)`};});
-    const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?-remain:0}% 0 ${down?0:remain}% 0)`};});
-    return {outgoing,incoming};
+    const position=i=>track.transformAt(i).match(/-?[\d.]+/g).map(Number);
+    const start=position(from),end=position(to);
+    // The heart silhouette in Basel and the top and bottom of the Malmö
+    // point box protrude beyond a face. Let both ends of the wrap retain
+    // the full silhouette, then consume the margin as the face exits.
+    const edge=n=>n-bleed*(1-n/step);
+    function half(incoming){
+      const [x,y]=incoming?end:start;
+      return curve.map(f=>{
+        const distance=(incoming?1-f.offset:f.offset)*step;
+        const upward=incoming===down;
+        return {offset:f.offset,easing:f.easing||'linear',
+          transform:'translate('+x+'%, '+(y+(upward?-distance:distance))+'%)',
+          clipPath:'inset('+edge(upward?distance:0)+'% 0 '+edge(upward?0:distance)+'% 0)'};
+      });
+    }
+    return {outgoing:half(false),incoming:half(true)};
   }
-  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,wrapFrames});
+  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,wrapFrames});
 });

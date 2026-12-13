@@ -233,7 +233,8 @@
   async function transition(stage,clock){
     const state=fields.get(stage);
     if(!state||state.reduced||clock.reduced)return true;
-    const intro=add(state.art,'sting'),sheet=grid(intro,'voting'),cover=curtain(stage,state);
+    const intro=add(state.art,'sting'),hall=add(intro,'hall');
+    const sheet=grid(intro,'voting'),cover=curtain(stage,state);
     const emblem=add(intro,'emblem'),flag=add(emblem,'nation','img'),centre=add(emblem,'core','i');
     flag.alt='';flag.dataset.country=state.voter?.id||'';flag.src=state.flagURL;
     const colour=themeColour(state.colours);
@@ -245,6 +246,10 @@
     })),{duration:176*frame,easing:'linear',commitStyles:false});
     try{
       const results=await Promise.all([
+        // The flag starts over the arena lights. Keep them below the
+        // advancing flag colour until it covers the outermost hearts.
+        clock.animate(hall,[{opacity:1},{offset:.76,opacity:1},{opacity:0}],
+          {duration:38*frame,easing:'linear',commitStyles:false}),
         aperture(document.getElementById('bv2Title'),clock,10,33),
         zoom(emblem,[[1238,.445],[1246,.459],[1248,.482],[1250,.52],[1252,.58],[1254,.74],[1256,.92],
           [1259,.989],[1263,1],[1300,.994],[1360,.96],[1396,.932],[1414,.93]]),

@@ -42,6 +42,9 @@
       this._rate = validRate(rate);
       this._paused = false;
       this._operations = new Set();
+      // A board entrance schedules hundreds of compositor-only effects.
+      // Sample only the ones painting canvas or rolling scores each frame.
+      this._observers = new Set();
       this._frameHandle = null;
       this.reduced = Boolean(reduced);
     }
@@ -93,11 +96,11 @@
     }
 
     _scheduleFrame() {
-      if (this._paused || this._frameHandle !== null || ![...this._operations].some(op => op.onFrame)) return;
+      if (this._paused || this._frameHandle !== null || !this._observers.size) return;
       this._frameHandle = nextFrame(() => {
         this._frameHandle = null;
         if (this._paused) return;
-        for (const operation of this._operations) this._drawFrame(operation);
+        for (const operation of this._observers) this._drawFrame(operation);
         this._scheduleFrame();
       });
     }
@@ -131,7 +134,7 @@
           }
           operation.settled = true;
           this._operations.delete(operation);
-          if (![...this._operations].some(op => op.onFrame)) this._stopFrame();
+          if (this._observers.delete(operation) && !this._observers.size) this._stopFrame();
           if (completed) {
             try {
               // Fully specified replacement cues can hand off directly to their
@@ -153,7 +156,11 @@
         // Attach both outcomes immediately: cancel() rejects native finished.
         // Event-handler properties belonging to callers are never replaced.
         animation.finished.then(() => operation.finish(true), () => operation.finish(false));
-        this._drawFrame(operation);this._scheduleFrame();
+        if (onFrame) {
+          this._observers.add(operation);
+          this._drawFrame(operation);
+          this._scheduleFrame();
+        }
       });
     }
 

@@ -7,25 +7,38 @@ window.ESCBaselV2=(()=>{
   const visible=()=>document.documentElement.dataset.theme==='2025-v2';
   const together=async cues=>(await Promise.all(cues)).every(Boolean);
   function cue(clock,node,delay,length,frames,easing='linear'){
-    Object.assign(node.style,frames[0]);
+    const {offset,easing:segment,...initial}=frames[0];
+    Object.assign(node.style,initial);
     return clock.animate(node,frames,{delay:delay*frame,duration:length*frame,easing,commitStyles:false});
   }
   // Keep the same fit when a badge enters or retires. Measure only
   // once per name after Inter loads, allowing space for a public award.
   const fits=new Map();
   let ruler;
-  function labelFit(name){
-    if(fits.has(name))return fits.get(name);
-    if(!ruler)ruler=document.createElement('canvas').getContext?.('2d');
-    const font='900 100px BaselSans';
-    if(!ruler?.measureText||!document.fonts?.check(font))return Math.min(1,13/name.length);
-    ruler.font=font;
-    const em=ruler.measureText(name.toUpperCase()).width/100+.014*name.length;
-    const fit=Math.min(1,8.9/em);
-    fits.set(name,fit);
-    return fit;
-  }
   const sans='900 100px BaselSans';
+  function labelFit(name,row){
+    const text=name.toUpperCase();
+    const loaded=!!document.fonts?.check(sans);
+    let fit=fits.get(name);
+    if(!fit){
+      if(!ruler)ruler=document.createElement('canvas').getContext?.('2d');
+      if(ruler)ruler.font=sans;
+      const measure=s=>(loaded&&ruler?.measureText?ruler.measureText(s).width/100:s.length*.73)+.014*s.length;
+      const width=measure(text);
+      // Very long territories would shrink below a third of their
+      // natural width. Balance them on two lines, keeping the 60px bar.
+      let line=width;
+      if(width>13)for(let i=1;i<text.length;i++)if(text[i]===' ')
+        line=Math.min(line,Math.max(measure(text.slice(0,i)),measure(text.slice(i+1))));
+      const wrap=line<width;
+      // Inter's small optical cut can be 6% wider than the 100px
+      // measuring font. Allow for that shift beside the 76px award.
+      fit={wrap,scale:Math.min(1,wrap?11.7/line:8.6/width)};
+      if(loaded)fits.set(name,fit);
+    }
+    if(row)row.dataset.bv2Wrap=String(fit.wrap);
+    return fit.scale;
+  }
   function fitText(text,font,maxSize,width){
     if(!ruler)ruler=document.createElement('canvas').getContext?.('2d');
     let em=text.length*.65;
@@ -143,12 +156,38 @@ window.ESCBaselV2=(()=>{
   }
   const tracks={straight:curve(xTravel),cross:curve(xCross)};
   for(const [points,path] of Object.entries(yTravel))tracks[points]=curve(path);
-  function transfer(row,clock,base,dx,dy,cross){
-    const horizontal=cross?tracks.cross:tracks.straight;
-    const vertical=tracks[row.querySelector('.award-tile').textContent];
-    const keys=horizontal.map((x,i)=>({transform:base+' translate3d('+
-      dx*x+'px,'+dy*vertical[i]+'px,0)'}));
+  // In the film only Malta changes columns. A first ballot can send
+  // all four right-hand bars to the left. Moving those four along
+  // separate y curves folds them over one another and into the five.
+  // For a group crossing, open up their destination slots first, then
+  // converge horizontally, preserving the 65-frame finish.
+  function retime(path,start,end){
+    const last=path.length-1;
+    return path.map((_,i)=>{
+      const t=Math.max(0,Math.min(last,(i-start)*last/(end-start)));
+      const k=Math.floor(t);
+      return path[k]+(path[Math.ceil(t)]-path[k])*(t-k);
+    });
+  }
+  // Keep the ten below the jury heading through its last open frame
+  // (f1626). Leave a full bar of horizontal space until the four
+  // clears the five, even with all nine headed to the first column.
+  const splitY=retime(tracks[10],10,52),mergeX=retime(tracks.cross,26,65);
+  function transfer(clock,base,move,group){
+    const {row,start,end,points,cross}=move;
+    const dx=start.left-end.left,dy=start.top-end.top;
+    const vertical=group?splitY:tracks[points];
+    const drift=cross?(start.column?1:-1)*604/556*end.width:0;
+    // Keep the offsets relative to each bar. A window resize during
+    // the move must not pull the measured path off the new grid.
+    const keys=tracks.straight.map((t,i)=>{
+      const x=group?(dx-drift)*t+drift*mergeX[i]:dx*(cross?tracks.cross[i]:t);
+      const tx=100*x/(end.width||1),ty=100*dy*vertical[i]/(end.height||1);
+      return {transform:base+' translate3d('+tx+'%,'+ty+'%,0)'};
+    });
     row.style.transform=keys[0].transform;
+    // The travelling flag and name pass in front at f1627–1638.
+    row.style.zIndex=String((cross?18:6)+points);
     return clock.animate(row,keys,{duration:at.at(-1)*frame,easing:'linear',commitStyles:false});
   }
   // A hollow lavender heart moves ahead of the dark matte. The live
@@ -179,17 +218,18 @@ window.ESCBaselV2=(()=>{
     const bounds=$('scoreboard').getBoundingClientRect(),ends=rankedRows.map(row=>row.getBoundingClientRect());
     const cues=[art.aperture($('bv2Heading'),clock,16,11,true),
       seed(stage,clock,10,19,true),windowIn($('bv2Jury'),clock,30),windowIn($('bv2Studio'),clock,43)];
-    const size=track.geometry.rowsPerColumn;
+    const size=track.geometry.rowsPerColumn,travellers=[];
     rankedRows.forEach((row,i)=>{
       const start=origins.get(row.dataset.country),end=ends[i];
       if(start){
-        row.style.zIndex=String(6+Number(row.querySelector('.award-tile').textContent));
-        cues.push(transfer(row,clock,track.transformAt(i),start.left-end.left,start.top-end.top,
-          start.column!==Math.floor(i/size)));
+        const points=Number(row.querySelector('.award-tile').textContent);
+        travellers.push({row,start,end,i,points,cross:start.column!==Math.floor(i/size)});
       }else if(end.top+2*end.height>=bounds.top&&end.top-end.height<bounds.top+bounds.height){
         cues.push(motion.enter(row,clock,'incoming',i,size));
       }
     });
+    const grouped=travellers.filter(move=>move.cross).length>1;
+    for(const move of travellers)cues.push(transfer(clock,track.transformAt(move.i),move,grouped));
     return together(cues);
   }
   function overview(stage,clock,rankedRows,size){

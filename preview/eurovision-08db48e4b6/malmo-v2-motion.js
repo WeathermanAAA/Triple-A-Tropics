@@ -9,9 +9,11 @@
   const frame = 1001 / 30;
   const awardIndex = points => points === 10 ? 8 : points - 1;
   const compactDelay = points => 2 * awardIndex(points) * frame;
-  function incomingDelay(index, rowsPerColumn) {
+  function incomingDelay(index, rowsPerColumn, firstVisible = 0) {
     // f1462–1487: right bank from the bottom up, then the left.
-    const slot = Math.min(12, index % rowsPerColumn);
+    // In a scrolled roster, stagger the visible bank instead of starting
+    // every slot past rank 13 on the very same frame.
+    const slot = Math.max(0,Math.min(12, index % rowsPerColumn - firstVisible));
     return (34 + (index < rowsPerColumn ? 13 : 0) + Math.min(12, rowsPerColumn - 1) - slot) * frame;
   }
   // Uppercase advances in 1/1000 em for Adventor on blue and Source Sans 3
@@ -41,11 +43,11 @@
 
   // A long name can fit at rest but disappear behind the rising badge
   // when its final letters arrive first. Scale only the extra tracking.
-  function awardSpacing(text,jury){
-    const widths=labelWidths(text), size=jury?33.6:34;
-    const lane=(jury?317:309)/fit(widths,!jury);
-    const room=lane/size-(jury?widths.white:widths.blue);
-    return clamp(room/(.23*Math.max(1,text.length-1)));
+  function awardSpacing(text,white,overview,tracking){
+    const widths=labelWidths(text), size=white?33.6:overview?34:31.8;
+    const lane=(overview?309:317)/fit(widths,overview);
+    const room=lane/size-(white?widths.white:widths.blue);
+    return clamp(room/(tracking*Math.max(1,Array.from(text).length-1)));
   }
 
   // Upper edge of the reaction panel in the 1080-line master. Most of
@@ -213,12 +215,12 @@
     const name=body.querySelector('.country-name'), text=name.textContent;
     const outline=layer(body,'outline'), glint=layer(body,'glint');
     const ink=layer(body,'name-ink'), count=Array.from(text).length;
-    const hollow=run(layer,outline,text.slice(0,9)), solid=run(layer,ink,text);
+    const hollow=run(layer,outline,Array.from(text).slice(0,9).join('')), solid=run(layer,ink,text);
     if(darkInk)outline.classList.add('m24v-dark');
     const rise=white?2:8, crest=white?9:14, erase=white?11:17;
     // The word is complete several frames before tracking settles.
     const spacing=white?whiteSpacing:blueSpacing;
-    const spread=white?awardSpacing(text,darkInk):1;
+    const spread=awardSpacing(text,darkInk,white&&!darkInk,spacing[0][1]);
     const write=spacing[0][0], end=spacing.at(-1)[0];
     return [
       play(outline,start+rise,start+crest,[
@@ -301,7 +303,7 @@
       const count=Array.from(text).length, visible=Math.min(count,9);
       const outline=layer(body,'outline'),ink=layer(body,'name-ink');
       const hollow=run(layer,outline,Array.from(text).slice(0,visible).join(''));
-      const solid=run(layer,ink,text);
+      const solid=run(layer,ink,text),spread=awardSpacing(text,false,true,rankSpacing[0][1]);
       return completed([
         ...geometry(fx), ...score(fx,78,{overview:true}),
         play(outline,51,59,path([[51,109],[53,81],[54,66],[55,37],[56,13],[57,3],[59,0]],
@@ -313,7 +315,7 @@
           const n=t<68||t>=87?0:t>=79?count:1+Math.floor((count-1)*Math.min(.999,(t-68)/10));
           hollow(0,Math.max(0,visible-Math.round(gone*visible)));
           if(gone>0&&gone<1)outline.style.translate=(-7*gone)+'% 0';
-          solid(count-n,count,tracking(rankSpacing,t));
+          solid(count-n,count,spread*tracking(rankSpacing,t));
         })
       ]);
     });
@@ -443,7 +445,7 @@
   // The row carries the translation. Its two surfaces rotate about the
   // same axis, leaving the flag upright as it tucks behind them. Travel
   // starts one frame apart but every position lands at f1501.
-  function transfer(row,base,dx,dy,clock,points) {
+  function transfer(row,base,travelFrames,clock,points) {
     const i = awardIndex(points), start = 2*i;
     const travel = 6.24+.99*i;
     row.style.transform = base;
@@ -452,10 +454,7 @@
       const edge = fx.layer(row,'edge');
       row.classList.add('m24v-folding');
       return completed([
-        fx.play(row,travel,72.78,[
-          {transform:base+' translate3d('+dx+'px,'+dy+'px,0)'},
-          {transform:base+' translate3d(0px,0px,0)'}
-        ],'cubic-bezier(.5573,0,.44317,1)'),
+        fx.play(row,travel,72.78,travelFrames),
         fx.play(fx.body,start,start+64,bodyFold),
         fx.play(tile,start,start+64,tileFold),
         fx.play(edge,start,start+64,edgeFold),
@@ -576,9 +575,15 @@
     [1940,53,30,1867,30],[1942,22,12,1898,12],[1945,4,2,1916,2],[1948,0,0,1920,0]
   ];
   function cameraFrames(plane, next) {
-    const poses=closing.filter(([at])=>next?at>=1909:at<=1915);
-    return poses.map(([at,x,y,r,z,far,top])=>{
-      if(next&&far!==undefined)[x,y,r,z]=[r,z,far,top];
+    // Project the measured edges *after* interpolation. Interpolating
+    // perspective and X scale separately bends the plane at slow speeds.
+    const poses=closing.filter(([at])=>next?at>=1909:at<=1915)
+      .map(([at,x,y,r,z,far,top])=>next&&far!==undefined?[at,r,z,far,top]:[at,x,y,r,z]);
+    const samples=poses.flatMap((p,i)=>{
+      if(p[0]<1909||p[0]>=1915)return [p];
+      return [0,.25,.5,.75].map(t=>p.map((v,j)=>v+t*(poses[i+1][j]-v)));
+    });
+    return samples.map(([at,x,y,r,z])=>{
       return {
         offset:(at-poses[0][0])/(poses.at(-1)[0]-poses[0][0]),
         transform:plane(x,r,1080-2*y,1080-2*z,1920,1080,0,0,!next),
@@ -589,7 +594,7 @@
 
   // Move the real composition on one common plane. No screenshot or
   // duplicate board, and no replacing a country's flag with another act.
-  async function close(stage,camera,clock,plane,recipient,voter,panelFlag) {
+  async function close(stage,camera,clock,plane,recipient,voter,panelFlag,retire) {
     stage.classList.add('m24v-turning');
     try {
       return await scene(stage,clock,0,({layer,play})=>{
@@ -598,20 +603,42 @@
         const caption=layer(picture,'caption');
         const name=layer(caption,'recipient',recipient.name);
         const award=layer(caption,'from','12 points from '+voter.name);
-        const chars=Math.max(recipient.name.length, .7*(15+voter.name.length));
-        caption.style.fontSize=Math.min(2.82,48/chars)+'cqw';
-        // The recording cuts to a stage shot. Let the caption read for
-        // another second, then dissolve back to the live standings.
+        // Size the strip once, at the widest tracking of either line.
+        // Shrink-to-fit made the right edge slide backwards as type settled.
+        const ctx=document.createElement('canvas').getContext('2d');
+        if(ctx)ctx.font='500 100px Malmo24, sans-serif';
+        const measure=(node,gap)=>{
+          const text=node.textContent.toUpperCase();
+          const width=ctx?.measureText?ctx.measureText(text).width/100:text.length*.8;
+          return width+gap*Array.from(text).length;
+        };
+        const em=Math.max(measure(name,.18),.67*measure(award,.2));
+        const size=Math.min(2.82,81.6/em);
+        caption.style.fontSize=size+'cqw';
+        caption.style.width=(size*em+3.4)+'cqw';
+
+        // The camera is fully across at f1948. Retire the badges under
+        // the opaque picture, then give both lines a clean reading hold.
         const out=cameraFrames(plane,false),into=cameraFrames(plane,true);
-        out.forEach(f=>{f.offset*=35/123;});
+        const exit=94+75, span=exit+10-29;
+        out.forEach(f=>{f.offset*=35/exit;});
         const front=out[0].transform,back=into.at(-1).transform;
-        out.push({offset:36/123,transform:front,opacity:0},
-          {offset:122/123,transform:front,opacity:0},{offset:1,transform:front,opacity:1});
-        into.forEach(f=>{f.offset*=39/104;});
-        into.push({offset:94/104,transform:back,opacity:1},{offset:1,transform:back,opacity:0});
+        out.push({offset:36/exit,transform:front,opacity:0},
+          {offset:(exit-1)/exit,transform:front,opacity:0},{offset:1,transform:front,opacity:1});
+        into.forEach(f=>{f.offset*=39/span;});
+        into.push({offset:(exit-29)/span,transform:back,opacity:1},{offset:1,transform:back,opacity:0});
+        const reflection=layer(picture,'reaction-light');
         return completed([
-          ...camera.map(node=>play(node,0,123,out)),
-          play(picture,29,133,into),
+          ...camera.map(node=>play(node,0,exit,out)),
+          play(picture,29,exit+10,into,'linear',ms=>{
+            if(retire&&frameAt(ms)>=39){retire();retire=null;}
+          }),
+          play(reflection,29,exit,[
+            {transform:'translate3d(-36%,-58%,0)',opacity:0},
+            {offset:.29,transform:'translate3d(-10%,-6%,0)',opacity:.72},
+            {offset:.64,transform:'translate3d(4%,22%,0)',opacity:.44},
+            {transform:'translate3d(21%,52%,0)',opacity:0}
+          ]),
           play(caption,60,73,path([[0,0],[3,31],[5,54],[8,79],[11,96],[13,100]],
             p=>({clipPath:right(p)}))),
           play(name,62,84,[

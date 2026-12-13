@@ -35,6 +35,10 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   font:900 1.52604cqw/1 var(--bv2-sans);letter-spacing:.014em;color:#fffcff;
   transform:scaleX(calc(1.05 * var(--bv2-fit,1)));transform-origin:left center;
 }
+[data-theme="2025-v2"] .score-row[data-bv2-wrap="true"] .row-body .country-name{
+  width:53.5%;white-space:normal;text-wrap:balance;transform:none;
+  font-size:calc(1.16cqw * var(--bv2-fit,1));line-height:1.04;
+}
 [data-theme="2025-v2"] .score-row .row-body .score-total{
   inset:0 0 0 auto;padding:0 .08em 0 0;width:19.230769%;overflow:hidden;z-index:8;
   display:flex;align-items:center;justify-content:center;background:var(--bv2-cap);color:#211c36;
@@ -60,15 +64,17 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 /* The small blue hearts drift under the ink and never cross the score cap. */
 [data-theme="2025-v2"] .score-row:is(.twelve,.public-active) .award-fill:before,
 [data-theme="2025-v2"] [data-bv2-view="overview"] .score-row.bv2-leading .row-body:before{
-  content:"";position:absolute;inset:-32% -8%;opacity:.65;
+  content:"";position:absolute;inset:-32% -8%;opacity:.65;pointer-events:none;
   background:linear-gradient(120deg,transparent 10%,#79e3f856 29%,#a8ffffaa 35%,transparent 46%,
     #78f4ff78 59%,#9affffbf 66%,transparent 80%);
-  mask:var(--bv2-shape) center/var(--bv2-spark,1.9cqw) var(--bv2-spark,1.9cqw) space;
-  filter:blur(.12cqw);animation:bv2-ripple 3.6s ease-in-out infinite alternate;
+  /* At f2172 the pools sit down the centre of the blue bar.
+     A mask is applied after blur, so feather the mask itself. */
+  mask:radial-gradient(ellipse 47% 49% at 50% 50%,#000b,transparent 82%) center/var(--bv2-spark,1.9cqw) var(--bv2-spark,1.9cqw) repeat-x;
+  animation:bv2-ripple 3.6s ease-in-out infinite alternate;
 }
 @keyframes bv2-ripple{
-  from{transform:translate3d(-4%,12%,0) scale(.94);opacity:.29}
-  to{transform:translate3d(5%,-14%,0) scale(1.06);opacity:.78}
+  from{transform:translate3d(-4%,3%,0) scale(.94);opacity:.44}
+  to{transform:translate3d(5%,-4%,0) scale(1.06);opacity:.87}
 }
 [data-theme="2025-v2"].reduced-motion .score-row :is(.award-fill,.row-body):before{animation:none}
 
@@ -77,7 +83,7 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;z-index:1;inset:28% 0;padding-top:2.15cqw;
   white-space:nowrap;text-shadow:0 .16cqw .24cqw #000c,.05cqw 0 #100c1b;
 }
-#bv2Country{font:italic 400 16cqw/.96 var(--bv2-serif);letter-spacing:-.053em;transform:skewX(-7deg)}
+#bv2Country{font:italic 400 16cqw/.96 var(--bv2-serif);letter-spacing:-.018em;transform:skewX(-7deg)}
 #bv2From{font:900 2.6cqw/1 var(--bv2-sans);text-transform:uppercase;align-self:flex-end;max-width:80%;margin:-.1cqw 17.5% 0 0}
 [data-theme="2025-v2"] :is([data-bv2-view="intro"],[data-bv2-view="compact"]) #bv2List{
   display:block;position:absolute;z-index:4;left:19.375%;top:32.407407%;width:60.416667%;height:35.185185%;
@@ -137,16 +143,23 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   display:block;position:absolute;inset:0;z-index:7;pointer-events:none;isolation:isolate;overflow:hidden;
   background:#1b101e;
 }
-#bv2Arena{
+#bv2Arena,.bv2-hall{
   position:absolute;inset:-9%;z-index:-2;isolation:isolate;overflow:hidden;
   background:radial-gradient(ellipse 47% 36% at 77% 57%,#421e99,transparent),
     radial-gradient(ellipse 46% 36% at 20% 55%,#3b0d83,transparent),#090524;
+}
+.bv2-hall{z-index:0;transform:scaleX(-1)}
+.bv2-hall:before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 8% 58%,#9f0056aa,transparent 26%),
+    radial-gradient(ellipse at 85% 61%,#a8009d85,transparent 33%),
+    linear-gradient(172deg,transparent 35%,#040117da 83%);
 }
 #bv2Arena:before{
   content:"";position:absolute;inset:0;background:var(--bv2-country) center/cover;
   opacity:.17;filter:blur(4cqw);transform:rotate(-12deg);
 }
-#bv2Arena:after{
+#bv2Arena:after,.bv2-hall:after{
   content:"";position:absolute;inset:0;
   background:repeating-conic-gradient(from 300deg at 38% 64%,
       transparent 0deg 6.4deg,#a093ffc7 7.15deg,#ebeaff 7.7deg,#cbceff4d 8deg,transparent 8.4deg 11.3deg),
@@ -176,6 +189,15 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 }
 [data-theme="2025-v2"] .broadcast .winner-banner strong{font:italic 700 2.05cqw/1 var(--bv2-serif)}
 [data-theme="2025-v2"] .broadcast .winner-banner span{max-width:none;font-size:.89cqw;flex:none}
+@media(min-width:651px){
+  /* Preserve the final total even when an artist or territory needs a second line. */
+  [data-theme="2025-v2"] .broadcast .winner-banner p{
+    flex:none;max-width:17cqw;text-align:right;white-space:normal;text-wrap:balance;
+  }
+  [data-theme="2025-v2"] .broadcast:has(.bv2-leading[data-bv2-wrap="true"]) .winner-banner strong{
+    font-size:1.26cqw;white-space:normal;text-wrap:balance;
+  }
+}
 @media(max-width:650px){
   [data-theme="2025-v2"] .broadcast{display:flex;flex-direction:column;gap:7px;padding:10px 7px;--bv2-cap-width:52px;--bv2-spark:19px}
   [data-theme="2025-v2"] .broadcast .broadcast-content{position:relative;inset:auto}
@@ -186,6 +208,9 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   [data-theme="2025-v2"] .score-row .row-body{left:18px}
   [data-theme="2025-v2"] .score-row .flag-slot{width:36px;height:36px;top:-2.5px}
   [data-theme="2025-v2"] .score-row .row-body .country-name{left:30px;font-size:14px;transform:scaleX(var(--bv2-fit,1))}
+  [data-theme="2025-v2"] .score-row[data-bv2-wrap="true"] .row-body .country-name{
+    width:calc(100% - 127px);font-size:calc(min(12px, (100cqw - 146px) / 12) * var(--bv2-fit,1));
+  }
   [data-theme="2025-v2"] .score-row .row-body .score-total{width:52px;font-size:24px}
   [data-theme="2025-v2"] .score-row .row-body .score-total[data-digits="4"]{font-size:21px}
   [data-theme="2025-v2"] .broadcast .score-row .award-tile{right:52px;width:26px;font-size:15px}
@@ -203,16 +228,23 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   [data-theme="2025-v2"] .broadcast[data-bv2-reaction="true"] #bv2Side{display:none}
   [data-theme="2025-v2"] .broadcast[data-bv2-reaction="true"] #bv2Reaction{
     position:sticky;inset:0 auto auto;width:100%;height:76px;flex:none;
+    display:flex;flex-direction:column;justify-content:center;padding:0 6px 0 80px;gap:2px;
   }
   #bv2Recipient{width:56px;left:12px;top:10px}
-  #bv2Winner,#bv2Caption{left:80px;right:6px;white-space:normal;text-wrap:balance}
-  #bv2Winner{bottom:44%;font-size:clamp(15px,var(--bv2-name-size),25px);line-height:1.06}
-  #bv2Caption{top:60%;font-size:clamp(10px,var(--bv2-caption-size),12px);line-height:1.16}
+  #bv2Winner,#bv2Caption{position:static;white-space:normal;text-wrap:balance}
+  #bv2Winner{font-size:clamp(15px,var(--bv2-name-size),25px);line-height:1.06}
+  #bv2Caption{font-size:clamp(10px,var(--bv2-caption-size),12px);line-height:1.16}
   .bv2-cheers{display:none}
   [data-theme="2025-v2"] .broadcast .winner-banner{position:relative;inset:auto;height:auto;padding:9px}
-  [data-theme="2025-v2"] .broadcast .winner-banner :is(strong,span,p){font-size:12px;white-space:normal}
-  [data-theme="2025-v2"] .broadcast .winner-banner strong{font-size:17px}
-  [data-theme="2025-v2"] .broadcast .winner-banner span{max-width:28%;font-size:10px}
+  [data-theme="2025-v2"] .broadcast .winner-banner:not([hidden]){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:5px 9px;
+  }
+  [data-theme="2025-v2"] .broadcast .winner-banner :is(strong,span,p){
+    font-size:12px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+  }
+  [data-theme="2025-v2"] .broadcast .winner-banner strong{grid-row:2;grid-column:1/-1;font-size:17px}
+  [data-theme="2025-v2"] .broadcast .winner-banner span{font-size:10px}
+  [data-theme="2025-v2"] .broadcast .winner-banner p{max-width:none;text-align:right}
 }
 @media(max-width:360px){
   [data-theme="2025-v2"] .score-row .row-body .country-name{font-size:12px}

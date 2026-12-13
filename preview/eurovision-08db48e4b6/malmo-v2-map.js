@@ -125,6 +125,18 @@
       angle+'rad) scale('+(right-x)/(q*width*Math.cos(angle))+','+(pinRight?far:h)/height+')';
   }
 
+  // Both pictures turn through the same hinge. In the fastest interval
+  // it travels 824px in a source frame. Project both faces together at
+  // quarter frames to keep the edge attached at 60/120 Hz and slow pace.
+  // Left edge, left height, shared edge, seam height, right edge, right height.
+  const hinge=[
+    [1061,83,818,1584,940,1585,590],[1062,68,800,1511,952,1622,594],
+    [1063,56,764,1373,978,1686,620],[1064,232,620,549,978,1862,764],
+    [1065,297,611,411,952,1850,800],[1066,338,600,345,932,1835,820]
+  ];
+  const hingeKeys=hinge.flatMap((pose,i)=>i===hinge.length-1?[pose]:
+    [0,.25,.5,.75].map(t=>pose.map((n,j)=>n+t*(hinge[i+1][j]-n))));
+
   function track(clock,node,keys) {
     const end=keys[keys.length-1][0];
     if (keys[0][0]>first) keys.unshift([first,keys[0][1]]);
@@ -163,10 +175,9 @@
         hostPose(1048,49,1865,1018,1018),hostPose(1050,108,1797,946,950),
         hostPose(1052,146,1746,894,904),hostPose(1054,149,1722,866,894),
         hostPose(1056,139,1698,854,896),hostPose(1058,121,1669,842,912),
-        hostPose(1060,97,1619,828,926),hostPose(1061,83,1584,818,940),
-        hostPose(1062,68,1511,800,952),hostPose(1063,56,1373,764,978),
-        hostPose(1064,232,549,620,978),hostPose(1065,297,411,611,952),
-        hostPose(1066,338,345,600,932),hostPose(1067,339,346,600,932,540,0,0),
+        hostPose(1060,97,1619,828,926),
+        ...hingeKeys.map(([at,x,h,seam,far])=>hostPose(at,x,seam,h,far)),
+        hostPose(1067,339,346,600,932,540,0,0),
         hostPose(1235,-1240,-79,368,404,334,55,0),hostPose(1236,-1240,-79,368,404,334,55),
         hostPose(1237,-536,514,362,427,346,41),hostPose(1238,-365,722,381,432,335,32),
         hostPose(1239,-265,842,388,436,333,25),hostPose(1240,-190,927,398,440,327,20),
@@ -243,6 +254,11 @@
       for(const ch of chars) width+=ctx.measureText(ch).width/100;
     } else width=chars.length*.8;
     const fit=Math.min(size,(isCity?1060:1440)/(width+spacing*chars.length));
+    // Keep the readable part of the arriving word inside its strip.
+    // During the rise the city expands left and the country expands right.
+    const rest=fit*(width+spacing*(chars.length-1));
+    const pad=isCity?37:Math.max(66,(740-rest)/2);
+    const extra=Math.min(isCity?.17:.18,(pad-2)/(fit*Math.max(1,chars.length-1)));
     ink.style.fontSize=unit(fit);
     ink.style.columnGap=spacing+'em';
     const spacingKeys=isCity ? [[1105,1],[1111,.94],[1114,.80],[1116,.51],[1118,.24],[1121,.07],[1127,0]]
@@ -250,7 +266,7 @@
     chars.forEach((ch,i)=>{
       const letter=child(ink,'map-letter','span');
       letter.textContent=ch;
-      const step=(isCity ? i+1-chars.length : i)*(isCity ? .17 : .18);
+      const step=(isCity ? i+1-chars.length : i)*extra;
       if (step) play(letter,spacingKeys.map(([at,k])=>[at,{transform:'translateX('+(step*k)+'em)'}]));
     });
     const rise=isCity ? [[1098,79],[1102,69],[1104,59],[1105,34],[1106,10],[1108,3],[1112,0]]
@@ -309,9 +325,10 @@
 
     // The narrow edge of the map is visible two frames before the
     // hosts turn away. Hold the wide geographic view until the push.
-    const turn = [[1061,1582,1585,940,590],[1062,1509,1622,952,594],
-      [1063,1371,1686,978,620],[1064,547,1862,978,764],[1065,409,1850,952,800],
-      [1066,343,1835,932,820],[1067,302,1821,918,830],[1068,272,1808,908,840],
+    // Two master pixels under the foreground keep the background out
+    // of the antialiased join as the host and map trade places.
+    const turn = [...hingeKeys.map(([at,,,seam,h,r,far])=>[at,seam-2,r,h,far]),
+      [1067,302,1821,918,830],[1068,272,1808,908,840],
       [1070,235,1786,898,852],[1072,212,1770,892,864],[1075,192,1754,886,872],
       [1080,176,1745,882,882],[1083,169,1751,888,888],[1086,158,1762,900,900],
       [1089,138,1782,924,924],[1090,128,1792,936,936],[1091,112,1808,955,955],
