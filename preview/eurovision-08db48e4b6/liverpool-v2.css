@@ -1,7 +1,7 @@
 /* Erwin Rietveld's 2023 concept, separately selectable from the BBC design. */
 @font-face{font-family:LiverpoolV2;src:url('fonts/SourceSans3-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 .lv2-background,.lv2-host-window,.lv2-location,.lv2-rank,.lv2-twelve-dock,.lv2-reaction{display:none}
-[data-theme="2023-v2"] .broadcast{--v2-blue:#0440ff;--v2-navy:#04025d;--v2-plate:#0b0d86d9;--v2-yellow:#fef902;--v2-pink:#fe008c;background:var(--v2-navy);font-family:LiverpoolV2,'Arial Narrow',sans-serif;font-synthesis:none;font-feature-settings:'cv01' 1;color:white}
+[data-theme="2023-v2"] .broadcast{--v2-blue:#083af3;--v2-navy:#030059;--v2-plate:#041294d9;--v2-yellow:#faff0b;--v2-pink:#e70083;background:var(--v2-navy);font-family:LiverpoolV2,'Arial Narrow',sans-serif;font-synthesis:none;font-feature-settings:'cv01' 1;color:white}
 [data-theme="2023-v2"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.entry-card,.detail-card,.caption-flag,.row-shine,.progress-track,.points-tray){display:none}
 [data-theme="2023-v2"] .lv2-background{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;z-index:0}
 [data-theme="2023-v2"] .lv2-background img{position:absolute;width:100%;height:100%;left:0;top:0;animation:lv2-drift 28s ease-in-out infinite alternate}
@@ -74,7 +74,7 @@
   background:var(--v2-pink);mask:url('backgrounds/liverpool-v2-heart.svg') center/contain no-repeat;
 }
 [data-theme="2023-v2"] .broadcast[data-broadcast-view="compact"] .lv2-twelve-dock,[data-theme="2023-v2"] .broadcast[data-v2-awarded="true"] .lv2-twelve-dock{display:none}
-.lv2-flying-twelve{position:absolute;display:grid;place-items:center;background:#fe008c;color:white;font:700 2.708333cqw/1 LiverpoolV2,sans-serif;z-index:20;transform-origin:50% 50%;pointer-events:none}
+.lv2-flying-twelve{position:absolute;display:grid;place-items:center;background:var(--v2-pink);color:white;font:700 2.708333cqw/1 LiverpoolV2,sans-serif;z-index:20;transform-origin:50% 50%;pointer-events:none}
 [data-theme="2023-v2"] .lv2-reaction{position:absolute;inset:57.865169% 0 0;overflow:hidden;background:var(--v2-navy);z-index:5}
 [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .lv2-reaction{display:flex;gap:.65cqw;background-position:center 68%}
 [data-theme="2023-v2"] .on-air .lv2-reaction img{height:8.75cqw;width:58%}
@@ -92,10 +92,11 @@
 [data-theme="2023-v2"] .winner-banner :is(span,strong,p){color:inherit;font-family:LiverpoolV2,sans-serif;font-weight:700}
 [data-theme="2023-v2"] .broadcast.roster-overflow .scoreboard{overflow:auto;scrollbar-width:thin}
 .lv2-country-transition{position:absolute;inset:0;overflow:hidden;z-index:30;pointer-events:none}
-.lv2-country-veil{position:absolute;inset:0;background:#04025d}
+.lv2-country-veil{position:absolute;inset:0;background:var(--v2-navy)}
 .lv2-country-field{position:absolute;inset:0;width:100%;height:100%}
-.lv2-country-title{position:absolute;left:6.145833%;top:39.259259%;max-width:80%;padding:1.72cqw 3.4cqw;color:white;font:700 7.5cqw/1.1 LiverpoolV2,sans-serif;text-transform:uppercase;white-space:nowrap}
-.lv2-country-title-face{position:absolute;inset:0;padding:inherit;background:#fff;color:#080808}
+.lv2-country-title{position:absolute;left:6.145833%;top:39.259259%;max-width:80%;padding:1.72cqw 3.4cqw;color:transparent;font:700 7.5cqw/1.1 LiverpoolV2,sans-serif;text-transform:uppercase;white-space:nowrap;isolation:isolate}
+.lv2-country-plate{position:absolute;inset:0;display:block;background:#fafafa;z-index:-1;will-change:transform;clip-path:inset(0 100% 0 0)}
+.lv2-country-title-face{position:absolute;inset:0;padding:inherit;color:#080808;clip-path:inset(0 100% 0 0)}
 [data-theme="2023-v2"].reduced-motion .lv2-background img{animation:none}
 @media(prefers-reduced-motion:reduce){.lv2-background img{animation:none!important}}
 @media(max-width:650px){
@@ -154,6 +155,17 @@ html:not([data-theme="2023-v2"]) :is(.lv2-country-transition,.lv2-flying-twelve,
 .lv2-entry-surface{position:absolute;inset:0 0 0 13.821138%;overflow:hidden;z-index:0;pointer-events:none}
 [data-theme="2023-v2"] .broadcast-small-row :is(.broadcast-small-name,.broadcast-small-total,.broadcast-small-badge){z-index:1}
 [data-theme="2023-v2"] .lv2-bar-entering .row-body{background:none}
+/* The standing ribbon wave also passes through slots not yet occupied by
+   their travelling country. It has no flags, names, points or duplicate ink. */
+.lv2-empty-slot{display:none}
+[data-theme="2023-v2"] .broadcast[data-broadcast-view="expanding"] .lv2-empty-slot{
+  display:block;position:absolute;left:0;top:0;width:var(--row-width);height:var(--row-height);pointer-events:none;z-index:0
+}
+[data-theme="2023-v2"] .lv2-empty-face{position:absolute;inset:0 0 0 13.821138%;overflow:hidden}
+/* The yellow edge consumes the old score a digit at a time. Only the
+   country lettering remains above the five sweeps (frames 1268–1281). */
+[data-theme="2023-v2"] .lv2-ribbon-stack{z-index:2}
+[data-theme="2023-v2"] .score-row.twelve .row-body .country-name{z-index:3}
 [data-theme="2023-v2"] .lv2-map-background{position:absolute;inset:0;opacity:0;pointer-events:none;background:#01000e;overflow:hidden}
 [data-theme="2023-v2"] .lv2-map-plane{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
 [data-theme="2023-v2"] .lv2-map-plane img{display:block;width:100%;height:100%;object-fit:fill}
@@ -186,7 +198,7 @@ html:not([data-theme="2023-v2"]) .lv2-media-wipe{display:none}
 
 /* The heart belongs to the background plane. Keep every live glyph above it. */
 [data-theme="2023-v2"] .broadcast[data-v2-settled="true"] .row-body{background:var(--v2-blue)}
-.lv2-resting-face{position:absolute;inset:0;background:#0440ff;opacity:0;z-index:0;pointer-events:none}
+.lv2-resting-face{position:absolute;inset:0;background:var(--v2-blue);opacity:0;z-index:0;pointer-events:none}
 html:not([data-theme="2023-v2"]) .lv2-resting-face{display:none}
 @media(min-width:651px){
  [data-theme="2023-v2"] .broadcast[data-v2-reaction="true"] .main-flag{transform:translate3d(0,-22.47191%,0)}

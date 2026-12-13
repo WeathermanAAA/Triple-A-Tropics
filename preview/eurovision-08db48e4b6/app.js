@@ -2875,12 +2875,12 @@
     if(reduced){plane.style.transform=geo.transform(camera.planeEnd);dot.style.opacity='1';return Promise.resolve(true);}
     return clock.animate(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],{duration:liverpoolV2.timing.map,easing:'cubic-bezier(.2,0,.25,1)',commitStyles:false});
   }
-  async function v2Country(voter,clock,token,opening) {
+  async function v2Country(voter,colours,clock,token,opening) {
     if(!v2Visible()||isMobile()||reduced)return opening();
     const stage=document.createElement('div');stage.className='lv2-country-transition';stage.setAttribute('aria-hidden','true');
     const veil=document.createElement('div');veil.className='lv2-country-veil';
     const field=document.createElement('canvas');field.className='lv2-country-field';
-    const colours=liverpool.countryColours(voter.id),layers=liverpoolV2.countryLayers(colours);
+    const layers=liverpoolV2.countryLayers(colours);
     // Bound the full-screen hearts' fill cost on high-DPI displays.
     const bounds=$('broadcast').getBoundingClientRect();
     const ratio=Math.min(2,window.devicePixelRatio||1,2560/Math.max(1,bounds.width));
@@ -2889,27 +2889,36 @@
     const title=document.createElement('div');title.className='lv2-country-title';title.style.fontSize=`${Math.min(7.5,140/voter.name.length)}cqw`;
     const ink=document.createElement('span');ink.textContent=voter.name;
     const face=document.createElement('span');face.className='lv2-country-title-face';face.textContent=voter.name;
-    title.append(ink,face);stage.append(veil,field,title);$('broadcast').append(stage);
+    const plate=document.createElement('i');plate.className='lv2-country-plate';
+    title.append(plate,ink,face);stage.append(veil,field,title);$('broadcast').append(stage);
     const t=liverpoolV2.timing,f=liverpoolV2.countryFrames();
-    const paint=Promise.all([clock.animate(veil,f.veil,{duration:t.country,easing:'linear'}),clock.animate(field,[{opacity:1},{opacity:1}],{duration:2500,easing:'linear',commitStyles:false,onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),clock.animate(title,f.title,{duration:t.country,easing:'linear'}),clock.animate(face,f.face,{duration:t.country,easing:'linear'})]);
+    const options={duration:t.country,easing:'linear',commitStyles:false};
+    const paint=Promise.all([
+      clock.animate(veil,f.veil,options),
+      clock.animate(field,[{opacity:1},{opacity:1}],{...options,duration:2500,
+        onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),
+      clock.animate(title,f.title,options),
+      clock.animate(plate,f.plate,options),
+      clock.animate(face,f.face,options)
+    ]);
     try {
       if(!await clock.wait(t.swap)||token!==runToken)return false;
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
     }finally{stage.remove();}
   }
-  // All the sheets use the same path. Reuse it across a ballot instead of
-  // constructing thousands of interpolated keyframes while the rows move.
+  // Cache the different sheet profiles for the list and the full board.
   const v2EntryPath=liverpoolV2.entryFrames(),v2FlagPath=liverpoolV2.flagFrames();
-  const v2TwelvePath=liverpoolV2.ribbonFrames();
+  const v2TwelvePath=liverpoolV2.ribbonFrames(),v2BoardPath=liverpoolV2.boardFrames();
+  const v2BoardPaths=Array.from({length:5},(_,i)=>liverpoolV2.boardFrames(true,i));
   async function v2EntrySurface(parent,clock,token,{colours,cue,lead=0}) {
     const surface=document.createElement('span');surface.className='lv2-entry-surface';surface.setAttribute('aria-hidden','true');
     if(cue)surface.style.left='0';
-    if(cue?.right)surface.style.transform='scaleX(-1)';
+    if(cue?.right)surface.style.transform='scale(-1,-1)';
     parent.append(surface);
     try {
-      const done=await Promise.all(liverpoolV2.entryLayers(colours).map(({colour,delay,duration})=>{
+      const done=await Promise.all(liverpoolV2.entryLayers(colours,cue?.right).map(({colour,delay,duration},i)=>{
         const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
-        return clock.animate(sheet,v2EntryPath,{duration,delay:(cue?.face??lead)+delay,easing:'linear',commitStyles:false});
+        return clock.animate(sheet,!cue?v2EntryPath:cue.right?v2BoardPaths[i]:v2BoardPath,{duration,delay:(cue?.face??lead)+delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
       if(cue)parent.style.backgroundColor='var(--v2-plate)';
@@ -2931,7 +2940,7 @@
     const result=await Promise.all([
       v2EntrySurface(row,clock,token,{colours,lead:delay}),
       cue(flag,v2FlagPath,5000/30,8000/30),
-      cue(name,liverpoolV2.entrance(),600,600,'cubic-bezier(.33,.43,.67,.84)'),
+      cue(name,liverpoolV2.boardNameFrames(),600,600,'cubic-bezier(.33,.37,.67,.71)'),
       cue(badge,[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],26000/30,7000/30,'ease-in-out'),
       cue(ink,[
         {clipPath:'inset(50% 0)',transform:'translate3d(0,9%,0)'},
@@ -3011,13 +3020,14 @@
     row.style.opacity='1';
     const done=await Promise.all([
       v2EntrySurface(row.querySelector('.row-body'),clock,token,{cue}),
-      clock.animate(name,liverpoolV2.entrance(),{duration:380,delay:cue.name,easing:t.ease,commitStyles:false}),
+      clock.animate(name,liverpoolV2.boardNameFrames(),{duration:cue.nameDuration,delay:cue.name,easing:'linear',commitStyles:false}),
       clock.animate(flag,v2FlagPath,{duration:8000/30,delay:cue.flag,easing:'linear',commitStyles:false}),
-      clock.animate(total,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:190,delay:cue.total,easing:t.ease,commitStyles:false})
+      clock.animate(total,liverpoolV2.totalFrames(),{duration:t.number,delay:cue.total,easing:'linear',commitStyles:false})
     ]);
     row.classList.remove('lv2-bar-entering');
     if(done.includes(false)||token!==runToken)return false;
-    name.style.clipPath='';flag.style.clipPath='';total.style.clipPath='';return true;
+    name.style.clipPath=flag.style.clipPath=total.style.clipPath='';
+    flag.style.opacity=total.style.opacity='';return true;
   }
   async function v2SettleBoard(clock,token,visible) {
     const t=liverpoolV2.timing,faces=[];
@@ -3111,7 +3121,7 @@
         (top+2*height>=board.top && top-height<=board.top+board.height))visible.add(id);
     });
     rows.forEach(row=>{row.style.opacity='0';});
-    const settled=v2SettleBoard(clock,token,visible);
+    const settled=v2SettleBoard(clock,token,visible),underlays=[];
     // At 29.65s the lettering retracts first, then the dot and hosts.
     // Keep the compact poses through the wipe. The nine rows leave at 30.15s.
     const close=[{clipPath:'inset(0 0% 0 0)'},{clipPath:'inset(0 100% 0 0)'}];
@@ -3129,6 +3139,16 @@
         else row.style.opacity='1';
         return;
       }
+      // The two waves pass beneath the flying awards, including the
+      // spaces they'll land in. No flag, duplicate score or label here.
+      if(visible.has(country.id)){
+        const slot=document.createElement('div'),face=document.createElement('span');
+        slot.className='lv2-empty-slot';slot.setAttribute('aria-hidden','true');
+        slot.style.transform=base;face.className='lv2-empty-face';
+        slot.append(face);$('scoreboard').append(slot);underlays.push(slot);
+        const cue=liverpoolV2.boardEntry(index,track.geometry.rowsPerColumn);
+        moves.push(v2EntrySurface(face,clock,token,{cue}));
+      }
       const ordinal=[...broadcastRows.keys()].indexOf(country.id);
       const frames=liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top);
       // One matching-sized permanent face holds at the compact pose before
@@ -3138,8 +3158,10 @@
       broadcastRows.get(country.id).style.opacity='0';
       moves.push(clock.animate(row,frames,{duration:t.board,delay:t.boardLead+ordinal*t.boardStagger,easing:'linear',commitStyles:false}));
     });
-    if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
-    clearBroadcastInset();layout();syncBackdrop();return await settled&&token===runToken;
+    try{
+      if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
+      clearBroadcastInset();layout();syncBackdrop();return await settled&&token===runToken;
+    }finally{underlays.forEach(slot=>slot.remove());}
   }
   async function v2Split(clock,token) {
     // The flag and its caption travel as one rigid unit. Only the windows
@@ -3212,7 +3234,9 @@
     return v2Reorder(clock,token,id);
   }
   async function performLiverpoolV2(event,token,clock) {
-    const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id],colours=liverpool.countryColours(voter.id);
+    const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
+    // The concept uses its own ink for the German handoff (f605).
+    const colours=voter.id==='de'?['#e1da29','#b01b19','#000']:liverpool.countryColours(voter.id);
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
@@ -3230,7 +3254,7 @@
           }else $('broadcast').dataset.v2Media='true';
           return await clock.wait(t.read)&&token===runToken;
         };
-        if(!await v2Country(voter,clock,token,opening))return;
+        if(!await v2Country(voter,colours,clock,token,opening))return;
         if(!isMobile()&&v2Visible()&&$('broadcast').dataset.broadcastView==='compact'){
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
@@ -3319,20 +3343,8 @@
     if(!reduced){
       // Source f1043. A single camera surface turns out of the map,
       // then returns above the two groups of small awards at f1237.
-      cues.push(mv2Map.open(voter,clock,geo,liverpool.countryColours(voter.id),themedFlagSource('2024-v2',voter.id)));
-      cues.push(mv2Cue(clock,host,[
-        {opacity:1,transform:'translate(19%,52.7%) scale(1.63)'},
-        {offset:.051,opacity:1,transform:'translate(19%,52.7%) scale(1.32)'},
-        {offset:.108,opacity:0,transform:'translate(-68%,52.7%) perspective(90cqw) rotateY(-86deg) scale(1.32)'},
-        {offset:.866,opacity:0,transform:'translate(-107%,0) perspective(90cqw) rotateY(45deg)'},
-        {offset:.913,opacity:1,transform:'translate(-16%,0) perspective(90cqw) rotateY(17deg)'},
-        {opacity:1,transform:'translate(0,0) perspective(90cqw) rotateY(0deg)'}
-      ],7200));
-      cues.push(mv2Cue(clock,$('mv2Side'),[
-        {opacity:0,transform:'translateX(112%) perspective(70cqw) rotateY(-60deg)'},
-        {opacity:1,transform:'translateX(0) perspective(70cqw) rotateY(0deg)'}
-      ],870,6280,'cubic-bezier(.14,.68,.19,1)'));
-      cues.push(mv2Cue(clock,$('mv2Progress'),[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],440,7480,ease));
+      cues.push(mv2Map.open(voter,clock,geo,liverpool.countryColours(voter.id),themedFlagSource('2024-v2',voter.id),contest.voters));
+      cues.push(mv2Map.panels(host,$('mv2Side'),$('mv2Progress'),clock));
     }
     awards.forEach(([id,p],i)=>{
       const row=rows.get(id).cloneNode(true);
@@ -3420,7 +3432,18 @@
     }else commit();
     if(!await v2Reorder(clock,token,id,false,620))return;
     focusAward(id);
-    if(!await clock.wait(860)||token!==runToken)return;
+    if(mv2Visible()&&!isMobile()&&!reduced){
+      // Sweden stays first in the film. A custom climb finishes before
+      // the same twelve frames of stillness and the camera turn.
+      if(!await clock.wait(12*mv2.frame)||token!==runToken)return;
+      if(mv2Visible()&&!isMobile()){
+        const stage=$('broadcast');
+        const camera=[$('broadcastContent'),$('mv2Side'),$('mv2Progress')];
+        const light=window.ESCMalmoV2Lights.play($('mv2Lights'),clock,'close');
+        const show=mv2.close(stage,camera,clock,mv2Map.plane,byId(id),voter,panelFlag);
+        if((await Promise.all([light,show])).includes(false)||token!==runToken)return;
+      }
+    }else if(!await clock.wait(860)||token!==runToken)return;
     if(!await retireJuryAwards(clock,token,320,true))return;
     setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
   }

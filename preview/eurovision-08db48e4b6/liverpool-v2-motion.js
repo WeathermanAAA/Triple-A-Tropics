@@ -4,7 +4,7 @@
   'use strict';
   // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 21.65–23.65;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
-  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,map:2700,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:3150,settleColumn:350,settle:1300,
+  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,map:2700,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:11500/30,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:116500/30,settleColumn:400,settle:1000,
     reaction:600,flight:1300,washStart:400,wash:23000/30,totalOut:23000/30,totalWait:100,number:5000/30,move:13000/30,rankLead:2000/30,recipientLag:100,awardHold:1000,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
@@ -15,16 +15,17 @@
   // the tile swells at the dock, accelerates right, then turns upward and
   // decelerates into the points column. Interpolation remains continuous.
   const flightSamples=Object.freeze([
-    [0,446,941,116,86],[100,452,936,144,116],[200,484,908,168,132],
-    [233.333,506,894,172,132],[266.667,539,877,170,134],
+    [0,446,941,116,86],[33.333,446.5,940.5,123,96],[66.667,449,938.5,134,106],
+    [100,452,936,144,116],[133.333,458,928,156,124],[166.667,468,919,164,128],
+    [200,483,908,170,132],[233.333,506,894,172,134],[266.667,539,877,170,134],
     [300,589.5,851,169,134],[333.333,664,815,168,130],
     [366.667,761,751,166,130],[400,847,668,166,128],
     [433.333,904,589,164,126],[466.667,938,526,160,124],
     [500,960.5,475,159,122],[533.333,976,432,156,120],
     [600,996,366,152,116],[666.667,1008,318,144,112],
     [733.333,1016,281,138,106],[800,1021.5,252,131,100],
-    [866.667,1025,229.5,126,96],[933.333,1027,212,120,92],
-    [1000,1030,200,116,90],[1033.333,1031,193.5,116,88],
+    [866.667,1025,229.5,126,94],[933.333,1027,212,120,88],
+    [1000,1030,200,116,86],[1033.333,1031,193.5,115,85],
     [1066.667,1032,189.5,110,84],[1100,1032,186,102,78],
     [1133.333,1032,183,93,74],[1166.667,1032,181,84,69],
     [1200,1032,179.5,80,65],[1233.333,1032,178.5,78,64],[1300,1032,178,78,64]
@@ -61,13 +62,22 @@
     // dimensions. A forced final scale(1) creates a visible last-frame snap.
     return end+(start-end)*(size-nativeEnd)/(nativeStart-nativeEnd);
   }
-  function flight(dx,dy,sx,sy){return smoothSamples(flightSamples,timing.flight,([x,y,w,h])=>({
-    transform:`translate3d(${+(dx*(1032-x)/586).toFixed(5)}px,${+(dy*(y-178)/763).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`
-  }));}
+  function flight(dx,dy,sx,sy){
+    // France receives the twelve high in the left bank. Stretching its X
+    // trace unchanged to the far bank made the plate race horizontally
+    // and almost stop while shrinking. For flatter routes carry more of
+    // the tracked rise into the run, retaining both measured endpoints.
+    const flat=dx?Math.max(0,1-Math.abs(dy/dx)*586/763):0;
+    return smoothSamples(flightSamples,timing.flight,([x,y,w,h])=>{
+      const run=(1032-x)/586,rise=(y-178)/763;
+      const across=run+.63*flat*(rise-run);
+      return {transform:`translate3d(${+(dx*across).toFixed(5)}px,${+(dy*rise).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`};
+    });
+  }
   function flightInk(sx,sy,plate=flight(0,0,sx,sy)){
     // The source's pink plate grows around the numeral. Its white ink stays
     // about49px tall through the turn, then contracts to34px near the row.
-    const ink=[[0,49],[800,49],[866.667,47],[933.333,44],[1000,39],[1066.667,37],[1133.333,34],[1300,34]];
+    const ink=[[0,49],[800,49],[866.667,48],[933.333,46],[1000,41],[1066.667,37],[1133.333,34],[1300,34]];
     const scales=smoothSamples(ink,timing.flight,([h])=>({height:h}));
     return plate.map(frame=>{
       const offset=frame.offset;
@@ -96,7 +106,7 @@
   // Static curved apertures ride GPU transforms. Successive sheets cover one
   // another under the live country lettering; no canvas/raster score copies.
   function ribbonLayers(){
-    return ['#fef902','#fe008c','#04025d','#0440ff','#fe008c'].map((colour,i)=>({
+    return ['var(--v2-yellow)','var(--v2-pink)','var(--v2-navy)','var(--v2-blue)','var(--v2-pink)'].map((colour,i)=>({
       colour,delay:[0,2,4,6,11][i]*1000/30,duration:400
     }));
   }
@@ -129,6 +139,13 @@
   // symmetrical heart. Edge-reaching ribbons enter behind the small heart.
   // Keep native contours at the covered handoff, then accelerate the camera
   // through the core with continuous velocity (21.1–21.45 in the source).
+  // Reconnect the partially occluded outer lobes on f605. Their centres
+  // and tips lean independently as they recede behind the central pulse.
+  const outerHearts={
+    white:[[914,331],[892,304],[866,285],[830,280],[797,292],[761,323],[736,365],[717,416],[707,477],[710,533],[726,596],[747,644],[778,696],[815,745],[851,790],[851,790],[906,758],[966,714],[1028,651],[1075,584],[1103,513],[1117,446],[1114,389],[1097,337],[1060,303],[1019,290],[975,295],[935,314]],
+    gold:[[912,325],[876,290],[840,276],[800,281],[770,300],[730,350],[701,414],[689,484],[697,564],[717,633],[754,703],[792,756],[848,828],[848,828],[917,782],[980,735],[1050,656],[1097,579],[1126,499],[1135,420],[1124,357],[1090,312],[1046,290],[1008,288],[966,294],[932,309]],
+    red:[[909,322],[861,282],[822,274],[781,285],[743,320],[715,386],[700,460],[705,550],[724,638],[757,714],[804,797],[850,849],[850,849],[920,804],[990,749],[1051,681],[1102,610],[1134,543],[1159,459],[1163,390],[1148,329],[1123,286],[1084,261],[1049,253],[1010,257],[961,280]]
+  };
   function countryLayers(colours){
     const palette=[...colours,'#fff'];
     // Full silhouettes in back-to-front order. The innermost five have
@@ -137,14 +154,14 @@
     const layers=[
       [1,796,359,434,459,472,'red'],[3,788,338,420,452,448,'white'],
       [0,716,280,476,596,424,'gold'],[2,684,249,496,615,400,'black'],
-      [1,703,257,456,592,368,2025],[0,692,277,440,550,321,2120],
-      [3,710,283,407,507,287,2145],[2,717,315,345,458,240,2151,19],
+      [1,703,257,456,592,368,2025,'red'],[0,692,277,440,550,321,2120,'gold'],
+      [3,710,283,407,507,287,2145,'white'],[2,717,315,345,458,240,2151,19],
       [0,724,349,289,384,202,2168,22],[3,728,370,252,334,160,2173,23],
       [1,732,391,215,285,117,'edge',25],[0,759,435,144,191,67,'core',26]
     ].map(([index,x,y,w,h,delay,exit,outline],i)=>({
       colour:palette[index],x:x+w/2,y:y+h/2,w,h,delay,scale:w/144,
       peak:(20-i)*1000/30,
-      ring:contours[outline]?.rings[0],
+      ring:contours[outline]?.rings[0]||outerHearts[outline],
       // Follow the continuous outer four bands and the core through the
       // zoom. The intermediate bands disappear behind them, outside in.
       exit:typeof exit==='string'?exit:null,closeAt:typeof exit==='number'?exit:null
@@ -160,7 +177,7 @@
   // one source frame later, recoils, then catches up in the second pulse.
   // Widths measured on the 144px centre. Sample the curve between source
   // frames so at 60/120Hz the two beats retain their asymmetric shape.
-  const pulse=smoothSamples([0,5,32,58,84,104,116,120,114,90,79,75,73,73,73,80,96,110,118,121]
+  const pulse=smoothSamples([0,14,35,59,86,106,117,120,114,90,79,75,73,73,73,80,96,110,118,121]
     .map((width,i)=>[i*1000/30,width]),19000/30,([width])=>({width}));
   function pulseWidth(ms){
     const t=Math.max(0,Math.min(pulse.length-1,ms*120/1000)),i=Math.floor(t);
@@ -175,24 +192,26 @@
   // X control coordinates for 300px round-ended strokes. Y runs from
   // -200 to 1280, reversed on the right. The curves are followed by start
   // and end times in ms, then an optional horizontal lead-in in pixels.
+  // Centre lines fitted to the visible coloured edges every 135px
+  // down f605. Shift each family at its own rate during the title hold.
   const leftStrokes=[
     [2,110,154,100,80,897,1050],
-    [1,500,-110,-420,-460,886,1060],[3,680,-100,-360,-440,926,1080],
-    [1,770,-35,-245,-210,873,1070],[0,927,45,-219,-78,875,1110],
-    [2,835,354,4,183,803,1060],[3,884,378,173,374,690,1025],
-    [2,963,337,275,536,726,1038],[1,980,485,373,662,605,950],
-    [0,935,721,414,1122,839,1050],[1,1101,752,571,1376,849,1069],
+    [1,405,-225,-508,-470,886,1060,0,305,1.6],[3,474,-245,-536,-464,926,1080,0,305,1.9],
+    [1,597,-131,-413,-341,873,1070,0,305,1.35],[0,938,15,-193,-90,875,1110,0,305,1.28],
+    [2,819,367,21,103,803,1060,0,305,.78],[3,843,443,124,397,690,1025,0,305,.85],
+    [2,928,397,227,562,726,1038],[1,949,536,331,686,605,950,0,305,.83],
+    [0,923,739,391,1141,839,1050,0,305,.92],[1,1070,799,521,1421,849,1069],
     [1,1176,922,694,1350,894,1090]
   ];
   const rightStrokes=[
-    [2,1990,2050,1990,1550,899,1055,0,380],[1,2150,2210,1600,1060,874,1090],
-    [0,1973,1992,1861,532,736,1170],[3,1696,1872,1621,510,694,1085],
-    [2,1577,1697,1484,498,689,1008,145],[1,1278,1472,1433,562,656,993,166],
-    [0,1146,1310,1217,448,869,1160],[2,1134,1294,1207,288,598,953,325]
+    [2,1990,2050,1990,1550,899,1055,0,380],[1,1929,2141,1675,1162,874,1090,0,305,1.15],
+    [0,1850,1889,2043,374,736,1170,0,305,1.27],[3,1680,1900,1592,500,694,1085],
+    [2,1569,1717,1469,485,689,1008,145],[1,1272,1478,1432,540,656,993,166],
+    [0,1146,1310,1217,448,869,1160],[2,1120,1324,1172,289,598,953,325]
   ];
   function drawBands(ctx,palette,ms,strokes,direction,shift){
     ctx.lineCap='round';
-    for(const [index,a,b,c,d,start,finish,leadIn=0,width=305] of strokes){
+    for(const [index,a,b,c,d,start,finish,leadIn=0,width=305,rate=1] of strokes){
       if(ms<=start)continue;
       const p=Math.min(1,(ms-start)/(finish-start)),q=1-p;
       // Subdivide the actual curve at the leading end, preserving its
@@ -202,8 +221,9 @@
       const y=direction===1?-200:1280,h=direction*1480*p;
       const lead=x0*q+x1*p,mid=lead*q+(x1*q+x2*p)*p;
       const tip=mid*q+(x1*q*q+2*x2*p*q+x3*p*p)*p;
-      ctx.beginPath();ctx.moveTo(x0+shift,y);
-      ctx.bezierCurveTo(lead+shift,y+h/3,mid+shift,y+h*2/3,tip+shift,y+h);
+      const dx=shift*rate;
+      ctx.beginPath();ctx.moveTo(x0+dx,y);
+      ctx.bezierCurveTo(lead+dx,y+h/3,mid+dx,y+h*2/3,tip+dx,y+h);
       ctx.strokeStyle=palette[index];ctx.lineWidth=width;ctx.stroke();
     }
   }
@@ -287,7 +307,7 @@
     if(ms<2333){
       // Keep the outside moving during the title hold. Opposing banks
       // glide past one another while the small central hearts breathe.
-      const drift=-68+68*countryGrowth(ms,615)+32*countryGrowth(ms-900)+97*countryGrowth((ms-1720)*2.15);
+      const drift=-68+68*countryGrowth(ms,615)+34*countryGrowth((ms-1430)*1.48)+168*countryGrowth((ms-1720)*1.57);
       drawBands(ctx,palette,ms,leftStrokes,1,drift);
       // The right-hand fan narrows to a fine point at the lower edge.
       // Let the rounded tips clear it first, then bring the inner edge in.
@@ -309,7 +329,7 @@
       const pulseTime=phase<0 ? age/(layer.peak-layer.delay)*(7000/30) : phase+7000/30;
       let scale=pulseWidth(pulseTime)/144+23/144*settle+.06*hold;
       if(!scale)continue;
-      let x=layer.x+21*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.05,Math.max(0,.12*(.94-scale)));
+      let x=layer.x+19*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.103,Math.max(0,.13*(.83-scale)));
       if(ms>2000){
         if(layer.exit){
           const w=pose[layer.exit],pull=countryGrowth((ms-2100)*5.7);
@@ -334,34 +354,35 @@
     ctx.restore();
   }
   function countryFrames(){
-    // The white plate arrives before the black lettering. It retracts
-    // separately to expose white type over the map, then the right edge
-    // crosses the word back towards the first letter at 21.90–22.07s.
-    const offset=ms=>ms/timing.country;
-    const cut=(l,r)=>`inset(0 ${100-r}% 0 ${l}%)`;
-    // The leading edge starts at screen x=0. Move the plate from the
-    // edge to x=118 before the first letter appears, then keep ink fixed.
-    const title=[[0,0,0,-118],[1210,0,0,-118],[1233,0,2,-118],
-      [1267,0,12,-118],[1300,0,25,-88],[1333,0,37,-14],[1367,8,56],
-      [1400,14,72],[1433,14.5,82],[1467,12,88],[1500,8,92],[1533,5,95],
-      [1567,3,97],[1600,1,99],[1667,0,100],[2533,0,100],[2667,-100,100],
-      [2933,-100,100],[2967,-100,81],[3000,-100,56],[3033,-100,33],
-      [3067,-100,12],[3100,-100,0]]
-      .map(([ms,l,r,dx=0])=>({offset:offset(ms),clipPath:cut(l,r),transform:`translate3d(${dx/19.2}cqw,0,0)`}));
-    for(const [ms,l,r] of [[0,0,100],[2533,0,100],[2567,.7,99.3],[2600,3,97],
-      [2633,6,94],[2667,8,88],[2700,7,75],[2733,0,54],[2767,0,27],[2800,0,0],[3100,0,0]]){
-      title.push({offset:offset(ms),backgroundImage:'linear-gradient(white,white)',backgroundRepeat:'no-repeat',
-        backgroundPosition:`${l/(100-r+l||1)*100}% 0`,backgroundSize:`${r-l}% 100%`});
-    }
-    // With the last black letter gone, the face carries the white tail
-    // past the left edge while the white country name stays registered.
-    const face=[[0,0,0],[1433,0,0],[1467,0,19],[1500,0,30],[1533,0,49],
-      [1567,0,68],[1600,0,85],[1633,0,100],[2633,0,100],[2667,20,88],
-      [2700,42,75],[2725,54,54],[2729,54,54],[2733,0,54],[2767,0,39,-82],
-      [2800,0,30,-178],[2833,0,22,-232],[2867,0,0,-250],[3100,0,0,-250]]
-      .map(([ms,l,r,dx=0])=>({offset:offset(ms),clipPath:cut(l,r),transform:`translate3d(${dx/19.2}cqw,0,0)`,
-        color:ms<2729?'#080808':'white',backgroundColor:ms<2729?'transparent':'white'}));
-    return {heart:countryLayerFrames(1,0),title:title.sort((a,b)=>a.offset-b.offset),face,veil:[{offset:0,opacity:0},{offset:1,opacity:0}]};
+    // Germany, f569–662. The 746px white plate travels independently
+    // beneath two registered passes of type. Its left edge reaches the
+    // screen edge even on a short delegation name.
+    const offset=f=>(f-569)/93;
+    const percent=x=>+(x/7.46).toFixed(5);
+    const plate=[
+      [569,0,0],[605,0,0],[606,0,18],[607,0,92],[608,30,215],[609,104,376],
+      [610,181,537],[611,222,656],[612,227,732],[613,207,775],[614,180,800],
+      [615,158,824],[616,140,840],[617,128,854],[618,122,860],[619,118,864],
+      [645,118,864],[646,123,859],[647,138,844],[648,162,820],[649,181,772],
+      [650,170,676],[651,116,520],[652,35,325],[653,-52,159],[654,-127,50],
+      [655,-180,-180],[662,-180,-180]
+    ].map(([f,l,r])=>({
+      offset:offset(f),
+      transform:l<118?'translate3d('+((l-118)/19.2)+'cqw,0,0)':'translate3d('+percent(l-118)+'%,0,0)',
+      clipPath:'inset(0 '+(100-percent(r-l))+'% 0 0)'
+    }));
+    const face=[[569,0,0],[612,0,0],[613,0,143],[614,0,227],[615,0,363],
+      [616,0,508],[617,0,634],[618,0,746],[648,0,746],[649,148,746],
+      [650,312,746],[651,480,746],[652,591,746],[653,746,746],[662,746,746]]
+      .map(([f,l,r])=>({offset:offset(f),clipPath:'inset(0 '+percent(746-r)+'% 0 '+percent(l)+'%)'}));
+    // The black pass lifts from the left. The white pass stays still,
+    // retracting from the right only once the map is fully exposed.
+    const title=[[569,746],[647,746],[648,746],[657,746],[658,590],
+      [659,414],[660,248],[661,105],[662,0]].map(([f,r])=>({
+        offset:offset(f),color:f<648?'transparent':'white',
+        clipPath:'inset(0 '+percent(746-r)+'% 0 -6.15cqw)'
+      }));
+    return {heart:countryLayerFrames(1,0),title,face,plate,veil:[{offset:0,opacity:0},{offset:1,opacity:0}]};
   }
   // First visible national-colour fronts:21.755,21.822,…22.289s.
   // Two source frames per row, continuing into the right column.
@@ -394,33 +415,62 @@
     };
   }
   function boardEntry(index,rowsPerColumn){
-    // The two banks run bottom-up, first from the left edge and then from
-    // the right. Ink, totals and flags follow their own top-down clocks.
+    // Switzerland starts moving on frame 900, 16.5 frames after the hosts
+    // begin clearing. The left names roll in over five ticks, the right
+    // over eleven. The last right flag completes on frame 963.
     const right=index>=rowsPerColumn;
     const row=Math.min(12,index%rowsPerColumn),reverse=Math.min(12,rowsPerColumn-1-row);
+    const at=frame=>(frame-883.5)*1000/30;
     return {
       right,face:timing.boardDelay+reverse*timing.entryStagger+(right?700:0),
-      name:right?1260+row*30:930+row*15,
-      total:right?1810+row*32:1660+row*12,
-      flag:right?1910+row*33:1780+row*13
+      name:at(right?925+row*11/12:919+row*5/12),nameDuration:20000/30,
+      total:at(right?941+row*11/12:936+row/3),
+      flag:at(right?944+row*11/12:940+row/4)
     };
   }
-  function entryLayers(colours){
+  // Frames 926–932, Georgia: a diagonal mask travels at a steady 22px
+  // per tick. A full-width eased inset made short names pop into view.
+  function boardNameFrames(){
+    return [-6,101].map(x=>({opacity:1,clipPath:`polygon(0 0,${x}% 0,${x+8}% 100%,0 100%)`}));
+  }
+  // Unlike the left bank's repeated sweep, the right bank enters with a
+  // broad blue stroke. Successive fronts get narrower. The last blue
+  // sheet accelerates through the middle and eases out to the left.
+  // Widths from the lower edge of Georgia's 530px plate (frames 929–946).
+  const rightSweeps=[
+    [0,306,393,447,486,513,533,548,558],
+    [0,301,387,441,479,507,523,538,550,558],
+    [0,293,379,433,471,501,519,535,548,558],
+    [0,281,367,421,461,489,511,529,543,553,558],
+    [0,7,17,33,57,95,267,439,476,499,515,527,540,551,558]
+  ];
+  const rightOffsets=[1,3,5,7,5];
+  function boardFrames(right=false,layer=0){
+    return right?sheetFrames(rightSweeps[layer]):ribbonFrames();
+  }
+  function entryLayers(colours,right=false){
     // The compact list uses the voter's palette. Returning board faces
     // have a subdued blue/yellow/pink/navy wave behind the white type.
-    const sheets=colours?[colours[1],'#fff',colours[0],colours[2],'#0440ff']:
-      ['#0b0d86','#4c4c42','#460065','#04025d','#0b0d86'];
-    return sheets.map((colour,i)=>({colour,delay:i*2000/30,duration:11000/30}));
+    const sheets=colours?[colours[1],'#fff',colours[0],colours[2],'var(--v2-blue)']:
+      ['#040f89','#4c4c42','#460065','var(--v2-navy)','#040f89'];
+    return sheets.map((colour,i)=>{
+      const flipped=right&&!colours;
+      return {colour,delay:(flipped?rightOffsets[i]:i*2)*1000/30,
+        duration:(flipped?rightSweeps[i].length-1:colours?11:12)*1000/30};
+    });
   }
   function entryFrames(){
     return sheetFrames([0,7,15,25,39,56,81,121,307,491,531,558]);
   }
-  // The small flags unfurl from the top left. Preserve the downward
-  // sweep instead of stretching the contour when the first pixels appear.
+  // Georgia at frames 944–952. Follow the rounded edge every eight
+  // pixels down the native flag; keep the artwork rigid under the mask.
   function flagFrames(){
-    return [[0,0,0,0,0],[10,0,0,0,0],[23,12,0,0,0],[38,28,12,0,0],
-      [54,48,34,13,0],[72,66,56,40,18],[90,86,79,66,50],[106,104,100,94,78],[120,118,115,108,100]]
-      .map(([a,b,c,d,e])=>({opacity:1,clipPath:`polygon(0 0,${a}% 0,${b}% 25%,${c}% 50%,${d}% 75%,${e}% 100%,0 100%)`}));
+    return [
+      [0,0,0,0,0,0,0,0,0],[14,5,0,0,0,0,0,0,0],[27,21,12,6,0,0,0,0,0],
+      [41,37,32,24,15,5,0,0,0],[57,54,49,44,36,29,18,4,0],
+      [76,73,70,65,59,53,42,34,23],[94,92,90,87,82,78,71,63,53],
+      [109,108,107,105,103,100,96,90,81],[123,122,121,119,117,114,110,106,100]
+    ].map(edge=>({opacity:1,clipPath:`polygon(0 0,${edge.map((x,i)=>x+'% '+(i*12.5)+'%').join(',')},0 100%)`}));
   }
   function wrapFrames(track,from,to){
     const down=to>from,curve=rankFrames(track,0,1,false);
@@ -431,5 +481,5 @@
     const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?-remain:0}% 0 ${down?0:remain}% 0)`};});
     return {outgoing,incoming};
   }
-  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,entryLayers,entryFrames,wrapFrames});
+  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,wrapFrames});
 });

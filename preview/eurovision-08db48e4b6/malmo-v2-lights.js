@@ -94,7 +94,8 @@
     ctx.putImageData(image,0,0);
   }
 
-  async function play(field, clock) {
+  async function play(field, clock, scene = 'transfer') {
+    const opening=scene==='open', closing=scene==='close';
     if (clock.reduced) return true;
     const canvas = document.createElement('canvas');
     canvas.width=width; canvas.height=height;
@@ -109,11 +110,16 @@
     field.classList.add('mv2-curtain-playing');
     field.append(canvas);
     try {
-      return await clock.animate(canvas,[
+      // The map opens mid-spectrum. Reuse the same optical passage
+      // as the scoreboard without replaying the rise from the bottom.
+      const from = opening ? 1469 : start;
+      return await clock.animate(canvas,opening ? [
+        {opacity:1},{offset:.5,opacity:1},{opacity:0}
+      ] : [
         {opacity:0},{offset:2/60,opacity:1},{offset:45/60,opacity:1},{opacity:0}
       ],{
-        delay:(start-1428)*frame, duration:(end-start)*frame, easing:'linear', commitStyles:false,
-        onFrame:ms => paint(ctx,image,runs,Math.min(end,start+ms/frame))
+        delay:opening||closing ? 0 : (start-1428)*frame, duration:(end-from)*frame, easing:'linear', commitStyles:false,
+        onFrame:ms => paint(ctx,image,runs,Math.min(end,from+ms/frame))
       });
     } finally {
       canvas.remove();

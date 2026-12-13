@@ -37,7 +37,7 @@
       added.push(node);
       return node;
     }
-    function play(node, start, end, frames, easing = 'linear') {
+    function play(node, start, end, frames, easing = 'linear', onFrame) {
       if (!original.has(node)) original.set(node, {});
       const saved = original.get(node);
       for (const [key, value] of Object.entries(frames[0])) {
@@ -47,7 +47,7 @@
       }
       return clock.animate(node, frames, {
         duration:(end - start) * frame, delay:delay + start * frame,
-        easing, commitStyles:false
+        easing, onFrame, commitStyles:false
       });
     }
     try {
@@ -66,7 +66,7 @@
   function turn(poses, next, white = false) {
     const frames = path(poses, (angle, tilt = 0) => ({
       transform:(white ? 'translateX('+(angle/90*.576923)+'%) scaleX('+(1+angle/90*.01153846)+') ' : '') +
-        'rotateZ(' + tilt + 'deg) translateZ(-1.5625cqw) rotateX(' +
+        'perspective(47cqw) rotateZ(' + tilt + 'deg) translateZ(-1.5625cqw) rotateX(' +
         (angle - (next ? 90 : 0)) + 'deg) translateZ(1.5625cqw)',
       opacity:(next ? angle === 0 : angle === 90) ? 0 : 1
     }));
@@ -75,98 +75,119 @@
     else frames.splice(-1,0,{offset:.999,opacity:1});
     return frames;
   }
-  const flip = [[0,0],[1,3],[3,15],[6,35],[9,57],[12,74],[16,88],[19,90]];
+  // The bottom face is already over half exposed by f1225. Its final
+  // ten degrees take as long as the first sixty (f1221–40).
+  const flip = [[0,0],[1,2],[2,10],[3,33],[4,45],[6,58],[8,66],[10,73],[13,80],[16,86],[19,90]];
 
-  // Hollow numeral and solid lettering are successive impressions. The
-  // highlight passes behind them, nearly crossing the plate in one frame.
-  function pointsFace({row, layer, play}, points, start) {
-    const face = layer(row,'points');
-    const light = layer(face,'pearl');
-    const ring = layer(face,'point-ring',points);
-    const ink = layer(face,'point-ink',points + (points === 1 ? ' POINT' : ' POINTS'));
-    if (points < 10) face.classList.add('m24v-single');
-    const reflection = [[0,0],[2,4],[5,10],[7,20],[8,29],[9,76],[11,92],[14,100]];
-    const shimmer = play(light,start+2,start+30,[
-        {opacity:.88},{offset:.39,opacity:.76},{offset:.61,opacity:.62},{opacity:.22}
-      ]);
-    const cues = [
-      play(light,start+2,start+16,path(reflection,p=>({clipPath:right(p)}))),
-      play(ring,start-1,start+11,[
-        {clipPath:right(0)},{offset:.36,clipPath:flat},
-        {offset:.52,clipPath:flat},{clipPath:left(0)}
-      ]),
-      play(ink,start+1,start+15,[
-        {clipPath:'inset(0 94% 0 16%)'},
-        {offset:.4,clipPath:'inset(0 74% 0 14%)'},
-        {offset:.68,clipPath:'inset(0 48% 0 10%)'},
-        {clipPath:flat}
-      ])
-    ];
-    if (points !== 12) cues.push(play(face,0,12,path(
-      [[0,0],[3,3],[6,21],[7,82],[9,94],[12,100]], p=>({clipPath:right(p)}))));
-    return {face, cues, shimmer};
-  }
-
-  // Measure once per type weight and letter, before playback. Uniform
-  // percentage steps cut through wide letters such as W and M.
-  const widths = new Map();
-  let metrics;
-  function letterMasks(label, white, outline) {
-    metrics ||= document.createElement('canvas').getContext('2d');
-    const weight = outline ? 750 : white ? 800 : 500;
-    const spacing = outline ? .04 : .032;
-    if (metrics) metrics.font = weight + ' 100px Malmo24, sans-serif';
-    const stops = [0];
-    for (const letter of label.toUpperCase()) {
-      const key = weight + letter;
-      if (!widths.has(key)) widths.set(key,metrics?.measureText?.(letter).width/100 || .66);
-      const end = stops[stops.length-1] + widths.get(key) + spacing;
-      stops.push(end);
-      if (outline && end*74.5 >= 520) break;
-    }
-    const full = stops[stops.length-1] || 1;
-    return stops.reverse().map((pos,i)=>{
-      const edge = Math.min(100,outline ? pos*74.5/5.2+.8 : pos/full*100);
-      return {clipPath:outline ? right(pos ? edge : 0) : left(100-edge),
-        offset:i/Math.max(1,stops.length-1), easing:'steps(1,start)'};
+  // Each run shares one score-clock observer. Its glyphs keep their actual
+  // advance widths. Moving the tracking mustn't distort individual letters
+  // or reveal the middle of a wide W at an arbitrary percentage cut.
+  function run(layer, parent, text) {
+    const glyphs = Array.from(text, letter => {
+      const glyph = layer(parent,'letter',letter);
+      glyph.style.visibility='hidden';
+      return glyph;
     });
+    let previousStart=-1, previousEnd=-1, previousGap=0;
+    return (from,to,gap=0) => {
+      if (previousStart===from && previousEnd===to && previousGap===gap) return;
+      glyphs.forEach((glyph,i) => {
+        const visible=i>=from && i<to;
+        if (visible !== (i>=previousStart && i<previousEnd))
+          glyph.style.visibility=visible?'visible':'hidden';
+        if (visible && (gap!==previousGap || i<previousStart || i>=previousEnd))
+          glyph.style.transform=gap ? 'translateX('+(gap*i)+'em)' : '';
+      });
+      previousStart=from; previousEnd=to; previousGap=gap;
+    };
+  }
+  const clamp = n=>Math.min(1,Math.max(0,n));
+  const frameAt = ms=>ms/frame+1e-5;
+
+  // f1193: the hollow 1 appears before POINT, then the pearl passes
+  // between the two impressions. For 10/12 the second digit fills first.
+  function pointsFace({row, layer, play}, points, start) {
+    const face=layer(row,'points'), light=layer(face,'pearl');
+    const ring=layer(face,'point-ring'), ink=layer(face,'point-ink');
+    const word=layer(face,'point-word');
+    const digits=String(points), suffix=points===1?'POINT':'POINTS';
+    const hollow=run(layer,ring,digits), solid=run(layer,ink,digits);
+    const print=run(layer,word,suffix);
+    const single=points<10;
+    if(single)face.classList.add('m24v-single');
+    const reflection=[[0,0],[2,3.5],[5,10],[7,19],[8,28],[9,76],[10,86],[11,92],[14,100]];
+    const shimmer=play(light,start+2,start+30,[
+      {opacity:.94},{offset:.32,opacity:.85},{offset:.45,opacity:.74},
+      {offset:.68,opacity:.56},{opacity:.24}
+    ]);
+    const cues=[
+      play(light,start+1,start+15,path(reflection,p=>({clipPath:right(p)}))),
+      play(ring,start-1,start+15,[
+        {transform:'translateX(.58em)'},{offset:.25,transform:'translateX(0em)'},{transform:'translateX(0em)'}
+      ],'linear',ms=>{
+        const t=frameAt(ms)-1;
+        const last=single ? 9 : 12;
+        hollow(0,t<0||t>=last?0:single||t<1||t>=6?1:2);
+        solid(t>=last+3?0:!single&&t>=9?1:2,digits.length);
+        const n=Math.max(0,Math.min(suffix.length,1+Math.floor((t-2)*.69)));
+        print(0,n,.04*(1-clamp((t-2)/11)));
+      })
+    ];
+    if(points!==12)cues.push(play(face,0,12,path(
+      [[0,0],[3,3],[6,21],[7,82],[9,94],[12,100]],p=>({clipPath:right(p)}))));
+    return {face,cues,shimmer};
   }
 
-  // Clip the oversized outline towards the hoist while the compact
-  // lettering resolves from its last character, closing the tracking.
-  function lettering({body, layer, play}, start, white = false) {
-    const name = body.querySelector('.country-name');
-    const outline = layer(body,'outline',name.textContent);
-    const glint = layer(body,'glint');
-    if (white) outline.classList.add('m24v-dark');
-    const settle = white ? 17 : 23;
+  // f1230–56: an oversized hollow name rises inside the incoming face.
+  // Its last visible letters drop away first. The new word resolves in
+  // reverse, tightening its tracking in place. Keep the real label (and
+  // accessible row) intact underneath, including across cancellation.
+  function lettering({body,layer,play},start,white=false) {
+    const name=body.querySelector('.country-name'), text=name.textContent;
+    const outline=layer(body,'outline'), glint=layer(body,'glint');
+    const ink=layer(body,'name-ink'), count=Array.from(text).length;
+    const hollow=run(layer,outline,text.slice(0,11)), solid=run(layer,ink,text);
+    if(white)outline.classList.add('m24v-dark');
+    const rise=white?2:7, crest=white?9:13, erase=white?11:17;
+    const write=white?18:24, end=white?30:35;
     return [
-      play(outline,start+(white?2:6),start+(white?10:13),[
+      play(outline,start+rise,start+crest,[
         {transform:'translate3d(0,105%,0)'},{transform:'translate3d(0,0,0)'}
       ],'cubic-bezier(.24,.37,.38,1)'),
-      play(glint,start+7,start+19,[
-        {transform:'translate3d(102%,0,0)',opacity:.96},
-        {offset:.72,transform:'translate3d(65%,0,0)',opacity:.8},
+      play(glint,start+8,start+19,[
+        {transform:'translate3d(104%,0,0)',opacity:.96},
+        {offset:.57,transform:'translate3d(68%,0,0)',opacity:.82},
         {transform:'translate3d(60%,0,0)',opacity:0}
       ]),
-      play(outline,start+(white?11:16),start+(white?22:28),letterMasks(name.textContent,white,true)),
-      play(name,start+settle-1,start+settle+12,letterMasks(name.textContent,white,false)),
-      play(name,start+settle-1,start+settle+12,[{scale:'1.15 1'},{scale:'1 1'}])
+      play(name,start,start+end,fade(0,1),'steps(1,end)',ms=>{
+        const t=frameAt(ms), moving=clamp((t-erase)/(white?10:12));
+        const visible=Math.min(9,text.length);
+        hollow(0,t<rise?0:Math.ceil(visible*(1-moving)));
+        if (moving>0 && moving<1) outline.style.translate=(-6*moving)+'% 0';
+        const f=clamp((t-write)/(end-write));
+        const n=t<write||t>=end?0:Math.min(count,1+Math.floor(f*count));
+        solid(count-n,count,(white ? .21 : .24)*(1-f));
+      })
     ];
   }
 
-  function score({body, layer, play}, start, white = false) {
-    const total = body.querySelector('.score-total');
-    const digits = layer(body,'digits',total.textContent);
-    if (white) digits.classList.add('m24v-dark');
-    const count = Math.max(1,total.textContent.length);
-    const steps = 'steps(' + count + ',start)';
+  // f1826–50: the large hollow total slides in, then 215 is inked
+  // 5, 15, 215. A two-digit score shares the same final landing time.
+  function score({body,layer,play},start,white=false) {
+    const total=body.querySelector('.score-total'), text=total.textContent;
+    const digits=layer(body,'digits'), ink=layer(body,'total-ink');
+    const hollow=run(layer,digits,text),solid=run(layer,ink,text);
+    const count=text.length, finish=white?24:27;
+    if(white)digits.classList.add('m24v-dark');
     return [
       play(digits,start,start+6,[
         {transform:'translate3d(calc(100% + 1cqw),0,0)'},{transform:'translate3d(0,0,0)'}
-      ],'ease-out'),
-      play(digits,start+13,start+20,[{clipPath:flat},{clipPath:right(0)}],steps),
-      play(total,start+17,start+27,[{clipPath:left(0)},{clipPath:flat}],steps)
+      ],'cubic-bezier(.12,.66,.2,1)'),
+      play(total,start,start+finish,fade(0,1),'steps(1,end)',ms=>{
+        const t=frameAt(ms);
+        hollow(0,count-Math.floor(count*clamp((t-11)/10)));
+        solid(count-Math.floor(count*clamp((t-15)/(finish-15))),t>=finish?0:count);
+      })
     ];
   }
 
@@ -296,7 +317,7 @@
     return scene(row,clock,0,async fx=>{
       // f1775–1808. The flag stays in place. Commit only while the
       // full points face hides the old total and the name.
-      const {face,cues,shimmer} = pointsFace(fx,12,13);
+      const {face,cues,shimmer} = pointsFace(fx,12,14);
       const sweep = fx.layer(fx.body,'pink');
       const pitch = [[0,0],[3,9,-1],[5,19,-2.6],[7,37,-4.5],[9,56,-5.85],
         [10,65,-6.12],[12,76,-5.5],[14,85,-3.5],[17,89,-.66],[19,90]];
@@ -325,5 +346,80 @@
     });
   }
 
-  return Object.freeze({frame,whitePose,compactDelay,incomingDelay,compact,incoming,transfer,hostOut,twelve});
+  // Top corners on the 1920×1080 master. The bottom is mirrored about
+  // y=540. The outgoing right edge and incoming left edge are one hinge.
+  // f1910–14 are the only frames in which both pictures are visible.
+  const closing = [
+    [1880,0,0,1920,0],[1886,2,1,1918,1],[1889,8,4.5,1912,4.5],
+    [1891,18,10,1902,10],[1893,38,21,1882,21],[1894,52,30,1866,30],
+    [1895,76,43,1840,41],[1896,112,65,1800,64],[1897,140,82,1768,81],
+    [1898,153,90,1752,88],[1900,159,101,1732,94],[1902,153,105,1716,94],
+    [1904,140,109,1698,91],[1906,123,114,1670,86],[1907,113,118,1651,82],
+    [1908,101,123,1625,78],[1909,88,128,1590,73,1591,245],
+    [1910,74,136,1538,67,1606,243],[1911,61,149,1448,57,1654,237],
+    [1912,105,199,960,38.5,1816,199],[1913,267,237,472,58,1860,148],
+    [1914,313,243,382,66,1846,137],[1915,329,245,330,73,1832,128],
+    [1916,295,78,1818,122],[1918,250,85,1796,114],[1920,222,90,1780,109],
+    [1923,198,95,1762,104],[1926,182,95,1754,98],[1929,170,94,1754,94],
+    [1932,158,88,1762,88],[1935,138,76,1782,76],[1938,98,55,1822,55],
+    [1940,53,30,1867,30],[1942,22,12,1898,12],[1945,4,2,1916,2],[1948,0,0,1920,0]
+  ];
+  function cameraFrames(plane, next) {
+    const poses=closing.filter(([at])=>next?at>=1909:at<=1915);
+    return poses.map(([at,x,y,r,z,far,top])=>{
+      if(next&&far!==undefined)[x,y,r,z]=[r,z,far,top];
+      return {
+        offset:(at-poses[0][0])/(poses.at(-1)[0]-poses[0][0]),
+        transform:plane(x,r,1080-2*y,1080-2*z,1920,1080,0,0,!next),
+        opacity:r-x<=1?0:1
+      };
+    });
+  }
+
+  // Move the real composition on one common plane. No screenshot or
+  // duplicate board, and no replacing a country's flag with another act.
+  async function close(stage,camera,clock,plane,recipient,voter,panelFlag) {
+    stage.classList.add('m24v-turning');
+    try {
+      return await scene(stage,clock,0,({layer,play})=>{
+        const picture=layer(stage,'reaction');
+        panelFlag(picture,recipient);
+        const caption=layer(picture,'caption');
+        const name=layer(caption,'recipient',recipient.name);
+        const award=layer(caption,'from','12 points from '+voter.name);
+        const chars=Math.max(recipient.name.length, .7*(15+voter.name.length));
+        caption.style.fontSize=Math.min(2.82,48/chars)+'cqw';
+        // The recording cuts to a stage shot. Let the caption read for
+        // another second, then dissolve back to the live standings.
+        const out=cameraFrames(plane,false),into=cameraFrames(plane,true);
+        out.forEach(f=>{f.offset*=35/123;});
+        const front=out[0].transform,back=into.at(-1).transform;
+        out.push({offset:36/123,transform:front,opacity:0},
+          {offset:122/123,transform:front,opacity:0},{offset:1,transform:front,opacity:1});
+        into.forEach(f=>{f.offset*=39/104;});
+        into.push({offset:94/104,transform:back,opacity:1},{offset:1,transform:back,opacity:0});
+        return completed([
+          ...camera.map(node=>play(node,0,123,out)),
+          play(picture,29,133,into),
+          play(caption,60,73,path([[0,0],[3,31],[5,54],[8,79],[11,96],[13,100]],
+            p=>({clipPath:right(p)}))),
+          play(name,62,84,[
+            {transform:'translateY(130%)',letterSpacing:'.18em'},
+            {transform:'translateY(0%)',letterSpacing:'.11em',offset:.29},
+            {transform:'translateY(0%)',letterSpacing:'.04em',offset:.75},
+            {transform:'translateY(-35%)',letterSpacing:'.035em'}
+          ]),
+          play(award,79,94,[
+            {transform:'translateY(160%)',letterSpacing:'.2em'},
+            {transform:'translateY(0)',letterSpacing:'.15em',offset:.38},
+            {transform:'translateY(0)',letterSpacing:'.04em'}
+          ])
+        ]);
+      });
+    } finally {
+      stage.classList.remove('m24v-turning');
+    }
+  }
+
+  return Object.freeze({frame,whitePose,close,cameraFrames,compactDelay,incomingDelay,compact,incoming,transfer,hostOut,twelve});
 });
