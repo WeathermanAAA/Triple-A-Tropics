@@ -147,23 +147,35 @@ html:not([data-theme="2024-v2"]) .m24v-turning :is(.broadcast-content,.mv2-side,
   transform:none!important;opacity:1!important;
 }
 
-/* Public awards use the jury prism in the wider overview. The points
-   face has a common baseline and a digit lane that grows with the vote. */
+/* Use the same type and fixed advances for the hollow and solid pass.
+   Reserve two places for 0–99, then extend the lane by one per digit.
+   The word is set at its native size so it stays sharp as the face turns. */
 [data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points {
-  --mv2-amount-size:2.18cqw;
-  --mv2-amount-width:1.28em;
+  --mv2-amount-size:2.1cqw;
+  --mv2-cell:calc(.70 * var(--mv2-amount-size));
+  --mv2-places:2;
 }
-[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points[data-figures="3"]{--mv2-amount-width:1.92em}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points[data-figures="4"]{--mv2-amount-width:2.56em}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points[data-figures="3"]{--mv2-places:3}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points[data-figures="4"]{--mv2-places:4}
 [data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points :is(.m24v-point-ink,.m24v-point-ring,.m24v-point-word){
-  font-size:var(--mv2-amount-size);padding-left:5%;
+  font:810 var(--mv2-amount-size)/1 var(--mv2-bold);
+  left:4.61538%;padding-left:0;letter-spacing:0;text-shadow:none;
 }
-[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){padding-left:calc(5% + .64em)}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-point-word{
-  margin-left:calc(var(--mv2-amount-width) + .4em + 1%);transform-origin:left center;transform:scale(.8);
+[data-theme="2024-v2"] [data-mv2-view="overview"] :is(.m24v-point-ink,.m24v-point-ring) .m24v-letter{
+  width:var(--mv2-cell);
+}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){
+  margin-left:var(--mv2-cell);
+}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points .m24v-point-word{
+  margin-left:calc(var(--mv2-places) * var(--mv2-cell) + .32 * var(--mv2-amount-size));
+  font-size:calc(.84 * var(--mv2-amount-size));letter-spacing:.061em;
 }
 [data-theme="2024-v2"] .score-row.public-active .m24v-reflections{opacity:.19}
-[data-theme="2024-v2"] .score-row.public-active :is(.m24v-outline,.m24v-digits){color:transparent;-webkit-text-stroke-width:.105cqw}
+[data-theme="2024-v2"] .score-row.public-active :is(.m24v-outline,.m24v-digits){
+  font-family:var(--mv2-bold);font-weight:810;color:transparent;-webkit-text-stroke-width:.105cqw;
+}
+[data-theme="2024-v2"] .score-row.public-active .m24v-outline{letter-spacing:.095em}
 @media(max-width:650px){
   [data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points{left:25px;--mv2-amount-size:20px}
   [data-theme="2024-v2"] .m24v-point-ring{-webkit-text-stroke-width:1px}

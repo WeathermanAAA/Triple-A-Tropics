@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-13T20:41:15Z"
+updated: "2026-12-13T22:25:25Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "Smoothed Liverpool, Malmö and Basel V2 transitions on desktop and mobile. Simulator 7bd3f3d passed all five test files. Votes, odds, order and noindex retained."
+    note: "Fixed Malmö 2024 and V2 public award lettering on desktop and mobile in simulator cb5ecde. Votes, odds, order and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

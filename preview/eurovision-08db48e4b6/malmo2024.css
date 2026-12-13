@@ -27,8 +27,11 @@
 [data-theme="2024"] .score-row .row-body .score-total{inset:0 0 0 auto;width:13.85%;padding:0 3.05% 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:1.25cqw;font-weight:550;line-height:1;letter-spacing:0;overflow:visible;font-variant-numeric:tabular-nums;color:#fff;z-index:3;clip-path:none}
 [data-theme="2024"] .score-total[data-digits="4"]{font-size:1.1cqw!important}
 [data-theme="2024"] .score-row .award-tile,[data-theme="2024"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 13.85% 0 auto;width:16%;height:100%;padding:0;background:linear-gradient(90deg,transparent,#20858d88 30%,#4ba67fab 52%,#308c9177 74%,transparent);color:#e5ff7a;font:550 1.25cqw/1 Malmo24,Arial,sans-serif;border:0;border-radius:0;box-shadow:none;transition:none;z-index:4;overflow:hidden}
-[data-theme="2024"] .award-tile[data-point-digits="3"]{font-size:1.15cqw}
-[data-theme="2024"] .award-tile[data-point-digits="4"]{font-size:1cqw}
+[data-theme="2024"] .score-row.public-active .award-tile{font-variant-numeric:tabular-nums;letter-spacing:0}
+@media(min-width:651px){
+ [data-theme="2024"] .score-row.public-active .award-tile[data-point-digits="3"]{font-size:1.15cqw}
+ [data-theme="2024"] .score-row.public-active .award-tile[data-point-digits="4"]{font-size:1cqw}
+}
 [data-theme="2024"] .score-row .award-fill{display:none}
 [data-theme="2024"] .broadcast[data-phase="public"] .score-row.public-done .row-body,
 [data-theme="2024"] .broadcast[data-phase="public"] .score-row.public-active .award-fill{
