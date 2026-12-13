@@ -4,7 +4,7 @@
   'use strict';
   // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 21.65–23.65;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
-  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,media:1200,mediaWait:150,map:2800,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,settleDelay:3150,settleColumn:350,settle:1300,
+  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,media:1200,mediaWait:150,map:2800,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:250,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:3150,settleColumn:350,settle:1300,
     reaction:600,flight:1200,washStart:14000/30,wash:21000/30,totalOut:23000/30,totalWait:200,number:5000/30,move:13000/30,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
@@ -105,14 +105,25 @@
   // through the core with continuous velocity (21.1–21.45 in the source).
   function countryLayers(colours){
     const palette=[...colours,'#fff'];
-    const layers=contours.map((shape,i)=>({...shape,colour:palette[shape.colour],
-      scale:shape.bounds[2]/144,delay:shape.outer?400+(i%4)*45:Math.max(0,(shape.bounds[2]-144)*.45),
-      core:shape.bounds[2]===144&&shape.bounds[3]===191}));
-    layers.background=colours[2];return layers;
+    // Full silhouettes in back-to-front order. The innermost five have
+    // closed outlines in the source trace. Use the outer ring only so
+    // independent motion never opens a seam where two colours meet.
+    const layers=[
+      [1,796,359,434,459,472],[3,788,338,420,452,448],
+      [0,716,280,476,596,424],[2,684,249,496,615,400],
+      [1,703,257,456,592,368],[0,692,277,440,550,321],
+      [3,710,283,407,507,287],[2,717,315,345,458,240,19],
+      [0,724,349,289,384,202,22],[3,728,370,252,334,160,23],
+      [1,732,391,215,285,117,25],[0,759,435,144,191,67,26]
+    ].map(([index,x,y,w,h,delay,outline])=>({
+      colour:palette[index],x:x+w/2,y:y+h/2,w,h,delay,scale:w/144,
+      ring:contours[outline]?.rings[0]
+    }));
+    layers.palette=palette;
+    return layers;
   }
   function countryGrowth(ms,delay=0){
     const t=Math.max(0,Math.min(1,(ms-delay)/(1050-delay)));
-    // Smooth start/stop without the former cubic inversion every paint.
     return t*t*t*(t*(t*6-15)+10);
   }
   function countryLayerFrames(scale,delay=0){return [
@@ -121,78 +132,183 @@
     {offset:1050/timing.country,transform:'scale(1)',opacity:1},
     {offset:1,transform:'scale(1)',opacity:1}
   ];}
-  const clearSamples=smoothSamples([[0,0],[1900,0],[2000,.1],[2067,.35],[2133,1],[2200,3.4],[2267,10],[2333,30],[2400,60],[3100,60]],3100,([scale])=>({scale}));
-  function countryClearScale(ms){
-    if(ms<=1900)return 0;if(ms>=2400)return 60;
-    const n=Math.max(0,Math.min(clearSamples.length-1,Math.floor(ms/3100*(clearSamples.length-1))));
-    // Source knots are included in the120Hz table, so find the neighboring
-    // timestamps rather than assuming they are uniformly spaced.
-    let i=n;while(i>0&&clearSamples[i].offset*3100>ms)i--;
-    while(i<clearSamples.length-2&&clearSamples[i+1].offset*3100<ms)i++;
-    const a=clearSamples[i],b=clearSamples[Math.min(i+1,clearSamples.length-1)];
-    return a.scale+(b.scale-a.scale)*Math.max(0,Math.min(1,(ms/3100-a.offset)/(b.offset-a.offset||1)));
+  // X control coordinates for 300px round-ended strokes. Y runs from
+  // -200 to 1280, reversed on the right. The last two columns are when
+  // each tip starts and finishes sweeping the screen, in source ms.
+  const leftStrokes=[
+    [2,110,154,100,80,825,1050],
+    [1,500,-110,-420,-460,813,1060],[3,680,-100,-360,-440,850,1080],
+    [1,770,-35,-245,-210,817,1070],[0,927,45,-219,-78,800,1060],
+    [2,835,354,4,183,760,1010],[3,884,378,173,374,647,1000],
+    [2,963,337,275,536,676,1016],[1,980,485,373,662,603,904],
+    [0,935,721,414,1122,812,1030],[1,1101,752,571,1376,832,1055],
+    [1,1176,922,694,1350,864,1090]
+  ];
+  const rightStrokes=[
+    [2,2150,2100,2010,1570,846,1080],[1,2150,2210,1600,1060,822,1060],
+    [0,1973,1992,1861,532,715,1070],[3,1696,1872,1621,510,682,1040],
+    [2,1577,1697,1484,498,661,983],[1,1278,1472,1433,562,627,975],
+    [0,1146,1310,1217,448,849,1140],[2,1134,1294,1207,288,581,921]
+  ];
+  function drawBands(ctx,palette,ms,strokes,direction,shift){
+    ctx.lineCap='round';
+    for(const [index,a,b,c,d,start,finish] of strokes){
+      if(ms<=start)continue;
+      const p=Math.min(1,(ms-start)/(finish-start)),q=1-p;
+      // Subdivide the actual curve at the leading end, preserving its
+      // tangent. A masked, already-complete field gives sliced-off tips.
+      const x0=direction===1?a:d,x1=direction===1?b:c;
+      const x2=direction===1?c:b,x3=direction===1?d:a;
+      const y=direction===1?-200:1280,h=direction*1480*p;
+      const lead=x0*q+x1*p,mid=lead*q+(x1*q+x2*p)*p;
+      const tip=mid*q+(x1*q*q+2*x2*p*q+x3*p*p)*p;
+      ctx.beginPath();ctx.moveTo(x0+shift,y);
+      ctx.bezierCurveTo(lead+shift,y+h/3,mid+shift,y+h*2/3,tip+shift,y+h);
+      ctx.strokeStyle=palette[index];ctx.lineWidth=305;ctx.stroke();
+    }
   }
+  // Width of the actual map opening as a percentage of the screen.
+  // The inner yellow rim and its outer black surround move separately.
+  const clearSamples=smoothSamples([[0,0,0,0],[2100,0,0,0],[2167,0,11,22],
+    [2200,0,19,40],[2233,5,28.5,60],[2267,17,40,85],[2300,30,53,104],
+    [2333,46,65,132],[2367,64,79,150],[2400,82,89,165],
+    [2433,101,104,180],[2467,122,123,195],[2500,145,145,210],[3100,145,145,210]],
+    timing.country,([hole,rim,outer])=>({hole,rim,outer}));
+  function clearPose(ms){
+    let i=Math.max(0,Math.min(clearSamples.length-2,Math.floor(ms/1000*120)));
+    const time=ms/timing.country;
+    while(i<clearSamples.length-2&&clearSamples[i+1].offset<time)i++;
+    const a=clearSamples[i],b=clearSamples[i+1],p=Math.max(0,Math.min(1,(time-a.offset)/(b.offset-a.offset)));
+    return {hole:a.hole+(b.hole-a.hole)*p,rim:a.rim+(b.rim-a.rim)*p,outer:a.outer+(b.outer-a.outer)*p};
+  }
+  function countryClearScale(ms){return clearPose(ms).hole;}
   function drawHeart(ctx){
     ctx.moveTo(74,18);ctx.bezierCurveTo(54,-8,27,-5,12,28);ctx.bezierCurveTo(-9,66,-2,117,19,155);
     ctx.bezierCurveTo(28,172,38,184,49,192);ctx.bezierCurveTo(94,165,127,125,140,83);
     ctx.bezierCurveTo(151,46,143,16,121,7);ctx.bezierCurveTo(106,0,87,6,74,18);ctx.closePath();
   }
+  function drawOutline(ctx,ring){
+    const last=ring[ring.length-1],first=ring[0];let px=(last[0]+first[0])/2,py=(last[1]+first[1])/2;
+    ctx.moveTo(px,py);
+    for(let i=0;i<ring.length;i++){
+      const [x,y]=ring[i],next=ring[(i+1)%ring.length],ex=(x+next[0])/2,ey=(y+next[1])/2;
+      ctx.bezierCurveTo(px+(x-px)*2/3,py+(y-py)*2/3,ex+(x-ex)*2/3,ey+(y-ey)*2/3,ex,ey);
+      px=ex;py=ey;
+    }
+    ctx.closePath();
+  }
   function paintCountry(ctx,width,height,layers,ms){
-    const sx=width/1920,sy=height/1080,clear=countryClearScale(ms);
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);ctx.save();
-    if(clear){
-      ctx.beginPath();ctx.rect(0,0,width,height);
-      ctx.setTransform(sx*clear,0,0,sy*clear,(830-72*clear)*sx,(530-96*clear)*sy);
-      drawHeart(ctx);ctx.clip('evenodd');
+    const sx=width/1920,sy=height/1080,{palette}=layers;
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
+    if(ms<67||ms>=2500)return;
+    ctx.save();
+    const {hole,rim,outer}=clearPose(ms);
+    function aperture(percent){
+      const scale=percent/100*1920/144;
+      ctx.setTransform(sx*scale,0,0,sy*scale,(830-72*scale)*sx,(530-78*scale)*sy);
+      drawHeart(ctx);
     }
-    // A single curved aperture exposes the outer field. Independently moving
-    // frame-cropped strips would reveal their off-screen joins as flat ends.
-    const escape=1+clear*.9;
-    function trace(ring){
-      const last=ring[ring.length-1],first=ring[0];let px=(last[0]+first[0])/2,py=(last[1]+first[1])/2;
-      ctx.moveTo(px,py);
-      ring.forEach(([x,y],i)=>{
-        const next=ring[(i+1)%ring.length],ex=(x+next[0])/2,ey=(y+next[1])/2;
-        ctx.bezierCurveTo(px+(x-px)*2/3,py+(y-py)*2/3,ex+(x-ex)*2/3,ey+(y-ey)*2/3,ex,ey);px=ex;py=ey;
-      });ctx.closePath();
+    if(hole){
+      ctx.beginPath();ctx.rect(0,0,width,height);aperture(hole);ctx.clip('evenodd');
     }
-    function draw(layer,scale){
-      ctx.setTransform(sx*scale,0,0,sy*scale,830*(1-scale)*sx,530*(1-scale)*sy);
-      ctx.beginPath();layer.rings.forEach(trace);
-      ctx.fillStyle=layer.colour;ctx.fill('evenodd');ctx.strokeStyle=layer.colour;ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.stroke();
+    ctx.setTransform(sx,0,0,sy,0,0);
+    if(ms>=1050){
+      ctx.fillStyle=palette[2];ctx.fillRect(0,0,1920,1080);
     }
-    const field=countryGrowth(ms,280)*24;
-    if(field){
-      ctx.save();ctx.beginPath();
-      ctx.setTransform(sx*field,0,0,sy*field,(830-72*field)*sx,(530-96*field)*sy);
-      drawHeart(ctx);ctx.clip();
-      ctx.setTransform(sx,0,0,sy,0,0);ctx.fillStyle=layers.background;ctx.fillRect(0,0,1920,1080);
-      for(const layer of layers)if(layer.outer)draw(layer,escape);
+    if(ms<2333){
+      // Keep the outside moving during the title hold. Opposing banks
+      // glide past one another while the small central hearts breathe.
+      const drift=-68+68*countryGrowth(ms,615)+32*countryGrowth(ms-900)+97*countryGrowth((ms-1720)*2.15);
+      drawBands(ctx,palette,ms,leftStrokes,1,drift);
+      // The right-hand fan narrows to a fine point at the lower edge.
+      // Let the rounded tips clear it first, then bring the inner edge in.
+      const edge=-drift-430*(1-countryGrowth((ms-790)*3.4));
+      ctx.save();ctx.beginPath();ctx.moveTo(1049+edge,0);
+      ctx.bezierCurveTo(1218+edge,360,1069+edge,720,735+edge,1080);
+      ctx.lineTo(1920,1080);ctx.lineTo(1920,0);ctx.closePath();ctx.clip();
+      drawBands(ctx,palette,ms,rightStrokes,-1,-drift);
       ctx.restore();
     }
-    for(const layer of layers){
-      if(layer.outer)continue;
-      const g=countryGrowth(ms,layer.delay);if(g)draw(layer,g*escape);
+    const settleX=countryGrowth(ms-90),hold=countryGrowth(ms-955);
+    if(ms<2240)for(const layer of layers){
+      const age=ms-layer.delay;if(age<=0)continue;
+      const crest=countryGrowth(age*5.7),dip=countryGrowth((age-180)*5.6);
+      const settle=countryGrowth((age-365)*4.8);
+      const scale=.85*crest-.34*dip+.38*settle+.11*settleX+.06*hold;
+      const x=layer.x+23*(1-settleX),y=layer.y;
+      ctx.beginPath();
+      if(layer.ring){
+        ctx.setTransform(sx*scale,0,0,sy*scale,(x-layer.x*scale)*sx,(y-layer.y*scale)*sy);
+        drawOutline(ctx,layer.ring);
+      }else{
+        const w=layer.w*scale,h=layer.h*scale;
+        ctx.setTransform(sx*w/144,0,0,sy*h/192,(x-w/2)*sx,(y-h/2)*sy);drawHeart(ctx);
+      }
+      ctx.fillStyle=layer.colour;ctx.fill();
+    }
+    if(outer){
+      for(const [index,size] of [[1,outer*1.55],[3,outer*1.36],[0,outer*1.16],[2,outer],[0,rim]]){
+        ctx.beginPath();aperture(size);ctx.fillStyle=palette[index];ctx.fill();
+      }
     }
     ctx.restore();
   }
-  function countryFrames(){return {
-    heart:countryLayerFrames(1,0),
-    title:[{offset:0,clipPath:'inset(0 100% 0 0)'},{offset:1200/3100,clipPath:'inset(0 100% 0 0)',easing:'cubic-bezier(.25,0,.25,1)'},{offset:1700/3100,clipPath:'inset(0)'},{offset:2600/3100,clipPath:'inset(0)'},{offset:1,clipPath:'inset(0 0 0 100%)'}],
-    face:[{offset:0,clipPath:'inset(0)'},{offset:2250/3100,clipPath:'inset(0)'},{offset:2750/3100,clipPath:'inset(0 100% 0 0)'},{offset:1,clipPath:'inset(0 100% 0 0)'}],
-    veil:[{offset:0,opacity:0},{offset:1,opacity:0}]
-  };}
+  function countryFrames(){
+    // The white plate arrives before the black lettering. It retracts
+    // separately to expose white type over the map, then the right edge
+    // crosses the word back towards the first letter at 21.90–22.07s.
+    const title=[[0,0,0],[1190,0,0],[1267,0,13],[1333,8,56],[1400,14,82],
+      [1467,8,92],[1533,3,97],[1633,0,100],[2900,0,100],[2933,0,81],
+      [2967,0,56],[3000,0,33],[3033,0,12],[3067,0,0],[3100,0,0]]
+      .map(([ms,l,r])=>({offset:ms/timing.country,clipPath:`inset(0 ${100-r}% 0 ${l}%)`}));
+    for(const [ms,l,r] of [[0,0,100],[2500,0,100],[2567,3,97],[2633,8,88],[2667,7,75],[2700,0,54],[2733,0,28],[2767,0,6],[2800,0,0],[3100,0,0]]){
+      title.push({offset:ms/timing.country,backgroundImage:'linear-gradient(white,white)',backgroundRepeat:'no-repeat',backgroundPosition:`${l/(100-r+l||1)*100}% 0`,backgroundSize:`${r-l}% 100%`});
+    }
+    const face=[[0,0,0],[1400,0,0],[1467,0,30],[1533,0,68],[1600,0,100],
+      [2600,0,100],[2633,20,100],[2667,42,75],[2700,54,54],[3100,54,54]]
+      .map(([ms,l,r])=>({offset:ms/timing.country,clipPath:`inset(0 ${100-r}% 0 ${l}%)`,backgroundColor:'transparent'}));
+    return {heart:countryLayerFrames(1,0),title:title.sort((a,b)=>a.offset-b.offset),face,veil:[{offset:0,opacity:0},{offset:1,opacity:0}]};
+  }
   // First visible national-colour fronts:21.755,21.822,…22.289s.
   // Two source frames per row, continuing into the right column.
   function listDelay(index){return index*2000/30;}
+  // 40.91–41.31s. The blue leading edge and the incoming picture advance
+  // one source frame apart. Both coordinates refer to the 95..985 window.
+  function splitFrames(){
+    const edges=[985,980,965,936,887,821,749,683,635,605,589,585,585];
+    const top=y=>(y-95)/8.9;
+    const upper=[],lower=[],blue=[];
+    edges.forEach((y,i)=>{
+      const trail=edges[Math.max(0,i-1)];
+      upper.push({clipPath:`inset(0 0 ${100-top(y)}% 0)`});
+      lower.push({clipPath:`inset(${Math.max(0,trail-610)/3.75}% 0 0)`});
+      blue.push({clipPath:`inset(${top(y)}% 0 ${100-top(trail)}% 0)`});
+    });
+    return {upper,lower,blue};
+  }
   function mediaFrames(){return [
     {offset:0,transform:'translate3d(-100%,0,0)'},
     {offset:.48,transform:'translate3d(0,0,0)',easing:'cubic-bezier(.4,0,.2,1)'},
     {offset:1,transform:'translate3d(100%,0,0)'}
   ];}
-  function entryLayers(colours,finalColour='#0440ff'){
-    // Same voting-country palette across all nine plates, ending in blue.
-    return [colours[1],'#fff',colours[0],colours[2],finalColour].map((colour,i)=>({colour,delay:i*100,duration:650}));
+  function boardEntry(index,rowsPerColumn){
+    // The two banks run bottom-up, first from the left edge and then from
+    // the right. Ink, totals and flags follow their own top-down clocks.
+    const right=index>=rowsPerColumn;
+    const row=Math.min(12,index%rowsPerColumn),reverse=Math.min(12,rowsPerColumn-1-row);
+    return {
+      right,face:timing.boardDelay+reverse*timing.entryStagger+(right?700:0),
+      name:right?1260+row*30:930+row*15,
+      total:right?1810+row*32:1660+row*12,
+      flag:right?1910+row*33:1780+row*13
+    };
+  }
+  function entryLayers(colours){
+    // The compact list uses the voter's palette. Returning board faces
+    // have a subdued blue/yellow/pink/navy wave behind the white type.
+    const sheets=colours?[colours[1],'#fff',colours[0],colours[2],'#0440ff']:
+      ['#0b0d86','#4c4c42','#460065','#04025d','#0b0d86'];
+    return sheets.map((colour,i)=>({colour,delay:i*2000/30,duration:500}));
   }
   function entryFrames(){
     // 22.2s: successive curved fronts are224px apart on a530px plate.
@@ -210,5 +326,5 @@
     const incoming=curve.map(f=>{const y=Number(f.transform.match(/, ([^%]+)/)[1])*(down?1:-1),remain=y-(down?step:-step);return {offset:f.offset,easing:f.easing||'linear',transform:`translate(${inBase[0]}%, ${inBase[1]+remain}%)`,clipPath:`inset(${down?-remain:0}% 0 ${down?0:remain}% 0)`};});
     return {outgoing,incoming};
   }
-  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,curvedReveal,listDelay,mediaFrames,entryLayers,entryFrames,wrapFrames});
+  return Object.freeze({timing,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,curvedReveal,listDelay,splitFrames,mediaFrames,boardEntry,entryLayers,entryFrames,wrapFrames});
 });

@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><g transform="translate(-3.666667 -0.000000) scale(0.133333333)">
-  <g fill-rule="evenodd">
-    <path fill="#fff" d="M0 0h640v240H0z"/>
-    <path fill="#dc143c" d="M0 240h640v240H0z"/>
-  </g>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 78 64"><rect fill="#fff" x="0" y="0" width="78" height="64"/><rect fill="#c9003c" x="0" y="32" width="78" height="32"/></svg>

@@ -29,14 +29,14 @@
 # Run `python -m unittest tests.test_roadmap_board` (needs node) to check an
 # edit before committing.
 
-updated: "2026-12-09T07:25:57Z"
+updated: "2026-12-13T01:18:06Z"
 
 items:
   - id: eurovision-simulator-shadow
     title: "Eurovision voting simulator unlisted preview"
     area: apps
     status: shadow
-    note: "V2 composition corrected against native reference frames: clean background heart below live ink, continuous two-frame compact wave, delayed full-board blue transition and complete fallback flags in the reaction split. Existing smooth bar paths and manual N hold retained. Votes, odds, ordering, credits and noindex retained."
+    note: "Liverpool V2 jury and recipient windows now show complete flags and names. Native panel flags apply across themes and only matching Stockholm replays use rehearsal photos. Revised V2 map, compact rows, full board and twelve timing. Simulator 2080b7b passed all five test files. Votes, odds, order, credits and noindex retained."
   - id: sandbox-b128-tester-shadow
     title: "B1.2.8 isolated tester preview"
     area: apps

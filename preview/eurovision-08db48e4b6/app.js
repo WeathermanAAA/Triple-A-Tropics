@@ -4,7 +4,7 @@
   const data = {...window.ESC2016,catalog:window.ESCCountryCatalog}, engine = window.ESC2016Engine;
   const points = [1,2,3,4,5,6,7,8,10,12];
   const rows = new Map();
-  let contest, scores, order, events, cursor, juryCount, publicCount;
+  let contest, scores, order, events, cursor, juryCount, publicCount, featuredEntry;
   let playing = false, busy = false, runToken = 0;
   let active = new Set(), revealed = new Set(), phase = 'jury';
   let sound = false;
@@ -34,11 +34,13 @@
     document.documentElement.dataset.theme=theme;
     $('theme').value=theme;
     $('broadcast').dataset.v2Overview=String(!cursor&&!pendingBoard&&!busy);
-    document.querySelectorAll('.flag-image').forEach(img=>{img.src=`${themeFlagFolder(theme)}/${img.dataset.country}.svg${theme==='2023-v2'?'?v=20261208-v2-sequence4':''}`;});
+    document.querySelectorAll('.flag-image').forEach(img=>{
+      if(!img.dataset.native)img.src=themedFlagSource(theme,img.dataset.country);
+    });
+    if(contest)syncEntryPhoto();
     if(theme==='2013'&&!isMobile()&&!reduced)for(const id of ['malmoCrystalTexture','malmoRowErase','malmoRowReturn','malmoPlateCrystal']){const image=$(id);if(typeof image.decode==='function')image.decode().catch(()=>{});}
     if(theme==='2022'&&!isMobile()&&!reduced){prepareTurinCountry();prepareTurinWaves();}
     if(theme==='2013'&&!isMobile()&&!reduced)malmo.prepareCrystal($('malmoCrystalTexture'));
-    if(['2013','2019','2021','2022','2023-v2','2024','2025'].includes(theme)){const featured=$('mainFlag').querySelector('.flag-image');if(featured)featured.src=`flags-native/${featured.dataset.country}.svg`;}
     rows.forEach((row,id)=>{const tile=row.querySelector('.award-tile');(['2021','2022','2023','2023-v2','2024','2025'].includes(theme)?row:row.querySelector('.flag-slot')).append(tile);rotterdamCard(row,theme==='2021');const label=countryLabel(byId(id));row.querySelector('.country-name').textContent=label;row.querySelector('.award-fill').dataset.label=label;});
     soundPlayer.stop();
     if(contest){clearBroadcastInset();if(!busy){refreshGeometry();layout();}updateProgress();}
@@ -51,7 +53,6 @@
   applyTheme(savedTheme,false);
   const ranked = () => engine.rank(contest,scores,{phase:phase === 'jury' ? 'jury' : 'final',previousOrder:order,juryCount});
   const byId = id => contest.contestants.find(c => c.id === id);
-  const replayPhoto = id => contest?.mode==='historical'&&contest.year!==2016?null:window.ESC2016Photos?.[id];
   function countryLabel(c) {const theme=document.documentElement.dataset.theme;return ['2009','2010','2011','2012','2017','2018','2021','2022','2025'].includes(theme)?(['2017','2018'].includes(theme)&&c.id==='nl'?'The Netherlands':c.id==='ba'?(['2011','2012'].includes(theme)?'Bosnia & Herzegovina':'Bosnia&Herzegovina'):c.name):c.id==='nl'?'THE NETHERLANDS':c.name.toUpperCase();}
   function themeFlagFolder(theme) {
     if(theme==='2023-v2')return 'flags-2023-v2';
@@ -59,10 +60,45 @@
     if(['2009','2015','2019','2021','2022'].includes(theme))return `flags-${theme}`;
     return ['2010','2011','2012','2013','2014','2016','2017','2018','2023','2024'].includes(theme)?'flags-2014':'flags-native';
   }
+  function themedFlagSource(theme,id) {
+    return `${themeFlagFolder(theme)}/${id}.svg${theme==='2023-v2'?'?v=20261212-v2-jury':''}`;
+  }
   function flag(id, parent, themed=false) {
     parent.replaceChildren();
-    const img = document.createElement('img'); img.className=themed?'flag-image':'';img.dataset.country=id;
-    img.src = `${!themed?'flags':parent.id==='mainFlag'&&['2013','2019','2021','2022','2023-v2','2024','2025'].includes(document.documentElement.dataset.theme)?'flags-native':themeFlagFolder(document.documentElement.dataset.theme)}/${id}.svg${themed&&document.documentElement.dataset.theme==='2023-v2'?'?v=20261208-v2-sequence4':''}`; img.alt = ''; parent.append(img);return img;
+    const img=document.createElement('img');
+    img.className=themed?'flag-image':'';img.dataset.country=id;img.alt='';
+    img.src=themed?themedFlagSource(document.documentElement.dataset.theme,id):`flags/${id}.svg`;
+    parent.append(img);return img;
+  }
+  // A video window has room for the entire national flag. Scoreboard plates
+  // have different artwork and should never be substituted on a theme change.
+  function panelFlag(parent,country) {
+    const img=document.createElement('img'),name=document.createElement('span');
+    img.className='flag-image';img.dataset.native='true';img.dataset.country=country.id;
+    img.src=`flags-native/${country.id}.svg`;img.alt=country.name;
+    name.className='panel-name';name.textContent=country.name;
+    name.setAttribute('aria-hidden','true');
+    parent.dataset.longName=String(country.name.length>16);
+    parent.replaceChildren(img,name);
+  }
+  function syncEntryPhoto() {
+    // A rehearsal still can illustrate the actual entry, never its jury.
+    const photo=featuredEntry && contest.mode==='historical' && contest.year===2016 &&
+      document.documentElement.dataset.theme==='2016' && window.ESC2016Photos?.[featuredEntry.id];
+    const portrait=$('entryPhoto'),credit=$('photoCredit');
+    portrait.hidden=!photo;
+    $('countryCard').classList.toggle('has-photo',Boolean(photo));
+    credit.hidden=!photo || phase!=='jury';
+    if(!photo){
+      portrait.removeAttribute('src');portrait.alt='';portrait.style.objectPosition='';
+      credit.removeAttribute('href');credit.textContent='';
+      return;
+    }
+    portrait.src=photo.src;
+    portrait.alt=`${photo.artist || featuredEntry.artist || featuredEntry.name} rehearsing at Eurovision 2016`;
+    portrait.style.objectPosition=photo.position || '50% 40%';
+    credit.href=photo.source;
+    credit.textContent=`Photo: ${photo.credit} · ${photo.license}`;
   }
   function setStatus(message) { $('status').textContent = message; }
   function setFeatured(country, subtitle, label, award) {
@@ -73,22 +109,11 @@
     $('cardEyebrow').textContent = label;
     $('awardNumber').textContent = award === undefined ? '' : award;
     $('countryCaption').textContent = phase === 'jury' ? contest.voters[Math.min(juryCount,contest.voters.length-1)].name : country.artist || country.name;
-    flag(country.id, $('mainFlag'),true);
-    if(document.documentElement.dataset.theme==='2013')$('mainFlag').querySelector('.flag-image').src=`flags-native/${country.id}.svg`;
+    panelFlag($('mainFlag'),country);
+    featuredEntry=phase==='jury' && award===12 ? country : null;
+    syncEntryPhoto();
     flag(country.id, $('entryFlag'),true);
     flag(phase==='jury'?contest.voters[Math.min(juryCount,contest.voters.length-1)].id:country.id,$('captionFlag'),true);
-    const photo = replayPhoto(country.id);
-    const portrait = $('entryPhoto');
-    portrait.hidden = !photo;
-    $('countryCard').classList.toggle('has-photo', Boolean(photo));
-    if(photo) {
-      portrait.src = photo.src;
-      portrait.alt = `${photo.artist || country.artist || country.name} rehearsing at Eurovision 2016`;
-      portrait.style.objectPosition = photo.position || '50% 40%';
-      $('photoCredit').href = photo.source;
-      $('photoCredit').textContent = `Photo: ${photo.credit} · ${photo.license}`;
-    }
-    $('photoCredit').hidden = !photo || phase !== 'jury';
   }
   function buildRows() {
     $('scoreboard').replaceChildren(); rows.clear();
@@ -1849,11 +1874,7 @@
   }
   function turinReaction(country) {
     if(document.documentElement.dataset.theme!=='2022'||isMobile())return;
-    const container=$('turinReaction');container.replaceChildren();
-    const photo=replayPhoto(country.id),image=document.createElement('img');
-    image.src=photo?photo.src:`flags-native/${country.id}.svg`;image.alt=photo?`${country.name} rehearsing at Eurovision 2016`:country.name;
-    if(!photo)image.style.objectFit='contain';else image.style.objectPosition=photo.position||'50% 25%';container.append(image);
-    if(photo){const credit=document.createElement('span');credit.className='archive-label';credit.textContent='STOCKHOLM 2016 · REHEARSAL';container.append(credit);}
+    panelFlag($('turinReaction'),country);
     $('broadcast').dataset.turinReaction='true';
   }
   async function turinAward(id,amount,kind,clock,token) {
@@ -2277,12 +2298,8 @@
   }
   function rotterdamReaction(country,clock) {
     if(document.documentElement.dataset.theme!=='2021')return Promise.resolve(true);
-    const container=$('rotterdamReaction');container.replaceChildren();
-    const photo=replayPhoto(country.id),img=document.createElement('img');
-    img.src=photo?photo.src:`flags-native/${country.id}.svg`;
-    img.alt=photo?`${country.name} rehearsing at Eurovision 2016`:country.name;
-    if(!photo)img.style.objectFit='contain';container.append(img);
-    if(photo){const credit=document.createElement('span');credit.className='archive-label';credit.textContent='STOCKHOLM 2016 · REHEARSAL';container.append(credit);}
+    const container=$('rotterdamReaction');
+    panelFlag(container,country);
     // Keep the jury caption underneath the incoming wipe. It still names the
     // spokesperson until covered; the mobile/public view labels its recipient.
     if(phase==='public'||isMobile())$('countryCaption').textContent=country.name;
@@ -2707,11 +2724,8 @@
   }
   async function liverpoolReactionIn(id,clock,token) {
     if(isMobile()||document.documentElement.dataset.theme!=='2023')return true;
-    const panel=$('liverpoolReaction'),photo=replayPhoto(id);panel.replaceChildren();
-    const img=document.createElement('img');img.src=photo?photo.src:`flags-2014/${id}.svg`;
-    img.alt=photo?`${byId(id).name} rehearsing at Eurovision 2016`:byId(id).name;
-    img.style.objectFit=photo?'cover':'contain';img.style.objectPosition=photo?.position||'50% 40%';panel.append(img);
-    if(photo){const credit=document.createElement('span');credit.className='archive-label';credit.textContent='STOCKHOLM 2016 · REHEARSAL';panel.append(credit);}
+    const panel=$('liverpoolReaction');
+    panelFlag(panel,byId(id));
     $('broadcast').dataset.liverpoolReaction='true';
     const done=(await Promise.all([
       clock.animate(panel,[{clipPath:'circle(0% at 0 100%)'},{clipPath:'circle(150% at 0 100%)'}],{duration:720,easing:liverpool.timing.easing}),
@@ -2781,10 +2795,12 @@
   function clearLiverpoolV2() {
     $('broadcast').dataset.v2Reaction='false';$('broadcast').dataset.v2Awarded='false';$('broadcast').dataset.v2Media='true';$('broadcast').dataset.v2Settled='false';
     for(const el of [$('onAir'),$('lv2Hosts'),$('lv2Location')]){el.style.opacity='';el.style.clipPath='';}
-    $('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';$('lv2MapBackground').style.clipPath='';
-    $('lv2Reaction').replaceChildren();$('lv2Hosts').style.opacity='';$('countryCard').style.transform='';
-    $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';$('mainFlag').style.height='';$('mainFlag').style.bottom='';
-    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo,.lv2-media-wipe,.lv2-resting-face').forEach(n=>n.remove());
+    $('lv2MapDot').style.transform='';$('lv2MapDot').style.opacity='0';$('lv2MapPlane').style.transform='';$('lv2MapBackground').style.opacity='';$('lv2MapBackground').style.clipPath='';
+    $('lv2Reaction').replaceChildren();$('countryCard').style.transform='';
+    $('lv2TwelveDock').style.clipPath='';$('lv2TwelveInk').style.clipPath='';$('progressText').style.opacity='';
+    $('lv2TwelveDock').querySelectorAll('.lv2-dock-heart').forEach(el=>el.remove());
+    $('countryCard').style.transformOrigin='';$('countryCard').style.clipPath='';$('lv2Reaction').style.clipPath='';$('mainFlag').style.transform='';
+    document.querySelectorAll('.lv2-flying-twelve,.lv2-front,.lv2-ribbon-stack,.lv2-entry-surface,.lv2-rank-echo,.lv2-media-wipe,.lv2-split-edge,.lv2-resting-face').forEach(n=>n.remove());
     document.querySelectorAll('.lv2-bar-entering').forEach(n=>n.classList.remove('lv2-bar-entering'));
   }
   function v2Badge(id,amount,kind='awarded') {
@@ -2802,8 +2818,8 @@
     dot.style.left=`${camera.initialMarker[0]/19.2}%`;dot.style.top=`${camera.initialMarker[1]/10.8}%`;
     dot.style.width=dot.style.height=`${1.2/camera.planeEnd.scale}cqw`;dot.style.opacity='0';
     dot.dataset.longitude=String(camera.location[0]);dot.dataset.latitude=String(camera.location[1]);
-    label.textContent=voter.name;label.style.left=`${(camera.marker[0]+42)/19.2}%`;label.style.top=`${camera.marker[1]/10.8}%`;
-    label.style.fontSize=`${Math.min(3.3,(1870-camera.marker[0]-42)/Math.max(1,voter.name.length)/10.5)}cqw`;
+    label.textContent=geo.cities[voter.id] || voter.name;label.style.left=`${(camera.marker[0]+42)/19.2}%`;label.style.top=`${camera.marker[1]/10.8}%`;
+    label.style.fontSize=`${Math.min(3.3,(1870-camera.marker[0]-42)/Math.max(1,label.textContent.length)/11.7)}cqw`;
     if(reduced){plane.style.transform=geo.transform(camera.planeEnd);dot.style.opacity='1';return Promise.resolve(true);}
     return clock.animate(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],{duration:liverpoolV2.timing.map,easing:'cubic-bezier(.2,0,.25,1)',commitStyles:false});
   }
@@ -2827,16 +2843,22 @@
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
     }finally{stage.remove();}
   }
-  async function v2EntrySurface(parent,clock,token,colours,finalColour,compact=false,baseDelay=0) {
+  // All the sheets use the same path. Reuse it across a ballot instead of
+  // constructing thousands of interpolated keyframes while the rows move.
+  const v2EntryPath=liverpoolV2.entryFrames();
+  async function v2EntrySurface(parent,clock,token,{colours,cue}) {
     const surface=document.createElement('span');surface.className='lv2-entry-surface';surface.setAttribute('aria-hidden','true');
-    if(!compact)surface.style.left='0';parent.append(surface);
+    if(cue)surface.style.left='0';
+    if(cue?.right)surface.style.transform='scaleX(-1)';
+    parent.append(surface);
     try {
-      const done=await Promise.all(liverpoolV2.entryLayers(colours,finalColour).map(({colour,delay,duration})=>{
+      const done=await Promise.all(liverpoolV2.entryLayers(colours).map(({colour,delay,duration})=>{
         const sheet=document.createElement('span');sheet.className='lv2-entry-sheet';sheet.style.background=colour;sheet.style.transform='translate3d(-100%,0,0)';surface.append(sheet);
-        return clock.animate(sheet,liverpoolV2.entryFrames(),{duration,delay:baseDelay+delay,easing:'linear',commitStyles:false});
+        return clock.animate(sheet,v2EntryPath,{duration,delay:(cue?.face||0)+delay,easing:'linear',commitStyles:false});
       }));
       if(done.includes(false)||token!==runToken)return false;
-      if(compact)parent.classList.remove('lv2-list-entering');else parent.style.backgroundColor=finalColour;
+      if(cue)parent.style.backgroundColor='var(--v2-plate)';
+      else parent.classList.remove('lv2-list-entering');
       return true;
     }finally{surface.remove();}
   }
@@ -2847,7 +2869,7 @@
     if(!await clock.wait(delay)||token!==runToken)return false;
     row.style.opacity='1';
     const result=await Promise.all([
-      v2EntrySurface(row,clock,token,colours,'#0440ff',true),
+      v2EntrySurface(row,clock,token,{colours}),
       clock.animate(flag,liverpoolV2.curvedReveal().map(f=>({...f,opacity:1})),{duration:400,delay:0,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
       clock.animate(name,liverpoolV2.curvedReveal(),{duration:450,delay:450,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false}),
       clock.animate(badge,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:260,delay:950,easing:t.ease,commitStyles:false}),
@@ -2858,14 +2880,15 @@
   }
   async function v2MediaWindow(parent,content,clock,token,delay=0) {
     // The source opens each window with a yellow face followed by blue.
-    // Reveal the photograph under the fully covering blue face, then clear it.
+    // Reveal the panel under the fully covering blue face, then clear it.
     if(!await clock.wait(delay)||token!==runToken)return false;
     const wipe=document.createElement('div');wipe.className='lv2-media-wipe';parent.append(wipe);
     const sheets=['#fef902','#0440ff'].map(colour=>{const el=document.createElement('span');el.style.background=colour;el.style.transform='translate3d(-100%,0,0)';wipe.append(el);return el;});
     try {
       const cover=Promise.all(sheets.map((el,i)=>clock.animate(el,liverpoolV2.mediaFrames(),{duration:liverpoolV2.timing.media,delay:i*200,easing:'cubic-bezier(.4,0,.2,1)',commitStyles:false})));
       if(!await clock.wait(775)||token!==runToken)return false;
-      content.style.opacity='1';content.style.clipPath='inset(0)';
+      // Release the opening mask so a later responsive split can use CSS.
+      content.style.opacity='1';content.style.clipPath='';
       return !(await cover).includes(false)&&token===runToken;
     }finally{wipe.remove();}
   }
@@ -2883,24 +2906,24 @@
       return true;
     }finally{stack.remove();}
   }
-  async function v2BoardIn(row,index,clock,token,colours) {
+  async function v2BoardIn(row,index,clock,token) {
     const t=liverpoolV2.timing;
     row.classList.add('lv2-bar-entering');
     const name=row.querySelector('.country-name'),total=row.querySelector('.score-total'),flag=row.querySelector('.flag-slot');
     name.style.clipPath='inset(0 100% 0 0)';total.style.opacity='0';flag.style.opacity='0';
-    const delay=t.boardDelay+(index%track.geometry.rowsPerColumn)*t.entryStagger;
+    const cue=liverpoolV2.boardEntry(index,track.geometry.rowsPerColumn);
     // Prepare every entrance before any travelling bar starts. Native delays
     // avoid allocating new ribbon layers on later frames of the transfer.
     row.style.opacity='1';
     const done=await Promise.all([
-      v2EntrySurface(row.querySelector('.row-body'),clock,token,colours,'#0b0d86d9',false,delay),
-      clock.animate(name,liverpoolV2.entrance(),{duration:480,delay:delay+180,easing:t.ease,commitStyles:false}),
-      clock.animate(flag,[{opacity:0,transform:'translate3d(0,12%,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:240,delay:delay+580,easing:t.ease,commitStyles:false}),
-      clock.animate(total,[{opacity:0},{opacity:1}],{duration:180,delay:delay+680,easing:'linear',commitStyles:false})
+      v2EntrySurface(row.querySelector('.row-body'),clock,token,{cue}),
+      clock.animate(name,liverpoolV2.entrance(),{duration:380,delay:cue.name,easing:t.ease,commitStyles:false}),
+      clock.animate(flag,[{opacity:1,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:180,delay:cue.flag,easing:t.ease,commitStyles:false}),
+      clock.animate(total,[{opacity:1,clipPath:'inset(100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:190,delay:cue.total,easing:t.ease,commitStyles:false})
     ]);
     row.classList.remove('lv2-bar-entering');
     if(done.includes(false)||token!==runToken)return false;
-    name.style.clipPath='';flag.style.transform='';return true;
+    name.style.clipPath='';flag.style.clipPath='';total.style.clipPath='';return true;
   }
   async function v2SettleBoard(clock,token) {
     const t=liverpoolV2.timing,faces=[];
@@ -2940,7 +2963,33 @@
       order=next;layout();wrapped.forEach(row=>{row.style.clipPath='inset(0)';});return true;
     }finally{echoes.forEach(el=>el.remove());}
   }
-  async function expandLiverpoolV2(awards,clock,token,colours) {
+  async function v2DockIn(clock,token) {
+    // 31.03s: magenta grows left to right. The numeral follows three frames
+    // behind it. The tiny hearts leave the edge as the footer resolves.
+    const dock=$('lv2TwelveDock'),ink=$('lv2TwelveInk'),progress=$('progressText');
+    const frames=[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}];
+    dock.style.clipPath=ink.style.clipPath=frames[0].clipPath;
+    const moves=[dock,ink].map((el,i)=>clock.animate(el,frames,{delay:1430+i*100,duration:200,easing:'linear',commitStyles:false}));
+    moves.push(clock.animate(progress,[{opacity:0},{opacity:1}],{delay:1760,duration:480,easing:'linear',commitStyles:false}));
+    const sparks=[];
+    for(let i=0;i<14;i++){
+      const heart=document.createElement('i'),angle=i*2.4,dx=Math.cos(angle),dy=Math.sin(angle);
+      const edge=50/Math.max(Math.abs(dx),Math.abs(dy));
+      heart.className='lv2-dock-heart';heart.style.opacity='0';
+      heart.style.left=`${48+dx*edge}%`;heart.style.top=`${46+dy*edge}%`;
+      dock.append(heart);sparks.push(heart);
+      const reach=2.2+i%4*.55;
+      moves.push(clock.animate(heart,[
+        {opacity:0,transform:'translate3d(0,0,0) scale(.35)'},
+        {opacity:.85,offset:.23},
+        {opacity:0,transform:`translate3d(${dx*reach}cqw,${dy*reach}cqw,0) scale(${.8+i%3*.25})`}
+      ],{delay:1650+i*62,duration:1150,easing:'ease-out',commitStyles:false}));
+    }
+    try{
+      return !(await Promise.all(moves)).includes(false)&&token===runToken;
+    }finally{sparks.forEach(el=>el.remove());}
+  }
+  async function expandLiverpoolV2(awards,clock,token) {
     const t=liverpoolV2.timing,compact=v2Visible()&&!isMobile()&&$('broadcast').dataset.broadcastView==='compact';
     const origins=compact?new Map([...broadcastRows].map(([id,row])=>[id,row.getBoundingClientRect()])):new Map();
     awards.forEach(([id,p])=>{scores[id]+=p;numberTo(id,scores[id]);v2Badge(id,p);});
@@ -2951,10 +3000,19 @@
     const ends=new Map([...rows].map(([id,row])=>[id,row.getBoundingClientRect()]));
     rows.forEach(row=>{row.style.opacity='0';});
     const settled=v2SettleBoard(clock,token);
-    const moves=[clock.animate($('lv2Hosts'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear'}),clock.animate($('lv2MapBackground'),[{opacity:1},{opacity:0}],{duration:t.hostOut,easing:'linear',commitStyles:false})];
+    // At 29.65s the lettering retracts first, then the dot and hosts.
+    // Keep the compact poses through the wipe. The nine rows leave at 30.15s.
+    const close=[{clipPath:'inset(0 0% 0 0)'},{clipPath:'inset(0 100% 0 0)'}];
+    const moves=[
+      v2DockIn(clock,token),
+      clock.animate($('lv2Location'),close,{duration:225,delay:35,easing:t.ease,commitStyles:false}),
+      clock.animate($('lv2MapDot'),[{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(0)'}],{duration:150,delay:210,easing:t.ease,commitStyles:false}),
+      clock.animate($('lv2Hosts'),[close[0],{offset:.25,clipPath:'inset(0 1% 0 0)'},{offset:.5,clipPath:'inset(0 10% 0 0)'},{offset:.75,clipPath:'inset(0 51% 0 0)'},close[1]],{duration:t.hostOut,delay:50,easing:'linear',commitStyles:false}),
+      clock.animate($('lv2MapBackground'),[{opacity:1},{opacity:0}],{duration:200,delay:335,easing:'linear',commitStyles:false})
+    ];
     order.forEach((country,index)=>{
       const row=rows.get(country.id),origin=origins.get(country.id),base=track.transformAt(index,false),end=ends.get(country.id);
-      if(!origin){moves.push(v2BoardIn(row,index,clock,token,colours));return;}
+      if(!origin){moves.push(v2BoardIn(row,index,clock,token));return;}
       const ordinal=[...broadcastRows.keys()].indexOf(country.id);
       const frames=liverpoolV2.transferFrames(base,origin.left-end.left,origin.top-end.top);
       // One matching-sized permanent face holds at the compact pose before
@@ -2962,25 +3020,39 @@
       // swaps or texture creation while the other bars are in flight.
       row.style.transform=frames[0].transform;row.style.opacity='1';row.style.zIndex='7';
       broadcastRows.get(country.id).style.opacity='0';
-      moves.push(clock.animate(row,frames,{duration:t.board,delay:ordinal*t.boardStagger,easing:'linear',commitStyles:false}));
+      moves.push(clock.animate(row,frames,{duration:t.board,delay:t.boardLead+ordinal*t.boardStagger,easing:'linear',commitStyles:false}));
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     clearBroadcastInset();layout();syncBackdrop();return await settled&&token===runToken;
   }
+  async function v2Split(clock,token) {
+    // The flag and its caption travel as one rigid unit. Only the windows
+    // change shape, so even a square flag never stretches or changes size.
+    const blue=document.createElement('div');blue.className='lv2-split-edge';
+    $('onAir').append(blue);
+    const frames=liverpoolV2.splitFrames(),wipe={duration:400,easing:'linear',commitStyles:false};
+    try{
+      const done=await Promise.all([
+        clock.animate($('mainFlag'),[{transform:'translate3d(0,0,0)'},{transform:'translate3d(0,-22.47191%,0)'}],{duration:400,easing:liverpoolV2.timing.ease,commitStyles:false}),
+        clock.animate($('countryCard'),frames.upper,wipe),
+        clock.animate($('lv2Reaction'),frames.lower,wipe),
+        clock.animate(blue,frames.blue,wipe),
+        clock.wait(liverpoolV2.timing.reaction)
+      ]);
+      if(done.includes(false)||token!==runToken)return false;
+      $('countryCard').style.clipPath='';$('mainFlag').style.transform='';$('lv2Reaction').style.clipPath='';
+      return true;
+    }finally{blue.remove();}
+  }
   async function v2Twelve(id,clock,token) {
     const row=rows.get(id),t=liverpoolV2.timing,total=row.querySelector('.score-total');
+    if(v2Visible()){
+      panelFlag($('lv2Reaction'),byId(id));
+      $('broadcast').dataset.v2Reaction='true';
+    }
+    if(v2Visible()&&!isMobile()&&!reduced&&!await v2Split(clock,token))return false;
+    // A resize or theme change during the split can remove the flight path.
     if(v2Visible()&&!isMobile()&&!reduced){
-      const photo=replayPhoto(id),reaction=document.createElement('img');reaction.src=photo?.src||`flags-native/${id}.svg`;reaction.alt='';
-      reaction.style.objectFit=photo?'cover':'contain';$('lv2Reaction').replaceChildren(reaction);$('broadcast').dataset.v2Reaction='true';
-      if((await Promise.all([
-        // The fallback flag reframes into the upper window instead of being
-        // sliced at the photo crop line. Both use this same pausable clock.
-        clock.animate($('mainFlag'),[{height:'75%',bottom:'0%'},{height:'41.292135%',bottom:'44.94382%'}],{duration:t.reaction,easing:t.ease,commitStyles:false}),
-        clock.animate($('countryCard'),[{clipPath:'inset(0)'},{clipPath:'inset(0 0 44.94382% 0)'}],{duration:t.reaction,easing:t.ease,commitStyles:false}),
-        clock.animate($('lv2Reaction'),[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.reaction,easing:t.ease,commitStyles:false})
-      ])).includes(false)||token!==runToken)return false;
-      $('countryCard').style.clipPath='';$('mainFlag').style.height='';$('mainFlag').style.bottom=''; // Settled framing belongs only to V2 CSS.
-      if(!v2Visible()||isMobile()){v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);}
       // Fly directly to the permanent points column. The source never stops
       // over the country name or adds a second horizontal leg.
       const frame=$('broadcast').getBoundingClientRect(),start=$('lv2TwelveDock').getBoundingClientRect(),end=row.querySelector('.award-tile').getBoundingClientRect();
@@ -3016,6 +3088,8 @@
       scores[id]+=12;numberTo(id,scores[id]);
       return await clock.animate(total,[{opacity:1,clipPath:'inset(50% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:t.number,easing:t.ease,commitStyles:false})&&token===runToken;
     }
+    // The dock is also spent when reduced motion or mobile skips the flight.
+    $('broadcast').dataset.v2Awarded='true';
     v2Badge(id,12,'twelve');return lisbonCount(id,12,clock,token,t.number);
   }
   async function performLiverpoolV2(event,token,clock) {
@@ -3034,7 +3108,7 @@
             if(!await mapFlight||token!==runToken)return false;
             if(!await clock.animate($('lv2MapDot'),[{opacity:0},{opacity:1}],{duration:250,easing:'linear',commitStyles:false}))return false;
             if(!await clock.wait(t.mediaWait)||token!==runToken)return false;
-            $('countryCard').style.clipPath='inset(0 100% 0 0)';$('lv2Hosts').style.opacity='0';
+            $('countryCard').style.clipPath='inset(0 100% 0 0)';$('lv2Hosts').style.opacity='0';$('lv2Location').style.opacity='0';
             $('broadcast').dataset.v2Media='true';
             if((await Promise.all([
               v2MediaWindow($('onAir'),$('countryCard'),clock,token),
@@ -3052,7 +3126,7 @@
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
       }
-      if(!await expandLiverpoolV2(awards,clock,token,colours))return;
+      if(!await expandLiverpoolV2(awards,clock,token))return;
       pendingBoard=null;setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12);focusAward(id);tone('twelve');
@@ -3240,7 +3314,7 @@
   }
   function updateProgress() {
     const current = phase === 'jury' ? juryCount : publicCount, total = phase === 'jury' ? contest.voters.length : contest.contestants.length;
-    $('progressText').textContent = phase === 'jury' ? ['2023-v2','2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
+    $('progressText').textContent = phase === 'jury' ? ['2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
     if(phase==='jury'&&document.documentElement.dataset.theme==='2018'){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');const ordinal=document.createElement('sup');ordinal.textContent=suffix;$('progressText').replaceChildren(document.createTextNode(String(n)),ordinal,document.createTextNode(` OF ${total} COUNTRIES VOTING`));}
     if(phase==='jury'&&['2021','2022'].includes(document.documentElement.dataset.theme)){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');$('progressText').textContent=`${n}${suffix} of ${total} countries`;}
     if(phase!=='final'&&document.documentElement.dataset.theme==='2023'){const n=phase==='jury'?onAirJury+1:Number($('broadcast').dataset.liverpoolPublicOrdinal)||Math.max(1,publicCount),suffix=n%100>=11&&n%100<=13?'TH':({1:'ST',2:'ND',3:'RD'}[n%10]||'TH');$('progressText').textContent=`${n}${suffix} OF ${total} COUNTRIES`;}
@@ -3685,6 +3759,7 @@
       // Repair the old importer only when a saved lineup is still in the
       // archive table's exact order. Keep deliberate custom running orders.
       const archive=engine.getOddsArchive(stored.preset);
+      if(archive && saved.active.mode==='random' && saved.active.preset===undefined)saved.active.preset=stored.preset;
       const tableOrder=ids=>archive&&Array.isArray(ids)&&ids.length===archive.finalistIds.length&&ids.every((id,i)=>id===archive.finalistIds[i]);
       let repairedOrder=false;
       if(archive&&!Object.hasOwn(stored,'juryOdds')&&!Object.hasOwn(stored,'televoteOdds')){

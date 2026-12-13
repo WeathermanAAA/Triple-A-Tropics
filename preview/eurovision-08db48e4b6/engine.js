@@ -229,9 +229,15 @@
     const mode = options.mode || 'historical';
     if (!['historical', 'random'].includes(mode)) throw new Error('Unknown contest mode: ' + mode);
     if (mode === 'historical') return createReplay(data,options);
-    const contestants = mode === 'historical' ? copy(data.contestants) :
-      selectCountries(data, options.finalistIds === undefined ? data.contestants.map(country => country.id) : options.finalistIds, 'Finalist', 11)
-        .map((country, index) => ({...country, artist: country.artist || '', song: country.song || '', runningOrder: index + 1}));
+    // The country registry includes Stockholm 2016 results and credits. Only
+    // an explicit year market identifies the entries in a simulated contest.
+    const archive = getOddsArchive(options.preset);
+    const entries = archive && replayArchives?.[archive.year]?.contestants;
+    const finalistIds = options.finalistIds === undefined ? data.contestants.map(country => country.id) : options.finalistIds;
+    const contestants = selectCountries(data, finalistIds, 'Finalist', 11).map(({id, name}, index) => {
+      const entry = entries?.find(country => country.id === id);
+      return {id, name, artist: entry?.artist ?? '', song: entry?.song ?? '', runningOrder: index + 1};
+    });
     const voters = mode === 'historical' ? copy(data.voters) :
       selectCountries(data, options.voterIds === undefined ? data.voters.map(country => country.id) : options.voterIds, 'Voter', 1)
         .map(country => ({id: country.id, name: country.name}));
@@ -241,6 +247,7 @@
     let combinedVotes = null;
     const seed = String(options.seed === undefined ? 'Stockholm 2016' : options.seed);
     const settings = normalizedSettings(contestants, voters, options, mode, seed);
+    if (archive) settings.preset = options.preset; // Keep the entry credits on restart.
 
     if (mode === 'historical') {
       juryVotes = copy(data.juryVotes);

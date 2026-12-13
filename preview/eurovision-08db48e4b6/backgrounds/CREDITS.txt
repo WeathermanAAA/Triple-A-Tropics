@@ -751,3 +751,15 @@ ballot data or score numerals are embedded in these paths. The ambient heart
 uses the same contours; background curves follow visible32.0s edge positions.
 Country animation and window wipes are reconstructed in code; existing author,
 video, photography, map and free-font credits above remain applicable.
+
+2026-12-12 — Liverpool V2 jury panels
+liverpool-v2-panel.svg is original vector ribbon artwork for the voting
+country and recipient windows. The name and national flag are separate
+live elements. The existing flag and rehearsal photo credits still apply.
+
+liverpool-v2-geography.js also uses Natural Earth Populated Places Simple
+at 1:10m, public domain. Hamburg follows the reference. Other city labels
+use unambiguous national capitals, with the existing administrative anchors
+retained where a city cannot be selected reliably.
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
