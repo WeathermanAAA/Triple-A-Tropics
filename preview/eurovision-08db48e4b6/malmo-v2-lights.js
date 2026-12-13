@@ -9,9 +9,9 @@
   // pushes *through* the columns, keeping the middle one on x = 960.
   const frame = 1001 / 30, start = 1444, end = 1504;
   const widths = [
-    [1444,136.4],[1457,136.4],[1461,138.2],[1464,141],[1467,145.4],
-    [1470,151.6],[1473,160.6],[1476,172.8],[1479,191],[1481,208.6],
-    [1483,231.8],[1485,268.2],[1486,293.8],[1487,325],[1488,352],
+    [1444,136.2],[1456,136.2],[1460,137.5],[1464,140.9],[1467,145.2],
+    [1470,151.5],[1473,160.4],[1476,172.7],[1479,190.8],[1481,208.2],
+    [1483,231.7],[1485,268.2],[1486,293.8],[1487,324.5],[1488,351.8],
     [1489,372],[1491,396],[1494,411],[1499,417],[1504,417]
   ];
   const lag = [0,1.2,2.4,3.6,4.8,6,7.2,8.4,9.6,10.8,13.7,12.6,11.4,10.2,9];
@@ -52,12 +52,39 @@
   const width = 1920, height = 48;
   const active = new WeakMap();
 
+  // Keep camera velocity continuous through the measured widths. The
+  // initial and final holds have flat tangents.
+  const velocity = widths.map(([,w],i) => {
+    const prev=widths[i-1], next=widths[i+1];
+    if (!prev || !next || prev[1]===w || next[1]===w) return 0;
+    return (next[1]-prev[1])/(next[0]-prev[0]);
+  });
+  function pitchAt(at) {
+    if (at<=start) return widths[0][1];
+    if (at>=end) return widths.at(-1)[1];
+    const i=widths.findIndex(([t])=>t>=at);
+    const [a,w0]=widths[i-1], [b,w1]=widths[i], u=(at-a)/(b-a);
+    return mix(w0,w1,u*u*(3-2*u)) + (b-a)*u*(1-u)*((1-u)*velocity[i-1]-u*velocity[i]);
+  }
+
   // Lines are sharp across the frame and soft vertically. Interpolate the
   // measured stops once. Each tick then copies narrow scan lines, with no
   // style changes or per-column compositing layers behind the flying bars.
-  function prepare() {
+  function prepare(turn) {
     const anchors = spectra.map(([x,...lines]) => [x, lines.map(line =>
       line.split(' ').map(hex => [0,2,4].map(i => parseInt(hex.slice(i,i+2),16))))]);
+    // Around the two turning pictures, the dark ends of the sweep reveal
+    // a solid indigo backing instead of the board's navy and plum wash.
+    if (turn) {
+      const indigo=[25,26,106];
+      for (const [,lines] of anchors) for (const line of lines) {
+        const base=line[0], tail=line.at(-1);
+        for (const [k,weight] of [[0,1],[1,.5],[11,.08],[12,.26],[13,.55],[14,.84],[15,1]]) {
+          const bed=k<2?base:tail;
+          line[k]=line[k].map((value,c)=>value+weight*(indigo[c]-bed[c]));
+        }
+      }
+    }
     return lag.map((_,column) => {
       const right = Math.min(anchors.length-1,Math.max(1,Math.ceil((column-1)/3)));
       const [x,left] = anchors[right-1], [x2,next] = anchors[right];
@@ -69,15 +96,13 @@
       });
     });
   }
-  let strips;
-  function paint(ctx, image, runs, at) {
-    const next = widths.findIndex(([t]) => t >= at);
-    const [from,w0] = widths[Math.max(0,next-1)], [to,w1] = widths[next];
-    const pitch = mix(w0,w1,(at-from)/(to-from || 1));
+  const palettes = new Map();
+  function paint(ctx, image, runs, strips, at, pitch) {
     const pixels = image.data;
     for (let i=0; i<lag.length; i++) {
-      const x1 = Math.max(0, Math.round(width/2 + (i-7.5)*pitch));
-      const x2 = Math.min(width, Math.round(width/2 + (i-6.5)*pitch));
+      const left = Math.max(0,width/2+(i-7.5)*pitch);
+      const x1 = Math.floor(left);
+      const x2 = Math.min(width,Math.ceil(width/2+(i-6.5)*pitch));
       if (x2 <= x1) continue;
       for (let y=0; y<height; y++) {
         const t = Math.max(0,Math.min(46, at-start-lag[i]-12.5*(1-(y+.5)/height)));
@@ -85,10 +110,16 @@
         while (times[k] < t) k++;
         const a = strips[i][y][k-1], b = strips[i][y][k];
         const fraction = (t-times[k-1]) / (times[k]-times[k-1]);
-        const offset = (width*y+x1)*4;
-        for (let c=0;c<3;c++) pixels[offset+c] = mix(a[c],b[c],fraction);
-        pixels[offset+3] = 255;
-        runs.fill(runs[offset/4],offset/4,width*y+x2);
+        // Share the fractional edge pixel so even a slow push moves at
+        // subpixel precision without blurring the rest of either band.
+        const first=width*y+x1, last=width*y+x2-1;
+        for (let c=0;c<3;c++) {
+          const value=mix(a[c],b[c],fraction);
+          pixels[first*4+c]=mix(value,pixels[first*4+c],left-x1);
+          if (last>first) pixels[last*4+c]=value;
+        }
+        pixels[first*4+3]=pixels[last*4+3]=255;
+        runs.fill(runs[last],first+1,last);
       }
     }
     ctx.putImageData(image,0,0);
@@ -103,23 +134,35 @@
     if (!ctx) return true;
     const image = ctx.createImageData(width,height);
     const runs = new Uint32Array(image.data.buffer);
-    strips ||= prepare();
+    const turn=opening||closing;
+    if (!palettes.has(turn)) palettes.set(turn,prepare(turn));
+    const strips=palettes.get(turn);
     canvas.setAttribute('aria-hidden','true');
     canvas.style.opacity='0';
+    active.get(field)?.remove();
     active.set(field,canvas);
     field.classList.add('mv2-curtain-playing');
     field.append(canvas);
     try {
-      // The map opens mid-spectrum. Reuse the same optical passage
-      // as the scoreboard without replaying the rise from the bottom.
-      const from = opening ? 1469 : start;
-      return await clock.animate(canvas,opening ? [
-        {opacity:1},{offset:.5,opacity:1},{opacity:0}
-      ] : [
+      // f1043 matches f1467. The closing picture starts at f1880, but
+      // its first light is f1883. Keep the indigo behind the turning
+      // panels until the new picture fills the frame (f1096 / f1948).
+      const from = opening ? 1467 : closing ? start-3 : start;
+      const duration = opening ? 1096-1043 : closing ? 1948-1880 : end-start;
+      // The two turns use a slightly wider camera: 135 px steps in
+      // the distance vs 136.2 on the scoreboard, 230 vs 232 near it.
+      const pitchScale = turn ? .9915 : 1;
+      let previous;
+      return await clock.animate(canvas,turn ? [{opacity:1},{opacity:1}] : [
         {opacity:0},{offset:2/60,opacity:1},{offset:45/60,opacity:1},{opacity:0}
       ],{
-        delay:opening||closing ? 0 : (start-1428)*frame, duration:(end-from)*frame, easing:'linear', commitStyles:false,
-        onFrame:ms => paint(ctx,image,runs,Math.min(end,from+ms/frame))
+        delay:turn ? 0 : (start-1428)*frame, duration:duration*frame, easing:'linear', commitStyles:false,
+        onFrame:ms => {
+          const at=Math.max(start,from+ms/frame);
+          if (at===previous || active.get(field)!==canvas) return;
+          previous=at;
+          paint(ctx,image,runs,strips,at,pitchAt(at)*pitchScale);
+        }
       });
     } finally {
       canvas.remove();

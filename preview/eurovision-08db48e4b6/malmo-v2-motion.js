@@ -14,6 +14,30 @@
     const slot = Math.min(12, index % rowsPerColumn);
     return (34 + (index < rowsPerColumn ? 13 : 0) + Math.min(12, rowsPerColumn - 1) - slot) * frame;
   }
+  // Uppercase advances for the bundled Adventor face, in 1/1000 em.
+  // Reserve the badge lane even before a country receives its first
+  // points. Layout never has to read or resize text during a flight.
+  const advances=[740,574,813,744,536,485,872,683,226,482,591,462,919,
+    740,869,592,871,607,498,426,655,702,960,609,592,480];
+  function labelFit(text) {
+    let units=0;
+    for(const ch of text.toUpperCase().normalize('NFD').replace(/\p{Mark}/gu,'')){
+      units+=67+(advances[ch.charCodeAt(0)-65] || (ch===' '?277:700));
+    }
+    return Math.min(1,315/Math.max(1,32.2*units/1000));
+  }
+
+  // Upper edge of the reaction panel in the 1080-line master. Most of
+  // the travel fits between f1809 and f1811. Both pictures share one seam.
+  const splitEdge=[[0,917],[3,912],[5,908],[7,898],[9,884],[10,872],
+    [11,854],[12,826],[13,716],[14,605],[15,576],[16,559],[17,547],
+    [18,539],[19,532],[21,523],[23,517],[26,514]];
+  function splitFrames(recipient){
+    return path(splitEdge,y=>({
+      transform:'translateY('+(recipient?100*(y-514)/403:25*(y-917)/403)+'%)'
+    }));
+  }
+
   const flat = 'inset(0)';
   const right = percent => 'inset(0 ' + (100 - percent) + '% 0 0)';
   const left = percent => 'inset(0 0 0 ' + (100 - percent) + '%)';
@@ -63,16 +87,20 @@
   // tilt must rotate this entire prism, including its shared edge.
   // The white 526px face opens 6px wider to the right of the fixed flag.
   const whitePose = 'translateX(.576923%) scaleX(1.01153846)';
-  function turn(poses, next, white = false) {
-    const frames = path(poses, (angle, tilt = 0) => ({
-      transform:(white ? 'translateX('+(angle/90*.576923)+'%) scaleX('+(1+angle/90*.01153846)+') ' : '') +
+  function turn(poses, next) {
+    // Both faces share the very same projected top/bottom edge, even while
+    // the twelve narrows to 515px and the winning face opens out to 526px.
+    const frames = path(poses, (angle, tilt=0, x=0, width=520, y=0) => ({
+      transform:'translate3d('+x/19.2+'cqw,'+y/19.2+'cqw,0) scaleX('+width/520+') ' +
         'perspective(47cqw) rotateZ(' + tilt + 'deg) translateZ(-1.5625cqw) rotateX(' +
         (angle - (next ? 90 : 0)) + 'deg) translateZ(1.5625cqw)',
       opacity:(next ? angle === 0 : angle === 90) ? 0 : 1
     }));
-    // Keep both sides opaque up to their shared edge throughout the turn.
-    if (next) frames.splice(1,0,{offset:.001,opacity:1});
-    else frames.splice(-1,0,{offset:.999,opacity:1});
+    // Edge-on faces stay invisible for their entire hold, then become
+    // opaque at the hinge. Fading across a sample interval exposes a seam.
+    const edge=frames.findIndex(f=>f.opacity===(next?1:0));
+    const offset=next ? frames[edge-1].offset+.001 : frames[edge].offset-.001;
+    frames.splice(edge,0,{offset,opacity:1});
     return frames;
   }
   // The bottom face is already over half exposed by f1225. Its final
@@ -116,10 +144,11 @@
     const single=points<10;
     if(single)face.classList.add('m24v-single');
     const reflection=[[0,0],[2,3.5],[5,10],[7,19],[8,28],[9,76],[10,86],[11,92],[14,100]];
-    const shimmer=play(light,start+2,start+30,[
-      {opacity:.94},{offset:.32,opacity:.85},{offset:.45,opacity:.74},
-      {offset:.68,opacity:.56},{opacity:.24}
-    ]);
+    // The pearl continues to lose light as the upper face rolls away.
+    const tint=points===12
+      ? [[2,.95],[10,.85],[15,.71],[19,.60],[23,.48],[27,.37],[31,.26],[35,.17],[39,.09]]
+      : [[2,.95],[10,.83],[14,.72],[22,.53],[27,.34],[33,.23],[39,.08]];
+    const shimmer=play(light,start+2,start+39,path(tint,opacity=>({opacity})));
     const cues=[
       play(light,start+1,start+15,path(reflection,p=>({clipPath:right(p)}))),
       play(ring,start-1,start+15,[
@@ -142,18 +171,31 @@
   // Its last visible letters drop away first. The new word resolves in
   // reverse, tightening its tracking in place. Keep the real label (and
   // accessible row) intact underneath, including across cancellation.
+  const blueSpacing=[[24,.118],[29,.087],[32,.069],[35,.046],[39,.025],[45,.012],[53,.005],[62,0]];
+  const whiteSpacing=[[18,.23],[22,.21],[25,.18],[26,.09],[30,.044],[37,.019],[47,0]];
+  function tracking(knots,t) {
+    for(let i=1;i<knots.length;i++){
+      const [b,y]=knots[i];
+      if(t>b) continue;
+      const [a,x]=knots[i-1];
+      return x+(y-x)*clamp((t-a)/(b-a));
+    }
+    return 0;
+  }
   function lettering({body,layer,play},start,white=false) {
     const name=body.querySelector('.country-name'), text=name.textContent;
     const outline=layer(body,'outline'), glint=layer(body,'glint');
     const ink=layer(body,'name-ink'), count=Array.from(text).length;
-    const hollow=run(layer,outline,text.slice(0,11)), solid=run(layer,ink,text);
+    const hollow=run(layer,outline,text.slice(0,9)), solid=run(layer,ink,text);
     if(white)outline.classList.add('m24v-dark');
-    const rise=white?2:7, crest=white?9:13, erase=white?11:17;
-    const write=white?18:24, end=white?30:35;
+    const rise=white?2:8, crest=white?9:14, erase=white?11:17;
+    // The word is complete several frames before tracking settles.
+    const spacing=white?whiteSpacing:blueSpacing;
+    const write=spacing[0][0], end=spacing.at(-1)[0];
     return [
       play(outline,start+rise,start+crest,[
         {transform:'translate3d(0,105%,0)'},{transform:'translate3d(0,0,0)'}
-      ],'cubic-bezier(.24,.37,.38,1)'),
+      ],white?'cubic-bezier(.24,.37,.38,1)':'cubic-bezier(.32,.05,.34,1)'),
       play(glint,start+8,start+19,[
         {transform:'translate3d(104%,0,0)',opacity:.96},
         {offset:.57,transform:'translate3d(68%,0,0)',opacity:.82},
@@ -161,12 +203,12 @@
       ]),
       play(name,start,start+end,fade(0,1),'steps(1,end)',ms=>{
         const t=frameAt(ms), moving=clamp((t-erase)/(white?10:12));
-        const visible=Math.min(9,text.length);
+        const visible=Math.min(9,count);
         hollow(0,t<rise?0:Math.ceil(visible*(1-moving)));
-        if (moving>0 && moving<1) outline.style.translate=(-6*moving)+'% 0';
-        const f=clamp((t-write)/(end-write));
+        if (moving>0 && moving<1) outline.style.translate=(-(white?10:6)*moving)+'% 0';
+        const f=clamp((t-write)/(white?12:11));
         const n=t<write||t>=end?0:Math.min(count,1+Math.floor(f*count));
-        solid(count-n,count,(white ? .21 : .24)*(1-f));
+        solid(count-n,count,tracking(spacing,t));
       })
     ];
   }
@@ -177,16 +219,32 @@
     const total=body.querySelector('.score-total'), text=total.textContent;
     const digits=layer(body,'digits'), ink=layer(body,'total-ink');
     const hollow=run(layer,digits,text),solid=run(layer,ink,text);
-    const count=text.length, finish=white?24:27;
+    const count=text.length, finish=white?24:25;
     if(white)digits.classList.add('m24v-dark');
+    // The 215 outline already peeks in at f1826. Use the actual width
+    // of the digits so one- and four-digit totals enter from the same edge.
+    const slide=white ? [[-1,1.8],[0,.76],[1,.25],[2,.15],[3,.095],[4,.052],[6,.02],[9,0]]
+                      : [[0,1.35],[2,1.31],[3,.57],[4,.24],[5,.1],[7,.03],[10,0]];
+    const erase=white?[13,17,20]:[16,22];
+    const write=white?[17,20,24]:[19,25];
+    // Fit the same right-to-left cadence to other score lengths.
+    const beat=(times,i)=>count===times.length?times[i]:
+      Math.round(times.at(-1)-(count-1-i)*Math.min(5,11/count));
+    const eraseAt=Array.from(text,(_,i)=>beat(erase,i));
+    const writeAt=Array.from(text,(_,i)=>beat(write,i));
     return [
-      play(digits,start,start+6,[
-        {transform:'translate3d(calc(100% + 1cqw),0,0)'},{transform:'translate3d(0,0,0)'}
-      ],'cubic-bezier(.12,.66,.2,1)'),
+      play(digits,start+slide[0][0],start+slide.at(-1)[0],path(slide,x=>({
+        transform:'translate3d('+x*100+'%,0,0)'
+      }))),
       play(total,start,start+finish,fade(0,1),'steps(1,end)',ms=>{
         const t=frameAt(ms);
-        hollow(0,count-Math.floor(count*clamp((t-11)/10)));
-        solid(count-Math.floor(count*clamp((t-15)/(finish-15))),t>=finish?0:count);
+        let outlineCount=count,inkCount=0;
+        for(let i=0;i<count;i++){
+          if(t>=eraseAt[i])outlineCount--;
+          if(t>=writeAt[i])inkCount++;
+        }
+        hollow(0,outlineCount);
+        solid(count-inkCount,t>=finish?0:count);
       })
     ];
   }
@@ -215,7 +273,8 @@
     const inset = 100 * 4/68;
     return [
       play(tile,start,start+35,path(
-        [[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],[25,100],[28,104],[32,111],[35,113.3334]],
+        [[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],
+         [20,100],[21,101.67],[23,103.33],[25,106.67],[30,110],[31,113.3334],[35,113.3334]],
         height=>{
           const margin = Math.max(0,(100-height*60/68)/2);
           return {clipPath:'inset('+(height<100?100-inset-height*60/68:margin)+'% 0 '+(height<100?inset:margin)+'%)'};
@@ -224,7 +283,7 @@
         {transform:'translate3d(-100%,0,0)'},{transform:'translate3d(100%,0,0)'}
       ]),
       play(ink,start+25,start+40,path(
-        [[0,100],[1,61],[2,23],[3,15],[5,9],[7,5],[10,2],[15,0]],
+        [[0,100],[1,54],[2,19],[3,12],[5,7],[7,4],[10,2],[14,0],[15,0]],
         y=>({transform:'translate3d(0,'+y+'%,0)'})))
     ];
   }
@@ -241,41 +300,75 @@
     });
   }
 
+  // Denmark f1503–1544. A dark tab comes out of the plate, then the
+  // flag swings forward from its outer edge. The flag briefly passes
+  // its resting position before turning square. Keep the compact cue
+  // separate: that reveal starts on a different face.
+  function incomingFlag({row,layer,play}) {
+    const back=layer(row,'back');
+    back.style.transformOrigin='left center';
+    const pose=(x,width,height=44)=>({
+      transform:'translateX('+x*100/44+'%) scale('+width/44+','+height/44+')'
+    });
+    return [
+      play(back,29,69,path([
+        [29,0],[32,4],[36,16],[40,22],[44,28],[48,36],[54,44],
+        [58,39],[62,41],[67,43],[69,44]
+      ],width=>pose(44-width,width))),
+      play(row.querySelector('.flag-slot'),44,69,path([
+        [44,18,0,44],[46,15,2,43],[48,10,7,41],[50,7,11,40],
+        [52,3,18,38],[54,1,26,36],[55,3,32,35],[58,5,33,34],
+        [60,5,34,36],[63,3,38,40],[66,1,42,43],[69,0,44,44]
+      ],pose))
+    ];
+  }
+
   function incoming(row, clock, delay = 0) {
-    // Edge-on sliver grows from the middle of the slot. The rest of the
-    // bank stays translucent until all the travelling faces have cleared.
-    const open = [[0,-89],[1,-75],[2,-53],[3,-43],[4,-37],[6,-26],[8,-18],[12,-8],[18,0]];
+    // Denmark, f1474–92. The near and far edges initially span 512
+    // and 484px. The face expands to its flat 520px width as it turns.
+    const open = [[0,-89,.958],[1,-75,.958],[2,-53,.962],[3,-43,.965],
+      [4,-37,.968],[5,-32,.971],[6,-26,.974],[8,-18,.979],
+      [12,-8,.992],[15,-3,.998],[18,0,1]];
     return scene(row,clock,delay,fx=>completed([
-      fx.play(fx.body,0,18,path(open,a=>({transform:'perspective(64cqw) rotateX('+a+'deg)'}))),
-      fx.play(row,0,81,path([[0,0],[1,.4],[18,.42],[51,.42],[60,.59],[75,.87],[81,1]],opacity=>({opacity}))),
-      ...lettering(fx,0), ...score(fx,36), ...flagIn(fx,33)
+      fx.play(fx.body,0,18,path(open,(a,w)=>({transform:'perspective(54.6875cqw) rotateX('+a+'deg) scaleX('+w+')'}))),
+      fx.play(row,0,81,path([[0,0],[1,.4],[18,.42],[49,.42],[60,.59],[75,.87],[81,1]],opacity=>({opacity}))),
+      ...lettering(fx,0), ...score(fx,36), ...incomingFlag(fx)
     ]));
   }
 
   // Local fold clock, relative to each bar. Reference pixels at the
   // badge centre, measured across all nine moving plates f1428–1508.
-  // frame, pitch factor, lateral drift, vertical drift, exposed top edge
+  // Frame, pitch factor, lateral drift, vertical drift, exposed top edge,
+  // and badge height before projection. The badge regains its overhang
+  // during the return, well before the surface has turned back to flat.
   const fold = [
-    [0,0,0,0,0],[2,.04,-.1,1.8,3],[4,.18,-.5,3.6,6],[6,.40,-1.7,6,10],
-    [8,.66,-4,7.6,13],[10,.81,-7.2,7.8,13],[12,.92,-10,6.5,11],
-    [14,.97,-11.9,4.8,9],[16,1,-13,3.9,7],[20,1,-13,4.1,7],
-    [24,.99,-12.3,4.5,7],[28,.95,-11.2,5.9,9],[32,.89,-9.6,6.8,11],
-    [36,.82,-7.4,7.9,13],[40,.69,-5.2,8,13],[44,.55,-3.1,7,12],
-    [48,.36,-1.6,5.4,9],[52,.21,-.8,3.5,6],[56,.08,-.3,2.1,3],
-    [60,.02,0,.9,1],[64,0,0,0,0]
+    [0,0,0,0,0,68],[2,.04,-.1,1.8,2,67],[4,.18,-.5,3.6,5,63],[6,.40,-1.7,6,9,60],
+    [8,.66,-4,7.6,13,60],[10,.81,-7.2,7.8,13,60],[12,.92,-10,6.5,11,60],
+    [14,.97,-11.9,4.8,9,60],[16,1,-13,3.9,7,60],[20,1,-13,4.1,7,60],
+    [24,.99,-12.3,4.5,7,60],[28,.95,-11.2,5.9,9,60],[32,.89,-9.6,6.8,11,60],
+    [36,.82,-7.4,7.9,13,60],[40,.69,-5.2,8,13,66],[44,.55,-3.1,7,12,66],
+    [48,.36,-1.6,5.4,9,66.5],[52,.21,-.8,3.5,6,67],[56,.08,-.3,2.1,3,67.5],
+    [60,.02,0,.9,1,68],[64,0,0,0,0,68]
   ];
   function foldFrames(surface) {
-    return path(fold,(k,x,y,edge)=>{
-      const thickness = surface==='edge' ? edge : 0;
-      const height = surface==='tile' ? 1-Math.min(k*2,1)*8/68 : 1;
-      return {transform:'translate3d('+ x/19.2 +'cqw,'+ (y-thickness)/19.2 +
+    return path(fold,(k,x,y,edge,badgeHeight)=>{
+      const height = surface==='tile' ? badgeHeight/68 : 1;
+      // Anchor the narrow top face to the upper lip of the body. A
+      // translated copy of the entire bar showed through its side edge.
+      const depth=edge/(60*Math.cos(50*k*Math.PI/180));
+      const lip=surface==='edge'?' translateY(-48%) scaleY('+depth+') translateY(-50%)':'';
+      return {transform:'translate3d('+ x/19.2 +'cqw,'+ y/19.2 +
         'cqw,0) perspective(46.875cqw) rotateY('+20*k+'deg) rotateX('+
-        -50*k+'deg) scale('+(1-.1*k)+','+((1+.04*k)*height)+')'};
+        -50*k+'deg) scale('+(1-.1*k)+','+((1+.04*k)*height)+')'+lip};
     });
   }
   const bodyFold = foldFrames('body'), tileFold = foldFrames('tile'), edgeFold = foldFrames('edge');
-  const tuck = path([[0,0],[4,0],[6,8],[8,30],[10,38],[14,42],[32,42],
-    [36,39],[40,32],[44,11],[48,6],[56,0]],x=>({transform:'translate3d('+x/19.2+'cqw,0,0)'}));
+  // UK f1428–84. The flag remains upright, its last 3px still visible
+  // even at peak pitch. Both the tuck and its release have a quick turn.
+  const tuck = path([[0,0],[2,1],[4,3],[6,7],[7,12],[8,29],[9,33],
+    [10,36],[12,38],[16,39],[24,38.5],[32,37],[36,35],[40,31],
+    [42,23],[44,11],[46,8],[48,6],[52,3],[56,0]],
+    x=>({transform:'translate3d('+x/19.2+'cqw,0,0)'}));
 
   // The row carries the translation. Its two surfaces rotate about the
   // same axis, leaving the flag upright as it tucks behind them. Travel
@@ -301,16 +394,25 @@
     });
   }
 
-  // Keep the right edge of the camera nearly pinned. Its slightly
-  // slanted trailing edge leaves the picture at f1459.
-  function hostOut(host,clock) {
-    const bottom = [528,524,512,488,448,398,346,297,254,216,182,152,125,102,80,61,43,27,12,0,-13,-29,-48,-69,-94];
-    const frames = bottom.map(y=>{
-      const t = (528-y)/622;
-      return {transform:'translate3d('+(.91*t)+'cqw,'+((y-528)/19.2)+'cqw,0) skewY('+
-        (-2.8*t)+'deg) scaleX('+(1-.03*t)+')'};
+  // f1436–60. The window rises nearly level at first. Its tilt and
+  // lateral drift build as it slows, exposing the blue underside at f1448.
+  async function hostOut(host,clock) {
+    const bottom=[528,524,512,488,449,400,348,300,258,221,190,162,138,116,97,79,64,50,38,26,16,6,-3,-12,-26];
+    const frames=bottom.map((y,i)=>{
+      const t=i/24, turn=t*t, drift=12*t+62*turn;
+      return {transform:'translate3d('+drift/19.2+'cqw,'+((y-528)/19.2)+'cqw,0) skewY('+
+        (-4.5*turn)+'deg) scaleX('+(1-(drift+40*turn)/1183)+')'};
     });
-    return clock.animate(host,frames,{duration:24*frame,delay:8*frame,easing:'linear',commitStyles:false});
+    const edge=document.createElement('span');
+    edge.className='m24v-host-edge';
+    host.append(edge);
+    try {
+      return await completed([
+        clock.animate(host,frames,{duration:24*frame,delay:8*frame,easing:'linear',commitStyles:false}),
+        clock.animate(edge,[{transform:'scaleY(0)'},{offset:1/13,transform:'scaleY(.78)'},{transform:'scaleY(1)'}],
+          {duration:13*frame,delay:19*frame,easing:'linear',commitStyles:false})
+      ]);
+    }finally{edge.remove();}
   }
 
   async function twelve(row,clock,commit) {
@@ -320,7 +422,8 @@
       const {face,cues,shimmer} = pointsFace(fx,12,14);
       const sweep = fx.layer(fx.body,'pink');
       const pitch = [[0,0],[3,9,-1],[5,19,-2.6],[7,37,-4.5],[9,56,-5.85],
-        [10,65,-6.12],[12,76,-5.5],[14,85,-3.5],[17,89,-.66],[19,90]];
+        [10,65,-6.12],[12,76,-5.5],[14,85,-3.5],[17,89,-.66,0,517],[19,90,0,0,515,.5],
+        [21,90,0,0,515,-.5],[22,90,0,0,515,-1.5],[23,90,.1,0,515,-3.5]];
       const flash = [[0,0],[2,2.6],[4,7.5],[6,14],[8,24.6],[10,41],[12,68],[13,85],[14,100]];
       // Continue tinting through the second turn without delaying the
       // pivot or restarting the outgoing face's animation.
@@ -328,19 +431,31 @@
         ...cues,
         fx.play(sweep,0,14,path(flash,p=>({clipPath:right(p)}))),
         fx.play(sweep,8,19,fade(1,0)),
-        fx.play(fx.body,10,29,turn(pitch,false)),
-        fx.play(face,10,29,turn(pitch,true)),
-        clock.wait(33*frame)
+        fx.play(fx.body,10,33,turn(pitch,false)),
+        fx.play(face,10,33,turn(pitch,true))
       ]);
       if (!first) return false;
       sweep.remove();
       commit();
-      const returnPitch = [[0,0],[2,11,.6],[4,21,1.5],[6,31,2],[8,39,2.12],
-        [10,48,1.95],[13,59,1.44],[16,69,.6],[18,78],[20,85],[23,90]];
+      // f1808–1838. The points face lifts, pauses edge-on to the
+      // returning country, then both rotate around the same line.
+      const returnPitch = [
+        [0,0,.1,0,515,-3.5],[1,0,.35,0,515,-5.5],[2,11,.6,0,516,-1.5],
+        [4,19,1.5,1,517,-2],[6,29,2,2,518,-2],[8,37,2.12,3,519,-2],
+        [10,46,1.95,3,520,-2],[12,53,1.65,3,520,-2],[16,68,.6,3,520],
+        [18,77,0,3,520,1.5],[20,84,0,3,520,2],[22,90,0,3,521,1],
+        [25,90,0,3,523],[30,90,0,3,526]
+      ];
+      const glints=fx.layer(fx.body,'reflections');
+      // The three diagonal highlights cross the white face three
+      // frames apart behind the letters, ahead of the badge glint.
       return completed([
         shimmer,
-        fx.play(face,0,23,turn(returnPitch,false)),
-        fx.play(fx.body,0,23,turn(returnPitch,true,true)),
+        fx.play(face,0,30,turn(returnPitch,false)),
+        fx.play(fx.body,0,30,turn(returnPitch,true)),
+        fx.play(glints,32,50,[{transform:'translateX(-100%)'},{transform:'translateX(101%)'}]),
+        fx.play(fx.body,0,55,path([[0,0],[38,0],[42,.12],[46,.25],[50,.44],[55,.49]],
+          a=>({boxShadow:'0 0 .78cqw rgba(240,235,255,'+a+')'}))),
         ...lettering(fx,0,true), ...score(fx,18,true), ...badge(fx,20,12)
       ]);
     });
@@ -421,5 +536,5 @@
     }
   }
 
-  return Object.freeze({frame,whitePose,close,cameraFrames,compactDelay,incomingDelay,compact,incoming,transfer,hostOut,twelve});
+  return Object.freeze({frame,whitePose,close,cameraFrames,labelFit,splitFrames,compactDelay,incomingDelay,compact,incoming,transfer,hostOut,twelve});
 });

@@ -9,9 +9,9 @@
 [data-theme="2024-v2"] :is(.m24v-pearl,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-flash) {
   position:absolute;display:block;inset:0;pointer-events:none;
 }
-[data-theme="2024-v2"] .m24v-pearl {background:linear-gradient(108deg,#fffbdf,#e2decf 85%)}
+[data-theme="2024-v2"] .m24v-pearl {background:#e3e1ca}
 [data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#e73aeacf,#d018d3c9);z-index:0}
-[data-theme="2024-v2"] .m24v-glint {background:linear-gradient(105deg,#fff9,#fff 12%,#fff8 18%);z-index:2}
+[data-theme="2024-v2"] .m24v-glint {background:linear-gradient(105deg,#fff9,#fff 12%,#fff8 18%);z-index:4}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ink,.m24v-point-ring,.m24v-point-word) {
   position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;
   line-height:1;text-transform:uppercase;white-space:nowrap;text-align:left;
@@ -22,30 +22,40 @@
   font-size:1.75cqw;letter-spacing:.055em;text-shadow:0 0 .22cqw #fff4;font-feature-settings:"cv01" 1;
 }
 [data-theme="2024-v2"] .m24v-point-word{padding-left:16.45%}
-[data-theme="2024-v2"] .m24v-point-ink .m24v-letter{width:.83em;text-align:center}
+[data-theme="2024-v2"] .m24v-point-ink .m24v-letter{width:.725em;text-align:center}
 [data-theme="2024-v2"] .m24v-point-ring .m24v-letter{width:.65em;text-align:center}
-[data-theme="2024-v2"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){padding-left:9.4%}
+[data-theme="2024-v2"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){padding-left:9.15%}
+[data-theme="2024-v2"] .m24v-points:not(.m24v-single) .m24v-point-ring{padding-left:2.2%}
+[data-theme="2024-v2"] .m24v-point-word{transform-origin:16.45% center;transform:scaleX(.935)}
 [data-theme="2024-v2"] :is(.m24v-name-ink,.m24v-total-ink){
   position:absolute;inset:0 auto 0 4.61538%;display:flex;align-items:center;
-  color:inherit;font:500 1.66146cqw/1 Malmo24,sans-serif;letter-spacing:.048em;z-index:3;
+  color:inherit;font:var(--mv2-label);font-kerning:none;letter-spacing:.067em;z-index:3;
   transform-origin:left center;transform:scaleX(var(--mv2-fit,1));white-space:nowrap;
 }
+[data-theme="2024-v2"] .m24v-name-ink{-webkit-text-stroke:.03em}
 [data-theme="2024-v2"] .m24v-total-ink{
-  left:auto;right:3.46%;transform:none;font-size:1.88542cqw;font-weight:850;
-  color:white;letter-spacing:.08em;font-feature-settings:"cv01" 1;
+  left:auto;right:3.20%;transform-origin:right;transform:scaleX(.925);font:var(--mv2-figures);
+  color:white;letter-spacing:.104em;font-feature-settings:"cv01" 1;
 }
-[data-theme="2024-v2"] .score-row.twelve :is(.m24v-name-ink,.m24v-total-ink){color:#242422;font-weight:800}
+[data-theme="2024-v2"] .score-row.twelve :is(.m24v-name-ink,.m24v-total-ink){color:#242422;font-family:Malmo24,sans-serif;font-weight:800;-webkit-text-stroke:0}
 [data-theme="2024-v2"] .score-total[data-digits="4"] ~ .m24v-total-ink{font-size:1.61cqw}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ring) {
-  color:#433aca;-webkit-text-stroke:.21cqw white;paint-order:stroke fill;
+  color:#433aca;-webkit-text-stroke:.25cqw white;paint-order:stroke fill;
   text-shadow:0 0 .25cqw #9693ff66;
 }
-[data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits).m24v-dark {-webkit-text-stroke-color:#202121;color:#f5f5fc;text-shadow:none}
+[data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits).m24v-dark {-webkit-text-stroke-color:#202121;color:#f4f4fc;text-shadow:none}
 [data-theme="2024-v2"] .m24v-point-ring {color:transparent; -webkit-text-stroke-width:.104cqw;font-size:2.25cqw;right:auto;font-feature-settings:"cv01" 1}
-[data-theme="2024-v2"] .m24v-outline {font-size:3.88cqw;padding-left:.8%;letter-spacing:.092em}
+[data-theme="2024-v2"] .m24v-outline {font-size:3.85cqw;padding-left:1.05%;letter-spacing:.128em}
 [data-theme="2024-v2"] .m24v-digits {
   inset:0 2.65% 0 auto;width:max-content;padding:0;
-  justify-content:flex-end;font-size:2.25cqw;font-feature-settings:"cv01" 1;letter-spacing:.14em;
+  justify-content:flex-end;font-size:2.25cqw;font-feature-settings:"cv01" 1;letter-spacing:0;
+}
+/* The widest hollow digits have to clear the point box throughout the turn. */
+[data-theme="2024-v2"] .m24v-digits .m24v-letter{
+  width:.712em;text-align:center;
+}
+[data-theme="2024-v2"] .score-total[data-digits="4"] ~ .m24v-digits{
+  font-size:1.66cqw;
 }
 [data-theme="2024-v2"] .m24v-back {
   position:absolute;inset:13.3333% auto 13.3333% 0;width:7.801418%;
@@ -59,7 +69,11 @@
   width:100%;height:100%;color:white;
 }
 [data-theme="2024-v2"] .m24v-flash {
-  background:linear-gradient(135deg,transparent 20%,#ffffff8a 49%,transparent 75%);
+  background:linear-gradient(135deg,transparent 19%,#fff5 38%,#ffffff94 49%,#fff5 60%,transparent 79%);
+}
+[data-theme="2024-v2"] .m24v-reflections{
+  position:absolute;inset:0 0 0 auto;width:100%;pointer-events:none;
+  background:repeating-linear-gradient(135deg,transparent 0 1.1cqw,#fff9 2.4cqw,#fff 3.4cqw,#fff9 4.4cqw,transparent 5.7cqw 6.63cqw);
 }
 [data-theme="2024-v2"] .score-row .flag-slot{transform-origin:left center}
 [data-theme="2024-v2"] .m24v-folding .flag-slot{z-index:0}
@@ -69,13 +83,25 @@
 }
 [data-theme="2024-v2"] .m24v-folding .m24v-edge {
   position:absolute;inset:0 0 0 7.801418%;z-index:1;
-  background:linear-gradient(90deg,#4338ca,#554ade);pointer-events:none;
+  clip-path:polygon(.9% 0,97.6% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,#4338ca,#5249de);pointer-events:none;
 }
 [data-theme="2024-v2"] [data-mv2-view="expanding"] .mv2-host{
-  box-shadow:0 1.16cqw #205bdf;
+  transform-origin:left bottom;overflow:visible;
+}
+[data-theme="2024-v2"] .m24v-host-edge{
+  position:absolute;top:calc(100% - .04cqw);left:0;width:100%;height:1.25cqw;
+  transform-origin:center top;transform:scaleY(0);background:#2161ed;
+  clip-path:polygon(0 0,100% 0,100% 100%,4.5% 100%);pointer-events:none;
 }
 @media(min-width:651px){
   [data-theme="2024-v2"] .score-row.twelve .row-body{transform:translateX(.576923%) scaleX(1.01153846)}
+  [data-theme="2024-v2"] .broadcast .score-row.twelve .award-tile{right:19.14894%}
+  [data-theme="2024-v2"] .score-row.twelve .row-body :is(.country-name,.m24v-name-ink){
+    transform:scaleX(calc(.88 * var(--mv2-fit,1)));transform-origin:left center
+  }
+  [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total,.m24v-total-ink){translate:-.33cqw 0}
+  [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){translate:0 0}
 }
 /* A theme switch can occur while the previous ballot finishes. */
 html:not([data-theme="2024-v2"]) :is(.m24v-edge,.m24v-points,.m24v-outline,.m24v-name-ink,.m24v-total-ink,.m24v-digits,.m24v-pink,.m24v-glint,.m24v-badge,.m24v-back) {display:none}
