@@ -40,6 +40,8 @@
     }
     document.documentElement.dataset.theme=theme;
     if(theme==='2025-v2'){
+      bv2.clear($('broadcast'));
+      if(juryCount>onAirJury)$('bv2Twelve').style.visibility='hidden';
       $('broadcast').dataset.bv2View=cursor&&phase==='jury'?'board':'overview';
       if(contest)bv2Delegation(contest.voters[onAirJury]||contest.voters[0]);
     }
@@ -3510,6 +3512,7 @@
     const id=Object.keys(ballot).find(id=>ballot[id]===12),row=rows.get(id);
     const commit=()=>{
       if(token!==runToken)return;
+      if(bv2.visible())$('bv2Twelve').style.visibility='hidden';
       juryCount++;scores[id]+=12;numberTo(id,scores[id]);v2Badge(id,12,'twelve');
     };
     focusAward(id);tone('twelve');
@@ -3520,10 +3523,10 @@
     if(!await v2Reorder(clock,token,id,false,620))return;
     focusAward(id);
     if(!await clock.wait(36*bv2.frame)||token!==runToken)return;
-    if(bv2.visible()&&!isMobile()&&!reduced){
-      if(!await bv2.reaction(stage,clock,byId(id),voter,flag,liverpool.countryColours(id))||token!==runToken)return;
+    if(bv2.visible()){
+      if(!await bv2.reaction(stage,clock,byId(id),voter,flag,liverpool.countryColours(id),clearAwards,isMobile()||reduced)||token!==runToken)return;
     }
-    if(!await retireJuryAwards(clock,token,320,true))return;
+    if(active.size&&!await retireJuryAwards(clock,token,320,true))return;
     setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
   }
   async function performConceptPublic(event,token,clock){
@@ -3538,7 +3541,7 @@
       tile.dataset.wide=String(amount>=1000);
       revealed.add(id);publicCount++;
     };
-    if(reduced||bv2.visible()&&isMobile())commit();
+    if(reduced)commit();
     else{
       row.style.zIndex='9';
       const turn=bv2.visible()?window.ESCBaselV2Motion.publicAward(row,clock,commit):mv2.publicAward(row,amount,clock,commit,isMobile());
@@ -3913,6 +3916,7 @@
     points.forEach(n=>{const el=document.createElement('span');el.className='point-chip';el.textContent=n;$('pointsTray').append(el);});
     $('pointsTray').style.visibility='visible';$('winnerBanner').hidden=true;
     setFeatured(contest.voters[0],mode==='historical'?`${contest.city} ${contest.year}`:'Your contest',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
+    if(bv2.visible())bv2Delegation(contest.voters[0]);
     $('countryCaption').textContent=contest.voters[0].name;
     $('detailLabel').textContent='JURY VOTING';$('detailText').textContent=contest.voters[0].name;
     $('lastAwards').replaceChildren();

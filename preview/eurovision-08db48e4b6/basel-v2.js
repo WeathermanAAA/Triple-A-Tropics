@@ -6,7 +6,6 @@ window.ESCBaselV2=(()=>{
   const motion=window.ESCBaselV2Motion,art=window.ESCBaselV2Art;
   const visible=()=>document.documentElement.dataset.theme==='2025-v2';
   const together=async cues=>(await Promise.all(cues)).every(Boolean);
-  const open='inset(0 0% 0 0%)',shut='inset(0 50% 0 50%)';
   function cue(clock,node,delay,length,frames,easing='linear'){
     Object.assign(node.style,frames[0]);
     return clock.animate(node,frames,{delay:delay*frame,duration:length*frame,easing,commitStyles:false});
@@ -26,7 +25,26 @@ window.ESCBaselV2=(()=>{
     fits.set(name,fit);
     return fit;
   }
+  const sans='900 100px BaselSans';
+  function fitText(text,font,maxSize,width){
+    if(!ruler)ruler=document.createElement('canvas').getContext?.('2d');
+    let em=text.length*.65;
+    if(ruler?.measureText&&document.fonts?.check(font)){
+      ruler.font=font;
+      em=ruler.measureText(text).width/100;
+    }
+    return Math.min(maxSize,width/em);
+  }
+  let revision=0;
+  function resetSide(){
+    for(const id of ['Jury','Studio','Live','Location','Count','Twelve']){
+      const style=$('bv2'+id).style;
+      style.clipPath=style.opacity=style.transform=style.visibility=style.backgroundColor='';
+    }
+  }
   function clear(stage){
+    revision++;
+    resetSide();
     if(!stage.dataset.bv2View)return;
     if(['compact','intro'].includes(stage.dataset.bv2View)){
       $('scoreboard').inert=false;$('scoreboard').setAttribute('aria-hidden','false');
@@ -34,7 +52,7 @@ window.ESCBaselV2=(()=>{
     stage.dataset.bv2View='overview';
     stage.dataset.bv2Win=stage.dataset.bv2Solo=stage.dataset.bv2Reaction='false';
     $('bv2List').replaceChildren();
-    for(const id of ['Title','Heading','Jury','Studio','Live','Location','Count','Twelve','Reaction','Recipient','Caption','Winner']){
+    for(const id of ['Title','Heading','Arena','Reaction','Recipient','Caption','Winner']){
       const style=$('bv2'+id).style;
       style.clipPath=style.opacity=style.transform=style.visibility='';
     }
@@ -42,12 +60,18 @@ window.ESCBaselV2=(()=>{
   function delegation(voter,city,combined,index,total,flag){
     const label=combined?'Votes':'Jury votes';
     $('bv2Country').textContent=voter.name;
-    $('bv2Country').style.fontSize=Math.min(16,176/voter.name.length)+'cqw';
+    $('bv2Country').style.fontSize=fitText(voter.name,'italic 100px "Times New Roman"',16,82)+'cqw';
     $('bv2From').textContent=label+' from '+city;
     $('bv2Heading').textContent=label+' '+voter.name;
     $('bv2Name').textContent=voter.name;
     $('bv2Location').textContent='Live from '+city;
     $('bv2Count').textContent=(combined?'Country ':'Jury ')+(index+1)+' of '+total;
+    for(const [id,maxSize,width] of [['From',2.6,80],['Heading',2.08333,94],['Location',1.51,20]]){
+      const el=$('bv2'+id);
+      el.style.fontSize=fitText(el.textContent.toUpperCase(),sans,maxSize,width)+'cqw';
+    }
+    $('bv2Name').style.setProperty('--bv2-name-size',fitText(voter.name,'italic bold 100px "Times New Roman"',2.5,34)+'cqw');
+    $('bv2Jury').style.setProperty('--bv2-flag','url("flags/'+voter.id+'.svg")');
     flag(voter.id,$('bv2Flag'));
   }
   // A single solid heart meets the segmented mask across the bars.
@@ -68,12 +92,12 @@ window.ESCBaselV2=(()=>{
     const cues=[];
     if(!reduced){
       cues.push(art.transition(stage,clock),seed(stage,clock,170,180),
-        cue(clock,$('bv2Title'),16,156,[
-          {clipPath:shut,transform:'scale(1.025)',opacity:1},{clipPath:open,transform:'scale(1)',offset:19/156},
-          {clipPath:open,transform:'scale(.947)',offset:155/156,opacity:1},{clipPath:open,transform:'scale(.947)',opacity:0}]));
+        cue(clock,$('bv2Title'),0,172,[
+          {transform:'scale(1.025)',opacity:1},{transform:'scale(1)',offset:35/172},
+          {transform:'scale(.947)',offset:171/172,opacity:1},{transform:'scale(.947)',opacity:0}]));
       if(!await clock.wait(162*frame))return false;
       if(!visible()||stage.dataset.bv2View!=='intro')return together(cues);
-      cues.push(cue(clock,heading,30,14,[{clipPath:shut},{clipPath:open}],'ease-out'));
+      cues.push(art.aperture(heading,clock,30,14));
     }
     awards.forEach(([id,p],i)=>{
       const row=clone(id,p);
@@ -102,38 +126,59 @@ window.ESCBaselV2=(()=>{
     2: [540,537,529,522,501,486,473,455,427,395,371,349,340,339,339,339],
     1: [620,619,616,611,606,601,596,590,581,568,557,545,541,540,540,540]
   };
-  const remaining=(samples,i)=>(samples[i]-samples.at(-1))/(samples[0]-samples.at(-1));
-  function transfer(row,clock,base,dx,dy,cross){
-    const points=Number(row.querySelector('.award-tile').textContent);
-    const horizontal=cross?xCross:xTravel,vertical=yTravel[points];
-    const keys=at.map((f,i)=>({offset:f/65,transform:base+' translate3d('+
-      dx*remaining(horizontal,i)+'px,'+dy*remaining(vertical,i)+'px,0)'}));
-    row.style.transform=keys[0].transform;
-    return clock.animate(row,keys,{duration:65*frame,easing:'linear',commitStyles:false});
+  // Interpolate the measured anchors once. Match velocity on either
+  // side of each knot, flattening at a rest instead of overshooting it.
+  function curve(samples){
+    const slopes=at.slice(1).map((f,i)=>(samples[i+1]-samples[i])/(f-at[i]));
+    const velocity=at.map((_,i)=>{
+      const a=slopes[i-1],b=slopes[i];
+      return a*b>0?2*a*b/(a+b):0;
+    });
+    return Array.from({length:at.at(-1)+1},(_,f)=>{
+      const i=Math.max(0,at.findIndex(t=>t>=f)-1),span=at[i+1]-at[i],t=(f-at[i])/span;
+      const value=samples[i]+(samples[i+1]-samples[i])*t*t*(3-2*t)
+        +span*t*(1-t)*((1-t)*velocity[i]-t*velocity[i+1]);
+      return (value-samples.at(-1))/(samples[0]-samples.at(-1));
+    });
   }
-  // Two nested heart apertures. An outline grows into a dark matte,
-  // then reveals the image through a second, expanding heart.
+  const tracks={straight:curve(xTravel),cross:curve(xCross)};
+  for(const [points,path] of Object.entries(yTravel))tracks[points]=curve(path);
+  function transfer(row,clock,base,dx,dy,cross){
+    const horizontal=cross?tracks.cross:tracks.straight;
+    const vertical=tracks[row.querySelector('.award-tile').textContent];
+    const keys=horizontal.map((x,i)=>({transform:base+' translate3d('+
+      dx*x+'px,'+dy*vertical[i]+'px,0)'}));
+    row.style.transform=keys[0].transform;
+    return clock.animate(row,keys,{duration:at.at(-1)*frame,easing:'linear',commitStyles:false});
+  }
+  // A hollow lavender heart moves ahead of the dark matte. The live
+  // window opens through both, thirteen frames later for the hosts.
   async function windowIn(node,clock,delay){
     const lower=node.id==='bv2Studio',height=lower?286:562;
-    const matte=document.createElement('i');
-    matte.className='bv2-outline';matte.setAttribute('aria-hidden','true');
-    if(lower)matte.classList.add('bv2-lower');
-    $('bv2Side').append(matte);
-    const opening=(samples)=>samples.map(([f,size])=>({
-      offset:f/samples.at(-1)[0],clipPath:motion.mask(size,430,height)
+    const ring=document.createElement('i'),ink=document.createElement('i'),matte=document.createElement('i');
+    for(const layer of [ring,matte]){
+      layer.className='bv2-outline';layer.setAttribute('aria-hidden','true');
+      if(lower)layer.classList.add('bv2-lower');
+      $('bv2Side').append(layer);
+    }
+    ring.append(ink);
+    const opening=(samples,hole=false)=>samples.map(([f,size])=>({
+      offset:f/samples.at(-1)[0],clipPath:motion.mask(size,430,height,215,height/2,hole)
     }));
+    const edge=[[0,0],[2,62],[5,155],[7,286],[9,456],[12,805],[15,1550]];
     try{
       return await together([
-        cue(clock,matte,delay,17,opening([[0,0],[4,86],[7,302],[10,413],[13,660],[17,1450]])),
-        cue(clock,matte,delay+6,6,[{backgroundColor:'#cabbf4'},{backgroundColor:'#241e31'}]),
-        cue(clock,node,delay+8,18,opening([[0,0],[3,67],[7,180],[10,319],[13,530],[16,885],[18,1480]]))
+        cue(clock,ring,delay,15,opening(edge)),
+        cue(clock,ink,delay,15,opening(edge.map(([f,w])=>[f,w*.79]),true)),
+        cue(clock,matte,delay+5,12,opening([[0,0],[2,61],[5,228],[8,438],[10,781],[12,1450]])),
+        cue(clock,node,delay+6,20,opening([[0,0],[2,24],[4,55],[7,119],[9,180],[11,294],[14,522],[17,895],[20,1480]]))
       ]);
-    }finally{matte.remove();}
+    }finally{ring.remove();matte.remove();}
   }
   async function board(stage,clock,rankedRows,origins,track){
     const bounds=$('scoreboard').getBoundingClientRect(),ends=rankedRows.map(row=>row.getBoundingClientRect());
-    const cues=[cue(clock,$('bv2Heading'),16,11,[{clipPath:open},{clipPath:shut}]),
-      seed(stage,clock,10,19,true),windowIn($('bv2Jury'),clock,30),windowIn($('bv2Studio'),clock,44)];
+    const cues=[art.aperture($('bv2Heading'),clock,16,11,true),
+      seed(stage,clock,10,19,true),windowIn($('bv2Jury'),clock,30),windowIn($('bv2Studio'),clock,43)];
     const size=track.geometry.rowsPerColumn;
     rankedRows.forEach((row,i)=>{
       const start=origins.get(row.dataset.country),end=ends[i];
@@ -150,43 +195,88 @@ window.ESCBaselV2=(()=>{
   function overview(stage,clock,rankedRows,size){
     return together([seed(stage,clock,7,28),...rankedRows.map((row,i)=>motion.enter(row,clock,'overview',i,size))]);
   }
+  // Measured vertical edges of the 12, and of the live caption below
+  // it. The studio retracts from both ends around f1969. Keep its lower
+  // edge under the caption, including during the fast middle four frames.
+  const solo=[
+    // frame, jury bottom, studio top, live caption bottom
+    [1953,670,686,973],[1957,672,685,971],[1962,674,683,965],
+    [1965,680,684,958],[1967,686,690,948],[1968,692,706,940],
+    [1969,720,724,900],[1970,746,756,860],[1971,752,768,852],
+    [1972,756,780,846],[1973,758,782,842],[1976,764,784,834],
+    [1980,767,786,831],[1982,770,786,830]
+  ];
   async function twelve(stage,clock,row,commit){
-    // The lower caption slides up over the studio. The twelve stays
-    // anchored to the jury picture until it leaves for the recipient.
+    const current=revision;
     stage.dataset.bv2Solo='true';
-    const move='cubic-bezier(.45,0,.15,1)';
+    const keys=pose=>solo.map(([f,...edges])=>({offset:(f-1953)/29,...pose(...edges)}));
     const setup=await together([
-      cue(clock,$('bv2Live'),0,29,[{transform:'translateY(337%)'},{transform:'translateY(0%)'}],move),
-      cue(clock,$('bv2Location'),11,20,[{clipPath:shut},{clipPath:open}]),
-      cue(clock,$('bv2Studio'),0,29,[{clipPath:'inset(0 0 0% 0)'},{clipPath:'inset(0 0 100% 0)'}],move),
-      cue(clock,$('bv2Jury'),11,18,[{transform:'translateY(0%)'},{transform:'translateY(17.7936%)'}],move),
-      cue(clock,$('bv2Count'),29,10,[{opacity:0},{opacity:1}])
+      cue(clock,$('bv2Live'),0,29,keys((jury,studio,live)=>({transform:'translateY('+(live-830)*100/60+'%)'}))),
+      cue(clock,$('bv2Live'),0,9,[
+        {clipPath:'inset(100% 0 0)',backgroundColor:'#cbbcf1'},
+        {clipPath:'inset(0% 0 0)',backgroundColor:'#cbbcf1',offset:.44},
+        {clipPath:'inset(0% 0 0)',backgroundColor:'#241e31'}]),
+      art.aperture($('bv2Location'),clock,9,18),
+      cue(clock,$('bv2Studio'),0,29,keys((jury,studio,live)=>{
+        const top=Math.max(686,studio),bottom=Math.max(top,live-57);
+        return {clipPath:'inset('+(top-686)*100/286+'% 0 '+Math.max(0,972-bottom)*100/286+'% 0)'};
+      })),
+      cue(clock,$('bv2Jury'),0,29,keys(jury=>({transform:'translateY('+(jury-670)*100/562+'%)'}))),
+      art.aperture($('bv2Count'),clock,30,18)
     ]);
-    if(!setup||!await clock.wait(15*frame))return false;
-    if(!visible()){commit();return true;}
-    return together([motion.twelve(row,clock,commit,$('bv2Twelve')),
-      clock.wait(31*frame).then(ok=>{if(ok&&visible())stage.dataset.bv2Win='true';return ok;})]);
+    // Preserve the flight cue at +54 frames, including the short speech beat.
+    if(!setup||!await clock.wait(6*frame))return false;
+    if(!visible()||current!==revision){resetSide();commit();return true;}
+    return together([motion.twelve(row,clock,commit,$('bv2Twelve')),art.win(stage,clock)]);
   }
-  async function reaction(stage,clock,country,voter,flag,colours){
+  // The lettering is fully legible at f2271. Keep 108 clear frames
+  // before the cut at f2379, independently of the entrance duration.
+  const reactionTiming={start:2238,ready:2271,hold:108,fade:16};
+  async function reaction(stage,clock,country,voter,flag,colours,retire,simple){
     const panel=$('bv2Reaction'),name=$('bv2Winner'),caption=$('bv2Caption'),heart=$('bv2Recipient');
     name.textContent=country.name;
-    name.style.fontSize=Math.min(7.6,136/country.name.length)+'cqw';
+    name.style.setProperty('--bv2-name-size',fitText(country.name,'italic 100px "Times New Roman"',7.6,75)+'cqw');
     caption.textContent='12 points from '+voter.name;
-    caption.style.fontSize=Math.min(2.06,108/caption.textContent.length)+'cqw';
+    caption.style.setProperty('--bv2-caption-size',fitText(caption.textContent.toUpperCase(),sans,2.06,76)+'cqw');
     flag(country.id,heart);
     panel.style.setProperty('--bv2-country','url("flags/'+country.id+'.svg")');
-    let camera;
-    const covered=await art.close(stage,clock,()=>{
+    const {start,ready,hold,fade}=reactionTiming;
+    const exit=ready-start+hold,end=exit+fade;
+    const current=revision;
+    function show(){
+      // Retire the entire ballot under the opaque camera cut. The
+      // scoreboard must be clean before it comes back into view.
       stage.dataset.bv2Reaction='true';
-      camera=together([
-        art.celebration(panel,clock,colours),
-        cue(clock,heart,10,21,[{transform:'scale(0)'},{transform:'scale(.87)',offset:.58},{transform:'scale(1)'}],'ease-out'),
-        cue(clock,name,7,16,[{clipPath:shut},{clipPath:open}]),
-        cue(clock,caption,9,24,[{clipPath:'inset(0 100% 0 0)'},{clipPath:open}]),
-        cue(clock,panel,66,11,[{opacity:1},{opacity:0}])
-      ]);
-    });
-    return covered&&await camera;
+      retire();
+    }
+    try{
+      if(simple){
+        show();
+        return await clock.wait(hold*frame);
+      }
+      // Switching away removes the curtain and may skip its swap cue.
+      // In that case let the caller finish retiring the ballot.
+      let camera=true;
+      const covered=await art.close(stage,clock,()=>{
+        if(current!==revision||!visible())return;
+        show();
+        camera=together([
+          art.celebration(panel,clock,colours,start+end),
+          cue(clock,heart,10,21,[{transform:'scale(0)'},{transform:'scale(.87)',offset:.58},{transform:'scale(1)'}],'ease-out'),
+          art.aperture(name,clock,7,16),
+          art.aperture(caption,clock,9,ready-start-9),
+          cue(clock,$('bv2Arena'),0,exit,[
+            {opacity:.35,transform:'scale(1.08) rotate(-3deg)'},
+            {opacity:1,transform:'scale(1) rotate(0deg)',offset:.48},
+            {opacity:.96,transform:'scale(1.04) rotate(2deg)',offset:.74},
+            {opacity:0,transform:'scale(1.07) rotate(3deg)'}]),
+          cue(clock,panel,exit,fade,[{opacity:1},{opacity:0}])
+        ]);
+      });
+      return covered&&await camera;
+    }finally{
+      if(current===revision)stage.dataset.bv2Reaction='false';
+    }
   }
   return {clear,labelFit,delegation,compact,board,overview,twelve,reaction,visible,frame};
 })();

@@ -51,8 +51,9 @@
     }
     function play(el, delay, keys, pose) {
       const start = keys[0][0], duration = keys[keys.length-1][0] - start;
-      styles(el, pose(...keys[0].slice(1)));
       const frames = keys.map(([at,...args]) => ({offset:(at-start)/duration,...pose(...args)}));
+      const {offset,easing,...initial} = frames[0];
+      styles(el, initial);
       const job = clock.animate(el, frames, {
         duration:duration*frame, delay:(start+delay)*frame, easing:'linear', commitStyles:false
       });
@@ -76,44 +77,65 @@
     }
   }
 
-  // The light slab first divides in two. Bar gaps open *after* the
-  // division, by narrowing the faces, without moving their centre lines.
-  // Each sample is [frame, left edge of first column, height, aperture].
-  // Incoming faces move left with the other nine and follow a wider path.
+  // Use one mask per distinct face and radius. An overview formerly
+  // rebuilt the same forty-point polygons for every one of the 26 rows.
+  function iris(...box) {
+    const keys = new Map();
+    return size=>{
+      if (!keys.has(size)) keys.set(size, {clipPath:mask(size,...box)});
+      return keys.get(size);
+    };
+  }
+  const scriptIn = iris(520,60), scriptOut = iris(520,60,260,30,true);
+  const cap = iris(100,60), badge = iris(48,66,97,33);
+  const flag = iris(72,72,37,33), publicBadge = iris(76,66,76,33);
+
+  // Left edges sampled from the two banks where they split apart.
+  // The overview peels in opposite directions. In the compact reveal
+  // the two stacks both follow the top row, one frame behind per slot.
+  const overviewEdge=[540,540,540,540,540,529,502,476,462,453,447,441,
+    437,433,430,427,425,423,421,419,418,416,415,414,413,412,411,410];
+  const compactEdge=[465,458,449,442,437,433,429,426,423,421,419,417,
+    416,414,413,412,411,410,409,408,407,406,405,404,403,402];
+  // [frame, height, aperture width] relative to each seed handoff.
+  // Incoming also records x on each side while the jury panel opens.
   const slabs = {
-    compact:[[0,460,81,206],[1,460,79,239],[2,459,77,278],[3,451,75,327],
-      [4,440,72,390],[5,432,70,492],[6,429,68,936],[7,426,66,1800],
-      [10,419,64],[13,414,62],[18,409,60],[28,402,60],[38,402,60],
-      [46,405,60],[52,408,60],[58,408,60]],
-    overview:[[0,460,68,408],[1,460,68,478],[2,460,68,561],[3,460,68,682],
-      [4,460,68,882],[5,460,68,1200],[7,460,67,1970],[10,447,65],
-      [15,427,63],[19,419,61],[25,412,60],[31,410,60],[56,410,60]],
-    incoming:[[0,460,68,206],[1,460,68,389],[2,458,68,466],[4,448,68,714],
-      [5,444,68,870],[7,437,67,1580],[8,434,66,2160],[11,410,65],
-      [13,379,64],[14,356,63],[16,291,62],[18,243,61],[21,200,60],
-      [25,167,60],[29,147,60],[34,132,60],[41,124,60],[56,124,60]]
+    compact:[[0,81,206],[1,79,239],[2,77,278],[3,75,327],[4,72,390],
+      [5,70,492],[6,68,936],[7,66,1800],[10,64],[13,62],[18,60],
+      [25,60],[32,60],[38,60],[46,60],[52,60],[56,60]],
+    overview:[[0,68,408],[1,68,478],[2,68,561],[3,68,682],[4,68,882],
+      [5,68,1200],[6,68,1600],[7,67,1970],[8,67],[9,66],[10,65],
+      [13,64],[16,63],[20,61],[25,60],[31,60],[43,60],[56,60]],
+    incoming:[[0,68,206,460,960],[1,68,354,460,963],[2,68,466,458,969],
+      [4,68,714,448,981],[5,68,870,444,987],[7,67,1580,437,993],
+      [8,66,2160,434,995],[11,65,0,410,982],[13,64,0,379,960],
+      [14,63,0,356,938],[16,62,0,291,881],[18,61,0,243,836],
+      [21,60,0,200,796],[25,60,0,167,766],[29,60,0,147,749],
+      [34,60,0,132,736],[41,60,0,124,728],[56,60,0,124,728]]
   };
 
   function separate(body, play, kind, slot, left) {
     const overview = kind==='overview', compact = kind==='compact';
     const open = overview ? 28 : compact ? 18 : 19;
     const targetX = (overview ? 410 : compact ? 408 : 124) + (left ? 0 : 604);
-    const y = (compact ? 380+slot*80 : 138+slot*67);
+    const y = compact ? 380+slot*80 : 138+slot*67;
     const aperture = [], travel = [];
-    for (const [at,edge,height,size] of slabs[kind]) {
+    for (const [at,height,size,a,b] of slabs[kind]) {
       const expand = Math.max(0,Math.min(1,(at-43)/13));
       const w = 500+20*expand;
-      const drift = compact ? Math.min(slot*3,460-edge)*Math.max(0,1-at/25) :
-        overview ? -Math.min(slot*3,edge-410)*Math.max(0,1-Math.abs(at-8)/13) : 0;
-      const x = left ? edge+drift : 1420-edge-drift;
-      const follow = 104*Math.exp(-at/8);
-      const dx = left ? x-targetX : kind==='incoming' ? edge-124-(at===56?0:follow) : (x-targetX)*(1-expand);
+      let x = left ? a : b;
+      if (compact || overview) {
+        const edge = compact ? compactEdge[Math.max(0,at-slot)] ?? 402 :
+          overviewEdge[at+(left ? slot : 12-slot)] ?? 410;
+        x = left ? edge : 1420-edge;
+      }
+      const dx = (x-targetX)*(1-expand);
       travel.push([at,dx,w,height]);
       if (size) aperture.push([at,size,w,height,960-targetX-dx,height/2+540-y]);
     }
-    // The heart must stay in *stage* space across both banks. Compensate
-    // for the translation and scale of each face before sampling its mask.
-    aperture.unshift([-.15,0,...aperture[0].slice(2)]);
+    // Keep the opening in stage space. Overlap the front seed by one
+    // frame so its retirement cannot leave an empty refresh at the join.
+    aperture.unshift([-1,0,...aperture[0].slice(2)]);
     aperture.push([10,2900,520,60,260,30]);
     play(body,open,aperture,(...args)=>({clipPath:mask(...args)}));
     play(body,open,travel,(dx,w,h)=>({
@@ -125,43 +147,51 @@
     return scene(row,clock,({body,score,tile,layer,styles,play,digits})=>{
       const overview = kind==='overview', compact = kind==='compact';
       const left = index < columnSize, slot = index % columnSize, dir = left ? 1 : -1;
-      const base = overview ? 10 : compact ? 0 : 3;
-      const lettering = base + index * (compact ? 1 : 2);
-      const finish = base + index * 2;
+      const stagger = index*(compact ? 1 : 2);
+      const lettering = stagger + (overview ? 11 : compact ? 0 : 3);
+      const total = stagger - (kind==='incoming' ? 8 : 0);
+      const wipeStart = compact ? slot : (overview ? 5 : -3) + (left ? 12-slot : slot);
       const wipe = w=>({clipPath:left?'inset(0 '+pct(100-w)+' 0 0)':'inset(0 0 0 '+pct(100-w)+')'});
-
+      const name = row.querySelector('.country-name');
       styles(body,{transformOrigin:'0 50%'});
       separate(body,play,kind,slot,left);
+
+      // The leader is still purple through the name reveal. The blue
+      // underneath advances from the end cap, f316–338 of the overview.
+      if (overview && row.classList.contains('bv2-leading')) {
+        const cover = layer(body,'leader');
+        styles(name,{zIndex:'1'});
+        play(cover,0,[[94,100],[95,93.3],[97,77.5],[100,56],[103,37.3],
+          [106,22.5],[109,11.5],[112,4.3],[114,1.4],[116,0]],wipe);
+      }
       const face = layer(body,'face');
       const dark = layer(face,'dark');
       const pale = layer(face,'pale');
       const script = layer(face,'script');
-      const title = layer(script,'title',row.dataset.name || row.querySelector('.country-name').textContent);
-      const wipeStart = compact || overview ? base + slot : 6 + slot;
-      play(pale,wipeStart,[[31,100],[33,94],[36,59],[39,28],[42,9],[45,.4],[46,0]],wipe);
-      play(dark,wipeStart,[[40,100],[42,96],[45,78],[48,50],[54,27],[57,17],[60,7],[63,2],[66,0]],wipe);
-      play(script,lettering,[[32,0],[36,42],[42,170],[45,310],[48,570],[53,1100]],
-        size=>({clipPath:mask(size,520,60)}));
+      const title = layer(script,'title',row.dataset.name || name.textContent);
+      play(pale,wipeStart,[[32,100],[33,94],[36,59],[39,28],[42,9],[45,.4],[46,0]],wipe);
+      play(dark,wipeStart,[[40,100],[42,96],[45,78],[48,59],[52,41],[56,24],
+        [60,11],[64,3],[68,0]],wipe);
+      play(script,lettering,[[32,0],[36,42],[42,170],[45,310],[48,570],[53,1100]],scriptIn);
       play(title,lettering,[[32,167],[39,133],[48,78],[54,55],[63,26],[70,11],[80,0]],
-        dx=>({transform:'translateX('+pct((left?dx:-.32*dx)*100/520)+') scaleX(1.09)'}));
-      play(face,finish,[[60,0],[63,25],[66,70],[69,130],[72,222],[74,525],[77,1100]],
-        size=>({clipPath:mask(size,520,60,260,30,true)}));
-      // Preserve the independent horizontal fit of long names.
-      play(row.querySelector('.country-name'),finish,[[62,50],[67,40],[76,11],[80,3],[85,0]],
-        dx=>({translate:cqw(dir*dx)}));
+        dx=>({transform:'translateX('+pct((left?dx:-.32*dx)*100/520)+') scaleX(1.09) skewX(-4deg)'}));
+      play(face,lettering,[[60,0],[63,25],[66,70],[69,130],[72,222],[74,525],[77,1100]],scriptOut);
+      play(name,lettering,[[62,50],[67,40],[76,11],[80,3],[85,0]],dx=>({translate:cqw(dir*dx)}));
 
+      // Three nested hearts pass across the cap. The bright award
+      // follows the left curve of a *larger* heart centred on the total.
       const blue = layer(body,'end-blue'), shadow = layer(body,'end-shadow');
-      const cap = size=>({clipPath:mask(size,100,60)});
-      play(blue,finish,[[69,0],[72,16],[74,45],[76,100],[78,250]],cap);
-      play(shadow,finish,[[78,0],[81,5],[84,12],[87,24],[90,44],[93,90],[96,250]],cap);
-      play(score,finish,[[93,0],[96,13],[99,30],[102,57],[104,97],[107,250]],cap);
-      play(digits(),finish,[[101,0],[102,.04],[104,.53],[106,1]],
+      play(blue,total,[[68,0],[71,18],[73,35],[74,47],[75,70],[76,100],[78,205]],cap);
+      play(shadow,total,[[78,0],[81,5],[84,12],[87,24],[89,35],[91,53],
+        [93,87],[94,112],[95,150],[97,225]],cap);
+      play(score,total,[[89,0],[93,7],[96,16],[99,29],[101,43],[103,67],
+        [104,87],[105,115],[106,145],[108,225]],cap);
+      play(digits(),total,[[99,0],[101,.025],[102,.12],[103,.26],[104,.58],[105,.91],[106,1]],
         scale=>({transform:'scaleX('+scale+')'}));
-      if (compact) play(tile,finish,[[106,0],[108,16],[111,67],[114,119],[116,265]],
-        size=>({clipPath:mask(size,48,66,48,33)}));
-      play(row.querySelector('.flag-slot'),finish,
-        [[107,0],[111,.15],[114,.64],[117,.77],[120,.88],[123,.94],[129,1],[133,2.4]],
-        scale=>({clipPath:mask(72*scale,72,72)}));
+      if (compact) play(tile,total,[[103,96],[104,102],[106,112],[108,123],
+        [110,148],[111,166],[112,188],[113,212],[114,230]],badge);
+      play(row.querySelector('.flag-slot'),lettering,[[104,0],[107,3],[109,5],[111,11],[112,15],
+        [113,29],[114,43],[115,48],[117,53],[120,57],[123,62],[127,70],[131,84],[133,135]],flag);
     });
   }
 
@@ -175,21 +205,44 @@
     [37,641,74],[38,612,73],[39,591,70],[40,575,66],[41,562,64],[43,543,58],
     [45,531,54],[48,521,48]
   ];
+  // Match velocity on either side of each measured frame. Translation
+  // and enlargement have different turning points, so interpolate them
+  // independently and keep the native compositor in charge of both.
+  function smooth(column) {
+    const slope = flight.slice(1).map((sample,i)=>
+      (sample[column]-flight[i][column])/(sample[0]-flight[i][0]));
+    const tangent = flight.map((_,i)=>{
+      const a=slope[i-1], b=slope[i];
+      return a*b>0 ? 2*a*b/(a+b) : 0;
+    });
+    return flight.map((sample,i)=>{
+      const v=slope[i], start=tangent[i]/(3*v), end=1-tangent[i+1]/(3*v);
+      return [sample[0],sample[column],v ?
+        'cubic-bezier(.333333,'+start+',.666667,'+end+')' : 'linear'];
+    });
+  }
+  const route = smooth(1), size = smooth(2);
+
   function fly(row, source, layer, play) {
     const stage = document.getElementById('broadcast');
     const board = stage.getBoundingClientRect(), scale = 1920/(board.width||1920);
     const from = source?.getBoundingClientRect(), target = row.getBoundingClientRect();
     const x = from?.width ? (from.left-board.left+from.width/2)*scale : 1411;
     const y = from?.height ? (from.top-board.top+from.height/2)*scale : 735;
-    const dx = (target.left-board.left+target.width*433/556)*scale-x;
-    const dy = (target.top-board.top+target.height/2)*scale-y;
+    // The real tile centre accounts for subpixel layout of the badge
+    // and its row. Fall back to the master when the tile is hidden.
+    const end = row.querySelector('.award-tile').getBoundingClientRect();
+    const measured = end.width>0 && end.width<target.width*.25;
+    const dx = ((measured ? end.left+end.width/2 : target.left+target.width*433/556)-board.left)*scale-x;
+    const dy = ((measured ? end.top+end.height/2 : target.top+target.height/2)-board.top)*scale-y;
     const badge = layer(stage,'flight','12');
     badge.style.left = cqw(x-24);
     badge.style.top = cqw(y-33);
-    const landing = play(badge,0,flight,(cx,width)=>{
+    const landing = play(badge,0,route,(cx,easing)=>{
       const t = (1411-cx)/890;
-      return {transform:'translate('+cqw(t*dx)+','+cqw(t*dy)+') scale('+width/48+')'};
+      return {translate:cqw(t*dx)+' '+cqw(t*dy),easing};
     });
+    play(badge,0,size,(width,easing)=>({transform:'scale('+width/48+')',easing}));
     return {badge,landing};
   }
 
@@ -215,15 +268,14 @@
         play(wash,delay,[[36,1],[56,0]],opacity=>({opacity}));
         const roll = dy=>({transform:'translateY('+pct(dy*100/60)+')'});
         const old = digits();
-        const departure = play(old,delay,[[22,0],[24,-1],[25,-3],[26,-6],[27,-12],[28,-40],[30,-61]],roll);
+        const departure = play(old,delay,[[22,0],[24,-1],[25,-3],[26,-6],[27,-12],[28,-43],[29,-56],[30,-61]],roll);
         if (!(await (journey?.landing || departure))) return false;
         if (commit() === false) return false;
         committed = true;
         old.remove();
         if (journey) journey.badge.remove();
-        else play(tile,0,[[0,0],[2,17],[5,78],[8,141],[10,260]],
-          size=>({clipPath:mask(size,100,66,100,33)}));
-        await play(digits(),0,[[2,61],[3,44],[4,40],[5,35],[6,29],[7,22],[8,16],[9,13],[10,9],
+        else play(tile,0,[[0,0],[2,17],[5,78],[8,141],[10,260]],publicBadge);
+        await play(digits(),0,[[1,58],[3,47],[4,41],[5,35],[6,29],[7,22],[8,16],[9,13],[10,9],
           [13,3],[17,0]],roll);
       } finally {
         if (!committed && source) source.style.visibility = originalVisibility;

@@ -40,12 +40,12 @@
       if(!ctx)return;
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
     };
-    function dot(slot,size,colour){
+    function dot(slot,size,colour,alpha=1){
       if(!silhouette||!ctx||size<1)return;
       const s=scale*size/100;
       const x=(slot.x-960)*scale+canvas.width/2,y=(slot.y-540)*scale+canvas.height/2;
       if(x<-size*scale||x>canvas.width+size*scale)return;
-      ctx.setTransform(s,0,0,s,x-50*s,y-52.5*s);ctx.fillStyle=colour;ctx.fill(silhouette);
+      ctx.setTransform(s,0,0,s,x-50*s,y-52.5*s);ctx.globalAlpha=alpha;ctx.fillStyle=colour;ctx.fill(silhouette);
     }
     return {canvas,start,dot,resize};
   }
@@ -66,9 +66,9 @@
     let state=fields.get(stage);
     if(!state){
       const art=document.getElementById('bv2Art');
-      add(art,'wash');
+      const blue=add(add(art,'wash'),'blue');
       const sheet=grid(art,'pulse');
-      state={art,sheet,timer:null};fields.set(stage,state);
+      state={art,sheet,blue,timer:null};fields.set(stage,state);
       state.draw=now=>{
         state.timer=null;
         if(fields.get(stage)!==state)return;
@@ -112,21 +112,27 @@
 
   function country(sheet,f,colour){
     sheet.start();
-    const radius=(f-1242)*.49;
-    for(const p of slots){
-      if(f<1277){
-        const size=smooth((radius-p.r+2.7)/4.8);
-        sheet.dot(p,size*170,colour);
+    // The warm wave reaches the edges long after it is opaque through
+    // the middle. Keep the national ink and the smaller motifs separate.
+    if(f<1276){
+      const radius=(f-1239)*.393;
+      for(const p of slots){
+        const d=radius-p.r;
+        if(d>0)sheet.dot(p,173*smooth(d/3.2),colour,smooth(d/4.2));
       }
-      // The smaller dark field grows out of the central emblem in
-      // staggered bands. White rims periodically sweep across it.
-      const rise=smooth((f-1266-p.r*1.2)/75);
+    }
+    if(f<1264)return;
+    const age=f-1264;
+    for(const p of slots){
+      const t=age-p.r*.86;
+      const rise=smooth(t/11);
       if(!rise)continue;
-      const phase=p.phase+(f-1280)*.051;
-      const size=rise*(34+20*Math.sin(phase)+11*Math.sin(phase*2+p.j));
-      const rim=clamp(.45+Math.sin(p.i*.46+p.j*.12-f*.049));
-      if(rim>0)sheet.dot(p,size,'#fff9f4d9');
-      sheet.dot(p,size*(1-.35*rim),'#1b191f');
+      const drift=p.i*.51+p.j*.29-age*.075;
+      const phase=Math.sin(drift)+.82*Math.sin(p.phase+age*.039);
+      const size=rise*(16+24*smooth(t/94)+12*phase+9*Math.cos(2*drift-p.j));
+      const rim=clamp(.32+.92*Math.sin(p.phase*.4+drift-age*.042))*smooth(t/34);
+      if(rim>.02)sheet.dot(p,size,'#ffe8ef',.91);
+      sheet.dot(p,size*(1-.41*rim),'#1b191f');
     }
   }
   // Both waves grow up from the lowest row. Extend the trailing edge
@@ -160,6 +166,70 @@
     });
   }
 
+  // The title is seen through hundreds of tiny openings growing out
+  // from the centre (f1249–1280). Animate a single compound path so that
+  // the incoming type, its shadow and the caption always cut together.
+  const apertures=new WeakMap();
+  function hole(x,y,size){
+    const n=a=>Math.round(a*size)/100;
+    return 'M'+(x+n(-5))+' '+(y+n(-31.5))+'c'+
+      [-14,-21,-45,-8,-45,25, 0,38,39,43,46,59, 5,-18,54,-39,54,-75,
+        0,-19,-10,-30,-22,-30, -16,0,-27,12,-33,21].map(n).join(' ')+'z';
+  }
+  async function aperture(node,clock,delay,length,reverse=false){
+    if(!node||clock.reduced)return true;
+    const title=node.id==='bv2Title';
+    const bounds=node.getBoundingClientRect();
+    const stageWidth=document.getElementById('broadcast').getBoundingClientRect().width||width;
+    const step=stageWidth/width*(title?pitch:60);
+    const w=bounds.width||step,h=bounds.height||step;
+    const nx=Math.ceil(w/step/2),ny=Math.ceil(h/step/2);
+    const cells=[];
+    for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++)
+      cells.push({x:w/2+i*step,y:h/2+j*step,d:Math.hypot(i,j)});
+    const closed='inset(0 50%)';
+    const keys=Array.from({length:10},(_,i)=>{
+      const front=(reverse?1-i/9:i/9)*(Math.hypot(nx,ny)+4);
+      const d=cells.map(p=>hole(p.x,p.y,1.94*step*clamp((front-p.d)/4))).join('');
+      return {clipPath:'path("'+d+'")'};
+    });
+    const token={};
+    apertures.set(node,token);
+    node.style.clipPath=reverse?'none':closed;
+    const ok=await clock.animate(node,keys,{delay:delay*frame,duration:length*frame,easing:'linear',commitStyles:false});
+    if(apertures.get(node)===token){
+      node.style.clipPath=ok&&reverse?closed:'none';
+      apertures.delete(node);
+    }
+    return ok;
+  }
+
+  // Colour starts changing about 24 frames into the twelve's flight.
+  // A translucent heart curtain grows towards the top, then opens again
+  // to show the moving blue lights. It is behind the rows throughout.
+  async function win(stage,clock){
+    const state=fields.get(stage);
+    if(!state)return true;
+    if(state.reduced||clock.reduced){stage.dataset.bv2Win='true';return true;}
+    const sheet=grid(state.art,'swell');
+    const blue=state.blue;
+    try{
+      const ok=await clock.animate(blue,[
+        {opacity:0},{offset:23/66,opacity:0},{offset:33/66,opacity:.38},
+        {offset:44/66,opacity:.83},{offset:50/66,opacity:1},{opacity:1}
+      ],{duration:66*frame,easing:'linear',commitStyles:false,onFrame:t=>{
+        if(fields.get(stage)!==state)return;
+        const f=2104+t/frame;
+        if(f>=2124)wipe(sheet,f,2124,2144,2170);
+      }});
+      if(ok&&fields.get(stage)===state)stage.dataset.bv2Win='true';
+      return ok;
+    }finally{
+      sheet.canvas.remove();
+      blue.style.opacity='';
+    }
+  }
+
   async function transition(stage,clock){
     const state=fields.get(stage);
     if(!state||state.reduced||clock.reduced)return true;
@@ -167,7 +237,7 @@
     const emblem=add(intro,'emblem'),flag=add(emblem,'nation','img'),centre=add(emblem,'core','i');
     flag.alt='';flag.dataset.country=state.voter?.id||'';flag.src=state.flagURL;
     const colour=themeColour(state.colours);
-    // One unwavering centre, three layers. The national emblem opens
+    // Three layers share the same centre. The national emblem opens
     // inside the charcoal edge and is covered from within as the title
     // appears. The large heart slowly recedes during the reading hold.
     const zoom=(node,samples)=>clock.animate(node,samples.map(([at,k])=>({
@@ -175,14 +245,15 @@
     })),{duration:176*frame,easing:'linear',commitStyles:false});
     try{
       const results=await Promise.all([
-        zoom(emblem,[[1238,.445],[1246,.45],[1250,.51],[1253,.72],[1256,.93],
+        aperture(document.getElementById('bv2Title'),clock,10,33),
+        zoom(emblem,[[1238,.445],[1246,.459],[1248,.482],[1250,.52],[1252,.58],[1254,.74],[1256,.92],
           [1259,.989],[1263,1],[1300,.994],[1360,.96],[1396,.932],[1414,.93]]),
-        zoom(flag,[[1238,.62],[1248,.64],[1254,.72],[1259,.67],[1260,0],[1414,0]]),
-        zoom(centre,[[1238,0],[1251,0],[1253,.17],[1255,.64],[1257,.81],[1260,1],[1414,1]]),
+        zoom(flag,[[1238,.62],[1248,.65],[1250,.70],[1252,1.04],[1253,1.01],[1254,.82],[1256,.67],[1258,.61],[1259,0],[1414,0]]),
+        zoom(centre,[[1238,0],[1254,0],[1255,.27],[1256,.642],[1257,.8],[1259,1],[1414,1]]),
         animate(clock,sheet.canvas,1238,1414,f=>{
           if(fields.get(stage)!==state||state.curtain!==cover.canvas)return;
           if(f<1409){
-            if(f>=1275)intro.style.backgroundColor=colour;
+            if(f>=1276&&!intro.style.backgroundColor)intro.style.backgroundColor=colour;
             country(sheet,f,colour);
           }else intro.style.opacity='0';
           if(f>=1392)wipe(cover,f,1392,1409,1414);
@@ -192,25 +263,35 @@
     }finally{intro.remove();end(state,cover);}
   }
 
-  // In place of the crowd shot, light a wall of hearts with the recipient's
-  // flag. The smaller, faster wave originates behind the caption at f2260.
-  async function celebration(panel,clock,colours){
-    const sheet=grid(panel,'cheers');
-    const dots=[];
-    for(let j=0;j<18;j++)for(let i=0;i<32;i++){
-      const x=19+61*i,y=18+61*j;
-      dots.push({x,y,d:Math.hypot(x-180,y-950),phase:x*.004-y*.006});
+  // Measured at f2267, f2275, f2292 and f2376. A 60 px lattice
+  // radiates from the lower left behind the caption. Secondary ink
+  // follows the first pulse and shows through as the centres recede.
+  async function celebration(panel,clock,colours,end=2395){
+    const sheet=grid(panel,'cheers'),dots=[];
+    for(let j=0;j<16;j++)for(let i=0;i<19;i++){
+      const d=.67*i+j;
+      if(d>15.6)continue;
+      dots.push({x:30+60*i,y:1044-60*j,d,i,j,fade:smooth((15.6-d)/9)});
     }
+    const [first,middle,last]=colours;
+    const accent=last===first?middle:last;
     try{
-      return await animate(clock,sheet.canvas,2238,2315,f=>{
+      return await animate(clock,sheet.canvas,2238,end,f=>{
         sheet.start();
+        const front=(f-2263)*.38;
         for(const p of dots){
-          const scale=1+Math.sin(p.phase+f*.09);
-          const wave=(f-2260)*32-p.d;
-          const crest=smooth(wave/295)*smooth((780-wave)/480);
-          const size=6+scale*10+crest*29;
-          const colour=crest<.12?'#b692ed39':colours[wave<375?0:2]||colours[0];
-          sheet.dot(p,size,colour);
+          const reach=smooth((front+3-p.d)/4);
+          if(!reach)continue;
+          const w=front-p.d;
+          const crest=Math.exp(-w*w/5)+.66*Math.exp(-((w-18)**2)/8);
+          const swell=smooth((f-2360)/28);
+          const returnWave=Math.exp(-((p.d-9-.24*(2387-f))**2)/2.6);
+          const a=p.fade*reach*(12+7*Math.cos(w*.91+p.j)+34*crest);
+          const b=41*swell*returnWave*smooth((16-p.d)/5);
+          const echo=clamp(.94-.078*p.i-.174*p.j+.35*Math.sin(f*.12+p.d));
+          const size=Math.min(53,a+b);
+          if(echo>0&&w>1)sheet.dot(p,size*(.76+echo*.28),accent);
+          sheet.dot(p,size*(1-echo*smooth((w-1)/4)),first);
         }
       });
     }finally{sheet.canvas.remove();}
@@ -231,5 +312,5 @@
     }finally{end(state,sheet);}
   }
 
-  return Object.freeze({sync,clear,transition,close,celebration});
+  return Object.freeze({sync,clear,transition,close,celebration,aperture,win});
 });
