@@ -22,6 +22,7 @@
   let track = window.ESCTrack;
   const timing = window.ESCTiming, particles = window.ESCParticles;
   const vienna = window.ESCVienna, copenhagen = window.ESCCopenhagen, moscow = window.ESCMoscow, dusseldorf = window.ESCDusseldorf, oslo = window.ESCOslo, lisbon = window.ESCLisbon, baku = window.ESCBaku, kyiv = window.ESCKyiv, telaviv = window.ESCTelAviv, liverpool = window.ESCLiverpool, rotterdam = window.ESCRotterdam, malmo = window.ESCMalmo, turin = window.ESCTurin, basel = window.ESCBasel, malmo24 = window.ESCMalmo2024, liverpoolV2 = window.ESCLiverpoolV2;
+  const bv2=window.ESCBaselV2,bv2Art=window.ESCBaselV2Art;
   const mv2=window.ESCMalmoV2Motion, mv2Map=window.ESCMalmoV2Map;
   const mv2Flags=new Set(['au','dk','fi','gb','gr','il','is','mk','mt','no','se']);
   let baselBackdrop=null;
@@ -32,9 +33,16 @@
   const isNarrow = () => matchMedia('(max-width:650px)').matches;
   const isMobile = () => isNarrow();
   function applyTheme(value,save=true) {
-    const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025'].includes(value)?value:'2016';
+    const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(value)?value:'2016';
     if(document.documentElement.dataset.theme==='2024-v2'&&theme!=='2024-v2')clearMV2();
+    if(bv2.visible()&&theme!=='2025-v2'){
+      bv2.clear($('broadcast'));bv2Art.clear($('broadcast'));
+    }
     document.documentElement.dataset.theme=theme;
+    if(theme==='2025-v2'){
+      $('broadcast').dataset.bv2View=cursor&&phase==='jury'?'board':'overview';
+      if(contest)bv2Delegation(contest.voters[onAirJury]||contest.voters[0]);
+    }
     if(theme==='2024-v2'){
       if(!isMobile()&&!reduced)mv2Map.preload();
       $('broadcast').dataset.mv2View=cursor&&phase==='jury'?'board':'overview';
@@ -49,7 +57,7 @@
     if(theme==='2013'&&!isMobile()&&!reduced)for(const id of ['malmoCrystalTexture','malmoRowErase','malmoRowReturn','malmoPlateCrystal']){const image=$(id);if(typeof image.decode==='function')image.decode().catch(()=>{});}
     if(theme==='2022'&&!isMobile()&&!reduced){prepareTurinCountry();prepareTurinWaves();}
     if(theme==='2013'&&!isMobile()&&!reduced)malmo.prepareCrystal($('malmoCrystalTexture'));
-    rows.forEach((row,id)=>{const tile=row.querySelector('.award-tile');(['2021','2022','2023','2023-v2','2024','2024-v2','2025'].includes(theme)?row:row.querySelector('.flag-slot')).append(tile);rotterdamCard(row,theme==='2021');const label=countryLabel(byId(id));row.querySelector('.country-name').textContent=label;row.querySelector('.award-fill').dataset.label=label;});
+    rows.forEach((row,id)=>{const tile=row.querySelector('.award-tile');(['2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(theme)?row:row.querySelector('.flag-slot')).append(tile);rotterdamCard(row,theme==='2021');const label=countryLabel(byId(id));row.querySelector('.country-name').textContent=label;row.querySelector('.award-fill').dataset.label=label;});
     soundPlayer.stop();
     if(contest){clearBroadcastInset();if(!busy){refreshGeometry();layout();}updateProgress();}
     if(theme!=='2024')clearMalmo24();
@@ -61,8 +69,9 @@
   applyTheme(savedTheme,false);
   const ranked = () => engine.rank(contest,scores,{phase:phase === 'jury' ? 'jury' : 'final',previousOrder:order,juryCount});
   const byId = id => contest.contestants.find(c => c.id === id);
-  function countryLabel(c) {const theme=document.documentElement.dataset.theme;if(theme==='2024-v2')return c.name.toUpperCase();return ['2009','2010','2011','2012','2017','2018','2021','2022','2025'].includes(theme)?(['2017','2018'].includes(theme)&&c.id==='nl'?'The Netherlands':c.id==='ba'?(['2011','2012'].includes(theme)?'Bosnia & Herzegovina':'Bosnia&Herzegovina'):c.name):c.id==='nl'?'THE NETHERLANDS':c.name.toUpperCase();}
+  function countryLabel(c) {const theme=document.documentElement.dataset.theme;if(theme==='2024-v2'||theme==='2025-v2')return c.name.toUpperCase();return ['2009','2010','2011','2012','2017','2018','2021','2022','2025'].includes(theme)?(['2017','2018'].includes(theme)&&c.id==='nl'?'The Netherlands':c.id==='ba'?(['2011','2012'].includes(theme)?'Bosnia & Herzegovina':'Bosnia&Herzegovina'):c.name):c.id==='nl'?'THE NETHERLANDS':c.name.toUpperCase();}
   function themeFlagFolder(theme) {
+    if(theme==='2025-v2')return 'flags';
     if(theme==='2023-v2')return 'flags-2023-v2';
     if(theme==='2025')return 'flags-2021';
     if(['2009','2015','2019','2021','2022'].includes(theme))return `flags-${theme}`;
@@ -138,7 +147,7 @@
       body.append(fill,name,total,inlineFlag);
       const shine = document.createElement('span'); shine.className = 'row-shine';
       const sparks = document.createElement('span'); sparks.className = 'spark-field'; shine.append(sparks);
-      row.append(body,flagSlot,shine);if(['2021','2022','2023','2023-v2','2024','2024-v2','2025'].includes(document.documentElement.dataset.theme))row.append(tile);rotterdamCard(row,document.documentElement.dataset.theme==='2021'); $('scoreboard').append(row); rows.set(c.id,row);
+      row.append(body,flagSlot,shine);if(['2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(document.documentElement.dataset.theme))row.append(tile);rotterdamCard(row,document.documentElement.dataset.theme==='2021'); $('scoreboard').append(row); rows.set(c.id,row);
     });
   }
   function layout() {
@@ -147,6 +156,11 @@
       const row = rows.get(c.id);
       row.style.transform = track.transformAt(i,mobile);
       row.style.zIndex = active.has(c.id) ? 5 : 1;
+      if(bv2.visible()){
+        row.dataset.name=c.name;
+        row.classList.toggle('bv2-leading',i===0&&scores[c.id]>0);
+        row.style.setProperty('--bv2-fit',String(bv2.labelFit(c.name)));
+      }
       if(mv2Visible()){
         row.style.clipPath='';
         row.classList.toggle('mv2-leading',i===0&&scores[c.id]>0);
@@ -172,7 +186,11 @@
   function syncBackdrop(rewind=false) {
     if(!baselBackdrop)baselBackdrop=basel.createBackdrop($('baselBackground'));
     baselBackdrop.sync(document.documentElement.dataset.theme==='2025',reduced);
-    for(const [id,theme] of [['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
+    if(bv2.visible()&&contest){
+      const voter=contest.voters[onAirJury]||contest.voters[0];
+      bv2Art.sync($('broadcast'),voter,'flags/'+voter.id+'.svg',liverpool.countryColours(voter.id),reduced);
+    }
+    for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
       const video=$(id);if(typeof video.play!=='function')continue;
       // Warm the selected theme's local clips before its first cue.
       video.preload=document.documentElement.dataset.theme===theme&&!isNarrow()&&!reduced?'auto':'none';
@@ -181,7 +199,8 @@
       if(rewind&&video.readyState>0)video.currentTime=0;
       const publicBackdrop=id==='moscowPublicBackground';
       const hostInset=['mv2Hosts','lv2Hosts','baselHosts','turinHosts','viennaHosts','stockholmHosts','lisbonHosts','kyivHosts','telavivHosts','liverpoolHosts','rotterdamHosts'].includes(id);
-      const visible=document.documentElement.dataset.theme===theme&&!isNarrow()&&(id==='mv2Hosts'?
+      const visible=document.documentElement.dataset.theme===theme&&!isNarrow()&&(id==='bv2Hosts'?
+        phase==='jury'&&['expanding','board'].includes($('broadcast').dataset.bv2View)&&$('broadcast').dataset.bv2Solo!=='true':id==='mv2Hosts'?
         phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.mv2View):id==='malmoBackground'?true:id==='malmoHosts'?phase==='jury'&&['intro','crystal'].includes($('broadcast').dataset.malmoView):id.endsWith('PublicHosts')?phase==='public':id==='turinBackground'||id==='telavivBackground'||id==='kyivBackground'||id==='bakuBackground'||id==='lisbonBackground'||id==='osloBackground'||id==='stockholmBackground'||(id==='bakuHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.bakuView):hostInset?phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.broadcastView):id==='dusseldorfBackground'||(id==='osloHosts'?phase==='jury'&&['intro','plates'].includes($('broadcast').dataset.osloView):id==='dusseldorfHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.dusseldorfView):(publicBackdrop?phase!=='jury':phase==='jury'))));
       // Ambient loops are independent of the voting clock. Presenter inserts
       // still pause and change speed with the reveal they belong to.
@@ -202,7 +221,7 @@
     }
   }
   function clearInset(preserveRotterdamFold=false) {
-    clearMalmo24();clearLiverpoolV2();clearMV2();
+    clearMalmo24();clearLiverpoolV2();clearMV2();if(bv2.visible())bv2.clear($('broadcast'));
     $('baselAwardCard').style.opacity='0';$('baselAwardCard').replaceChildren();
     $('broadcast').dataset.turinReaction='false';$('turinReaction').replaceChildren();
     clearMalmoInset();clearMoscowInset();clearDusseldorfInset();clearOsloInset();clearBakuInset();
@@ -341,8 +360,8 @@
 
   function sizeBoard() {
     const count=contest.contestants.length;
-    if(pendingBoard&&['2023-v2','2024-v2'].includes(document.documentElement.dataset.theme)){
-      const hidden=!isMobile()&&($('broadcast').dataset.broadcastView==='compact'||$('broadcast').dataset.mv2View==='compact');
+    if(pendingBoard&&['2023-v2','2024-v2','2025-v2'].includes(document.documentElement.dataset.theme)){
+      const hidden=!isMobile()&&($('broadcast').dataset.broadcastView==='compact'||$('broadcast').dataset.mv2View==='compact'||$('broadcast').dataset.bv2View==='compact');
       $('scoreboard').setAttribute('aria-hidden',String(hidden));$('scoreboard').inert=hidden;
     }
     $('broadcast').classList.toggle('roster-overflow',count>26);
@@ -424,7 +443,7 @@
     }
     // Set the completed colour underneath the opaque reveal. Retiring the
     // active face then blends straight to the result, even for zero points.
-    if(phase==='public'&&(v2Visible()||mv2Visible())){
+    if(phase==='public'&&(v2Visible()||mv2Visible()||bv2.visible())){
       for(const id of ids)if(revealed.has(id))rows.get(id).classList.add('public-done');
     }
     const fades=ids.flatMap(id=>['.award-tile','.award-fill'].map(selector=>{
@@ -3047,13 +3066,13 @@
       return true;
     }finally{faces.forEach(face=>face.remove());}
   }
-  async function v2Reorder(clock,token,recipient=null,twelve=false,malmoDuration=0) {
-    if(malmoDuration?!mv2Visible():!v2Visible())return batchReorder(clock,token,malmoDuration||liverpoolV2.timing.move);
+  async function v2Reorder(clock,token,recipient=null,twelve=false,conceptDuration=0) {
+    if(conceptDuration?!mv2Visible()&&!bv2.visible():!v2Visible())return batchReorder(clock,token,conceptDuration||liverpoolV2.timing.move);
     const next=ranked(),mobile=isMobile(),moves=[],echoes=[],wrapped=[];
     const distance=recipient?Math.abs(order.findIndex(c=>c.id===recipient)-next.findIndex(c=>c.id===recipient)):1;
     // The source shows a one-place swap. Longer custom climbs need more
     // travel time, without slowing the measured one-place433ms motion.
-    const duration=(malmoDuration||liverpoolV2.timing.move)+Math.min(500,Math.max(0,distance-1)*28);
+    const duration=(conceptDuration||liverpoolV2.timing.move)+Math.min(500,Math.max(0,distance-1)*28);
     // The displaced bar yields first. Its two halves share a single delay
     // at a column wrap. The recipient crosses in front three frames later.
     const motion={duration,delay:twelve?liverpoolV2.timing.rankLead:0,easing:'linear',commitStyles:false};
@@ -3062,7 +3081,7 @@
         const id=next[to].id,from=order.findIndex(c=>c.id===id);if(from===to)continue;
         const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
         if(!mobile&&id!==recipient&&Math.abs(from-to)===1&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn)){
-          const wrap=liverpoolV2.wrapFrames(track,from,to),echo=row.cloneNode(true);echo.classList.add(malmoDuration?'mv2-rank-echo':'lv2-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.transform=wrap.incoming[0].transform;echo.style.clipPath=wrap.incoming[0].clipPath;$('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
+          const wrap=liverpoolV2.wrapFrames(track,from,to),echo=row.cloneNode(true);echo.classList.add(bv2.visible()?'bv2-rank-echo':conceptDuration?'mv2-rank-echo':'lv2-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.transform=wrap.incoming[0].transform;echo.style.clipPath=wrap.incoming[0].clipPath;$('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
           moves.push(clock.animate(row,wrap.outgoing,motion),clock.animate(echo,wrap.incoming,motion));
         }else{
           const delay=motion.delay+(twelve&&id===recipient?liverpoolV2.timing.recipientLag:0);
@@ -3434,7 +3453,80 @@
     if(!await retireJuryAwards(clock,token,320,true))return;
     setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
   }
-  async function performMV2Public(event,token,clock){
+  function bv2Delegation(voter){
+    const city=voter.id==='ch'?'Basel':mv2Map.cityName(voter,window.ESCLiverpoolV2Geography);
+    bv2.delegation(voter,city,contest.format==='combined',onAirJury,contest.voters.length,flag);
+  }
+  function bv2OverviewEnabled(){return bv2.visible()&&!isMobile()&&!reduced&&order.length<=26;}
+  function bv2Preview(id,p){
+    const row=rows.get(id).cloneNode(true);
+    row.removeAttribute('role');row.removeAttribute('aria-label');row.style.transform='none';
+    row.classList.add('awarded');
+    const tile=row.querySelector('.award-tile'),total=row.querySelector('.score-total');
+    tile.style.clipPath='inset(0)';tile.style.opacity='1';tile.textContent=p;
+    total.textContent=String(scores[id]+p);total.dataset.digits=String(total.textContent.length);
+    return row;
+  }
+  async function bv2Board(awards,clock,token){
+    const stage=$('broadcast'),list=$('bv2List'),board=$('scoreboard');
+    const detailed=bv2.visible()&&!isMobile()&&!reduced&&stage.dataset.bv2View==='compact'&&order.length<=26;
+    const origins=new Map();
+    if(detailed)Array.from(list.children).forEach((row,i)=>{
+      const {left,top}=row.getBoundingClientRect();
+      origins.set(row.dataset.country,{left,top,column:i<5?0:1});
+    });
+    for(const [id,p] of awards){
+      scores[id]+=p;numberTo(id,scores[id]);v2Badge(id,p);
+    }
+    list.replaceChildren();board.inert=false;board.setAttribute('aria-hidden','false');
+    if(!detailed){
+      if(bv2.visible()){stage.dataset.bv2View='board';refreshGeometry();layout();}
+      syncBackdrop();return batchReorder(clock,token,570);
+    }
+    stage.dataset.bv2View='expanding';order=ranked();layout();syncBackdrop();
+    if(!await bv2.board(stage,clock,order.map(c=>rows.get(c.id)),origins,track)||token!==runToken)return false;
+    if(bv2.visible())stage.dataset.bv2View='board';
+    layout();return true;
+  }
+  async function performBV2(event,token,clock){
+    const stage=$('broadcast'),voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
+    if(event.type==='jury-small'||event.type==='jury-board'){
+      const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
+      if(event.type==='jury-small'){
+        clearInset();clearAwards();phase='jury';onAirJury=event.index;
+        setFeatured(voter,'Basel 2025 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
+        bv2Delegation(voter);tone('small');syncBackdrop();updateProgress();
+        if(!isMobile()&&bv2.visible()){
+          if(!await bv2.compact(stage,clock,awards,bv2Preview,reduced)||token!==runToken)return;
+          if(!isMobile()&&bv2.visible()&&stage.dataset.bv2View==='compact'){
+            pendingBoard={type:'jury-board',index:event.index};
+            setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
+          }
+        }
+      }
+      if(!await bv2Board(awards,clock,token))return;
+      pendingBoard=null;setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);return;
+    }
+    const id=Object.keys(ballot).find(id=>ballot[id]===12),row=rows.get(id);
+    const commit=()=>{
+      if(token!==runToken)return;
+      juryCount++;scores[id]+=12;numberTo(id,scores[id]);v2Badge(id,12,'twelve');
+    };
+    focusAward(id);tone('twelve');
+    if(bv2.visible()&&!isMobile()&&!reduced){
+      row.style.zIndex='9';
+      if(!await bv2.twelve(stage,clock,row,commit)||token!==runToken)return;
+    }else commit();
+    if(!await v2Reorder(clock,token,id,false,620))return;
+    focusAward(id);
+    if(!await clock.wait(36*bv2.frame)||token!==runToken)return;
+    if(bv2.visible()&&!isMobile()&&!reduced){
+      if(!await bv2.reaction(stage,clock,byId(id),voter,flag,liverpool.countryColours(id))||token!==runToken)return;
+    }
+    if(!await retireJuryAwards(clock,token,320,true))return;
+    setStatus(`${voter.name} · 12 points to ${byId(id).name} · ${juryCount}/${contest.voters.length} juries`);
+  }
+  async function performConceptPublic(event,token,clock){
     const id=event.id,amount=contest.televoteTotals[id],row=rows.get(id);
     clearAwards();focusAward(id);tone('public');setFeatured(byId(id),'Public vote','PUBLIC POINTS',amount);
     // Hand off the total while the points face covers the entire bar.
@@ -3446,10 +3538,11 @@
       tile.dataset.wide=String(amount>=1000);
       revealed.add(id);publicCount++;
     };
-    if(reduced)commit();
+    if(reduced||bv2.visible()&&isMobile())commit();
     else{
       row.style.zIndex='9';
-      if(!await mv2.publicAward(row,amount,clock,commit,isMobile())||token!==runToken)return;
+      const turn=bv2.visible()?window.ESCBaselV2Motion.publicAward(row,clock,commit):mv2.publicAward(row,amount,clock,commit,isMobile());
+      if(!await turn||token!==runToken)return;
     }
     if(!await v2Reorder(clock,token,id,false,720))return;
     focusAward(id);
@@ -3715,7 +3808,10 @@
       $('detailLabel').textContent='EUROPE HAS VOTED'; $('detailText').textContent=contest.publicOrderRule==='jury-ascending'?'Public points follow the jury standings, from last to first.':'Public points are announced from lowest to highest.';
       $('pointsTray').style.visibility='hidden';
       setStatus(contest.publicOrderRule==='jury-ascending'?'Public vote · Revealing in reverse jury order':'Public vote · Revealing the lowest public total first');
-      if(mv2OverviewEnabled()){
+      if(bv2OverviewEnabled()){
+        updateProgress();
+        await bv2.overview($('broadcast'),clock,order.map(c=>rows.get(c.id)),track.geometry.rowsPerColumn);
+      }else if(mv2OverviewEnabled()){
         updateProgress();
         await Promise.all([
           window.ESCMalmoV2Overview.enter(order.map(c=>rows.get(c.id)),clock,$('mv2Progress'),mv2),
@@ -3754,12 +3850,13 @@
     if(busy||cursor>=events.length)return;
     busy=true;updateControls();const token=runToken,clock=motion;
     const event=pendingBoard||events[cursor];
-    if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023','2023-v2','2024','2024-v2'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset(ballotTheme==='2021'&&event.index>0);updateProgress();}}
+    if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023','2023-v2','2024','2024-v2','2025-v2'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset(ballotTheme==='2021'&&event.index>0);updateProgress();}}
     if(!event.type.startsWith('jury-')){
       clearInset();
-      if(mv2Visible()&&event.type!=='public'){refreshGeometry();layout();}
+      if((mv2Visible()||bv2.visible())&&event.type!=='public'){refreshGeometry();layout();}
     }
     const turinCue=event.type.startsWith('jury-')&&ballotTheme==='2022';
+    const bv2Cue=event.type.startsWith('jury-')&&ballotTheme==='2025-v2';
     const mv2Cue=event.type.startsWith('jury-')&&ballotTheme==='2024-v2';
     const malmo24Cue=event.type.startsWith('jury-')&&ballotTheme==='2024';
     const baselCue=event.type.startsWith('jury-')&&ballotTheme==='2025';
@@ -3771,12 +3868,12 @@
     const kyivCue=event.type.startsWith('jury-')&&ballotTheme==='2017';
     const publicTheme=document.documentElement.dataset.theme;
     const modernPublic=event.type==='public'&&['2017','2018'].includes(publicTheme);
-    const stagedCue=event.type.startsWith('jury-')&&!['2016','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025'].includes(ballotTheme);
+    const stagedCue=event.type.startsWith('jury-')&&!['2016','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(ballotTheme);
     // Four canonical units keep theme changes from repeating or losing votes.
     // Stockholm consumes 1–7, 8 and 10 in its single opening reveal.
     let consumed=event.type==='jury-board'||event.type==='jury-small'&&!stagedCue?3:1;
-    try {await (mv2Cue?performMV2(event,token,clock):
-      event.type==='public'&&publicTheme==='2024-v2'?performMV2Public(event,token,clock):
+    try {await (bv2Cue?performBV2(event,token,clock):mv2Cue?performMV2(event,token,clock):
+      event.type==='public'&&['2024-v2','2025-v2'].includes(publicTheme)?performConceptPublic(event,token,clock):
       event.type==='public'&&publicTheme==='2023-v2'?performLiverpoolV2Public(event,token,clock):liverpoolV2Cue?performLiverpoolV2(event,token,clock):['public','public-start'].includes(event.type)&&publicTheme==='2024'?performMalmo24Public(event,token,clock):malmo24Cue?performMalmo24(event,token,clock):event.type==='public'&&publicTheme==='2025'?performBaselPublic(event,token,clock):baselCue?performBasel(event,token,clock):event.type==='public'&&publicTheme==='2022'?performTurinPublic(event,token,clock):turinCue?performTurin(event,token,clock):event.type==='public'&&publicTheme==='2021'?performRotterdamPublic(event,token,clock):rotterdamCue?performRotterdam(event,token,clock):event.type==='public'&&publicTheme==='2023'?performLiverpoolPublic(event,token,clock):liverpoolCue?performLiverpool(event,token,clock):event.type==='public'&&publicTheme==='2019'?performTelAvivPublic(event,token,clock):telavivCue?performTelAviv(event,token,clock):modernPublic?performModernPublic(event,token,clock,publicTheme):kyivCue?performKyiv(event,token,clock):lisbonCue?performLisbon(event,token,clock):stagedCue?(ballotTheme==='2009'?performMoscow(event,token,clock):ballotTheme==='2011'?performDusseldorf(event,token,clock):ballotTheme==='2010'?performOslo(event,token,clock):ballotTheme==='2012'?performBaku(event,token,clock):ballotTheme==='2013'?performMalmo(event,token,clock):performStaged(event,token,clock)):perform(event,token,clock));} catch(error) {console.error(error);if(token!==runToken)return;setStatus('The reveal was interrupted. Restart voting to try again.');playing=false;busy=false;clock.pause();updateControls();return;}
     if(token!==runToken)return;
     if(event.type==='jury-small'&&pendingBoard)consumed=0;
@@ -3805,6 +3902,7 @@
     soundPlayer.stop();
     runToken++;motion.cancel();motion=new window.ESCMotion.Controller({rate:Number($('speed').value),reduced});playing=false;busy=false;
     document.querySelectorAll('.flying-tile,.lv2-country-transition,.liverpool-country-transition,.turin-country-transition').forEach(n=>n.remove());
+    if(bv2.visible())bv2Art.clear($('broadcast'));
     clearInset();syncBackdrop(true);onAirJury=0;pendingBoard=null;
     contest=engine.createContest(data,options);refreshGeometry();const {mode,seed}=contest; scores=Object.fromEntries(contest.contestants.map(c=>[c.id,0]));
     order=[...contest.contestants];cursor=0;juryCount=0;publicCount=0;$('broadcast').dataset.malmo24PublicOrdinal='1';$('broadcast').dataset.baselPublicOrdinal='1';$('broadcast').dataset.liverpoolPublicOrdinal='1';phase='jury';active=new Set();revealed=new Set();
@@ -3827,14 +3925,14 @@
   async function skip() {
     if(!contest||busy)return;pause();pendingBoard=null;clearInset();$('broadcast').dataset.v2Overview='false';runToken++;motion.cancel();motion.resume();document.querySelectorAll('.lv2-country-transition,.liverpool-country-transition,.turin-country-transition').forEach(n=>n.remove());
     const token=runToken,clock=motion;busy=true;updateControls();
-    if(mv2Visible()){refreshGeometry();layout();}
+    if(mv2Visible()||bv2.visible()){refreshGeometry();layout();}
     if(phase==='jury') {
       scores={...contest.juryTotals};juryCount=contest.voters.length;phase='public';clearAwards();
       contest.contestants.forEach(c=>numberTo(c.id,scores[c.id]));
       phase='jury';
       // The ranked entrance already presents the jury order. Avoid
       // showing the finished board and then immediately dismantling it.
-      if(contest.format!=='combined'&&mv2OverviewEnabled()){
+      if(contest.format!=='combined'&&(mv2OverviewEnabled()||bv2OverviewEnabled())){
         order=ranked();layout();
       }else if(!await batchReorder(clock,token))return;
       phase='public';

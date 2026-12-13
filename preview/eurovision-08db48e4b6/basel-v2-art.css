@@ -1,0 +1,90 @@
+/* Basel V2 · nested, asymmetric hearts. Share the 100 × 105 silhouette
+   between the small flag settings and the full-frame voting sting. */
+.bv2-art,.bv2-curtain{display:none}
+[data-theme="2025-v2"] .broadcast{
+  --bv2-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 105' preserveAspectRatio='none'%3E%3Cpath d='M45 21C31 0 0 13 0 46C0 84 39 89 46 105C51 87 100 66 100 30C100 11 90 0 78 0C62 0 51 12 45 21Z'/%3E%3C/svg%3E");
+}
+[data-theme="2025-v2"] :is(.bv2-art,.bv2-curtain,.bv2-art canvas,.bv2-sting,.bv2-wash){
+  display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+[data-theme="2025-v2"] .bv2-art{
+  z-index:0;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse 54% 52% at 50% 117%,#432477,transparent),linear-gradient(#28203b,#2e1e4c);
+}
+[data-theme="2025-v2"] .bv2-wash{
+  overflow:hidden;opacity:0;transition:opacity 1.15s ease;
+  background:radial-gradient(ellipse 42% 56% at 10% 53%,#560ead,transparent),
+    radial-gradient(ellipse 40% 45% at 83% 82%,#79325a,transparent),
+    linear-gradient(150deg,#301d51 0%,#23133d 54%,#331248);
+}
+[data-theme="2025-v2"] [data-bv2-view="overview"] .bv2-wash,
+[data-theme="2025-v2"] [data-bv2-view="board"] .bv2-wash,
+[data-theme="2025-v2"] [data-bv2-view="expanding"] .bv2-wash{opacity:1}
+[data-theme="2025-v2"] .bv2-wash:before,[data-theme="2025-v2"] .bv2-wash:after{
+  content:"";position:absolute;inset:-25%;pointer-events:none;
+}
+[data-theme="2025-v2"] .bv2-wash:before{
+  background:radial-gradient(ellipse 25% 34% at 18% 23%,#496bc2,transparent),
+    radial-gradient(ellipse 23% 46% at 42% 10%,#5903d2,transparent),
+    radial-gradient(ellipse 22% 27% at 75% 48%,#783355,transparent),
+    radial-gradient(ellipse 22% 32% at 67% 27%,#5301ca,transparent),
+    radial-gradient(ellipse 28% 35% at 92% 11%,#5274c7,transparent);
+  animation:bv2-light 17s ease-in-out infinite alternate;
+}
+@keyframes bv2-light{
+  0%{transform:translate3d(0,0,0)}
+  42%{transform:translate3d(9%,4%,0)}
+  100%{transform:translate3d(-14%,8%,0)}
+}
+[data-theme="2025-v2"] .bv2-wash:after{
+  opacity:0;transition:opacity .76s ease;
+  background:radial-gradient(ellipse 30% 55% at 24% 68%,#3967af,transparent),
+    radial-gradient(ellipse 40% 43% at 68% 24%,#41528e,transparent),linear-gradient(145deg,#242f73,#18234f);
+}
+[data-theme="2025-v2"] [data-bv2-win="true"]:not([data-bv2-view="overview"]) .bv2-wash:after{opacity:1}
+[data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart){
+  background:none!important;box-shadow:none;border:0;border-radius:0;overflow:visible;isolation:isolate;
+}
+[data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart):before,
+[data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart):after,
+[data-theme="2025-v2"] :is(.score-row .flag-slot>.flag-image,.bv2-heart>img){
+  display:block;position:absolute;inset:9% auto auto 11%;width:81%;height:81%;max-height:none;
+  border-radius:0;border:0;box-shadow:none;object-fit:cover;pointer-events:none;
+  -webkit-mask:var(--bv2-shape) center/100% 100% no-repeat;
+  mask:var(--bv2-shape) center/100% 100% no-repeat;
+}
+[data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart):before{
+  content:"";inset:0;width:100%;height:100%;background:#1c1b24;
+}
+[data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart):after{
+  content:"";z-index:1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 105' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' fill-opacity='.48' d='M20 75C-4 42 22 5 46 28C61 4 84 2 95 30C91 1 63 -4 46 22C23 1 -10 43 20 75Z'/%3E%3C/svg%3E") center/100% 100%,
+    radial-gradient(ellipse 52% 40% at 52% 47%,#ffcddd6b,transparent),
+    linear-gradient(125deg,#eee3ff2b,transparent 70%);
+}
+[data-theme="2025-v2"] .score-row .flag-slot>.flag-image{transform:rotate(-2deg)}
+[data-theme="2025-v2"] .score-row .flag-slot>.flag-image:is([data-country="au"],[data-country="nz"],[data-country="us"],[data-country="pt"]){object-position:18% 50%}
+[data-theme="2025-v2"] :is(.score-row .flag-slot>.flag-image,.bv2-heart>img,.bv2-emblem>img)[data-country="ch"]{
+  background:red;object-fit:contain;
+}
+[data-theme="2025-v2"] .bv2-emblem{
+  position:absolute;inset:50% auto auto 50%;width:39.79%;height:74.44%;translate:-50% -50%;
+  background:#1b191f;transform:scale(.445);
+  -webkit-mask:var(--bv2-shape) center/100% 100% no-repeat;
+  mask:var(--bv2-shape) center/100% 100% no-repeat;
+}
+[data-theme="2025-v2"] .bv2-emblem>img,[data-theme="2025-v2"] .bv2-emblem>i{
+  position:absolute;inset:50% auto auto 50%;width:100%;height:100%;translate:-50% -50%;object-fit:cover;
+  transform:scale(.62);-webkit-mask:inherit;mask:inherit;
+}
+[data-theme="2025-v2"] .bv2-emblem>i{background:#1b191f;transform:scale(0)}
+[data-theme="2025-v2"] .bv2-curtain{z-index:2}
+[data-theme="2025-v2"] .bv2-curtain.bv2-out{z-index:9}
+[data-theme="2025-v2"].reduced-motion .bv2-wash:before{animation:none}
+[data-theme="2025-v2"].reduced-motion :is(.bv2-wash,.bv2-wash:after){transition:none}
+@media(prefers-reduced-motion:reduce){
+  [data-theme="2025-v2"] .bv2-wash:before{animation:none}
+  [data-theme="2025-v2"] :is(.bv2-wash,.bv2-wash:after){transition:none}
+}
+
+[data-theme="2025-v2"] .bv2-heart>img:is([data-country="au"],[data-country="nz"],[data-country="us"],[data-country="pt"]){object-position:18% 50%}

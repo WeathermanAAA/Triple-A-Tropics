@@ -21,18 +21,31 @@
     740,869,592,871,607,498,426,655,702,960,609,592,480];
   const whiteAdvances=[578,609,584,638,552,530,642,678,309,514,621,524,769,
     669,688,602,688,622,560,560,668,564,819,578,535,542];
-  function labelFit(text,overview=false) {
+  function labelWidths(text) {
     let blue=0,white=0;
     for(const ch of text.toUpperCase().normalize('NFD').replace(/\p{Mark}/gu,'')){
       const i=ch.charCodeAt(0)-65;
       blue+=61+(advances[i] || (ch===' '?277:700));
       white+=60+(whiteAdvances[i] || (ch===' '?200:700));
     }
-    // The overview has larger lettering and a wider public award.
-    // On the 603px public row the name starts at 73 and the tile at 393.
-    // Leave room for the final tracking contraction next to the tile.
-    if(overview)return 302/Math.max(302,34*blue/1000);
-    return 312/Math.max(312,31.8*blue/1000,33.6*white/1000);
+    return {blue:blue/1000,white:white/1000};
+  }
+  function fit({blue,white},overview) {
+    // On the 603px public row the name starts at 79 and the tile at 393.
+    if(overview)return 300/Math.max(300,34*blue);
+    return 312/Math.max(312,31.8*blue,33.6*white);
+  }
+  function labelFit(text,overview=false) {
+    return fit(labelWidths(text),overview);
+  }
+
+  // A long name can fit at rest but disappear behind the rising badge
+  // when its final letters arrive first. Scale only the extra tracking.
+  function awardSpacing(text,jury){
+    const widths=labelWidths(text), size=jury?33.6:34;
+    const lane=(jury?317:309)/fit(widths,!jury);
+    const room=lane/size-(jury?widths.white:widths.blue);
+    return clamp(room/(.23*Math.max(1,text.length-1)));
   }
 
   // Upper edge of the reaction panel in the 1080-line master. Most of
@@ -95,12 +108,12 @@
   // tilt must rotate this entire prism, including its shared edge.
   // The white 526px face opens 6px wider to the right of the fixed flag.
   const whitePose = 'translateX(.576923%) scaleX(1.01153846)';
-  function turn(poses, next, depth='1.5625cqw') {
+  function turn(poses, next, depth='1.5625cqw',mobile=false) {
     // Both faces share the very same projected top/bottom edge, even while
     // the twelve narrows to 515px and the winning face opens out to 526px.
     const frames = path(poses, (angle, tilt=0, x=0, width=520, y=0) => ({
       transform:'translate3d('+x/19.2+'cqw,'+y/19.2+'cqw,0) scaleX('+width/520+') ' +
-        'perspective(47cqw) rotateZ(' + tilt + 'deg) translateZ(-'+depth+') rotateX(' +
+        'perspective('+(mobile?'440px':'47cqw')+') rotateZ(' + tilt*(mobile ? .42 : 1) + 'deg) translateZ(-'+depth+') rotateX(' +
         (angle - (next ? 90 : 0)) + 'deg) translateZ('+depth+')',
       opacity:(next ? angle === 0 : angle === 90) ? 0 : 1
     }));
@@ -205,6 +218,7 @@
     const rise=white?2:8, crest=white?9:14, erase=white?11:17;
     // The word is complete several frames before tracking settles.
     const spacing=white?whiteSpacing:blueSpacing;
+    const spread=white?awardSpacing(text,darkInk):1;
     const write=spacing[0][0], end=spacing.at(-1)[0];
     return [
       play(outline,start+rise,start+crest,[
@@ -223,18 +237,30 @@
         if (moving>0 && moving<1) outline.style.translate=(-(white?10:14)*moving)+'% 0';
         const f=clamp((t-write)/(white?12:11));
         const n=t<write||t>=end?0:Math.min(count,1+Math.floor(f*count));
-        solid(count-n,count,tracking(spacing,t));
+        solid(count-n,count,spread*tracking(spacing,t));
       })
     ];
   }
 
   // f1826–50: the large hollow total slides in, then 215 is inked
   // 5, 15, 215. A two-digit score shares the same final landing time.
-  function score({body,layer,play},start,white=false,darkInk=white) {
+  // In the overview, the leftmost hollow glyph always stops the same
+  // distance from the other digits. The slide itself has a fixed travel
+  // in source pixels, independent of digit count (Sweden, Australia).
+  const rankSlide=path([[0,130],[2,119],[3,80],[4,28],[5,18],[6,12],[8,5],[11,0]],
+    x=>({transform:'translate3d('+x/19.2+'cqw,0,0)'}));
+  const rankBeats=[
+    {erase:[20],write:[23]},                    // Germany, f363–366
+    {erase:[17,23],write:[20,26]},              // Australia, f348–357
+    {erase:[16,20,23],write:[20,23,27]},        // Sweden, f340–351
+    {erase:[14,17,20,23],write:[17,20,23,27]}
+  ];
+  function score({body,layer,play},start,{white=false,darkInk=white,overview=false}={}) {
     const total=body.querySelector('.score-total'), text=total.textContent;
     const digits=layer(body,'digits'), ink=layer(body,'total-ink');
     const hollow=run(layer,digits,text),solid=run(layer,ink,text);
-    const count=text.length, finish=white?24:25;
+    const count=text.length, beats=overview&&rankBeats[count-1];
+    const finish=beats?beats.write.at(-1):white?24:25;
     if(darkInk)digits.classList.add('m24v-dark');
     // The 215 outline already peeks in at f1826. Use the actual width
     // of the digits so one- and four-digit totals enter from the same edge.
@@ -245,9 +271,10 @@
     // Fit the same right-to-left cadence to other score lengths.
     const beat=(times,i)=>count===times.length?times[i]:
       Math.round(times.at(-1)-(count-1-i)*Math.min(5,11/count));
-    const eraseAt=Array.from(text,(_,i)=>beat(erase,i));
-    const writeAt=Array.from(text,(_,i)=>beat(write,i));
+    const eraseAt=beats?beats.erase:Array.from(text,(_,i)=>beat(erase,i));
+    const writeAt=beats?beats.write:Array.from(text,(_,i)=>beat(write,i));
     return [
+      overview?play(digits,start,start+11,rankSlide):
       play(digits,start+slide[0][0],start+slide.at(-1)[0],path(slide,x=>({
         transform:'translate3d('+x*100+'%,0,0)'
       }))),
@@ -266,6 +293,7 @@
 
   // Ranked overview, Sweden f298–351. Reuse the score ink and the
   // cleanup path of the working rows, including if playback is reset.
+  const rankSpacing=[[68,.17],[73,.159],[75,.12],[77,.037],[79,.012],[84,0]];
   function overviewRow(row,clock,lag,geometry) {
     return scene(row,clock,lag*frame,fx=>{
       const {body,layer,play}=fx;
@@ -275,17 +303,17 @@
       const hollow=run(layer,outline,Array.from(text).slice(0,visible).join(''));
       const solid=run(layer,ink,text);
       return completed([
-        ...geometry(fx), ...score(fx,78),
-        play(outline,51,59,path([[51,109],[53,85],[55,63],[56,32],[57,8],[59,0]],
+        ...geometry(fx), ...score(fx,78,{overview:true}),
+        play(outline,51,59,path([[51,109],[53,81],[54,66],[55,37],[56,13],[57,3],[59,0]],
           y=>({transform:'translateY('+y+'%)'}))),
         // The outline recedes from the right. The smaller characters
-        // fill from that same end while the word closes up.
+        // fill from that same end: N at f314, EN at f316, SWEDEN at f325.
         play(name,0,87,fade(0,1),'steps(1,end)',ms=>{
           const t=frameAt(ms),gone=clamp((t-62)/12);
-          const n=t<69||t>=87?0:1+Math.floor((count-1)*clamp((t-69)/10));
+          const n=t<68||t>=87?0:t>=79?count:1+Math.floor((count-1)*Math.min(.999,(t-68)/10));
           hollow(0,Math.max(0,visible-Math.round(gone*visible)));
           if(gone>0&&gone<1)outline.style.translate=(-7*gone)+'% 0';
-          solid(count-n,count,tracking([[0,.17],[68,.17],[72,.12],[76,.038],[81,.006],[87,0]],t));
+          solid(count-n,count,tracking(rankSpacing,t));
         })
       ]);
     });
@@ -460,14 +488,16 @@
   // The concept shows the jury turn. Reuse both of its adjoining faces
   // for the public result, fitted to the 64px overview or 31px phone row.
   function twelve(row,clock,commit) {
-    return foldAward(row,clock,commit,12);
+    return foldAward(row,clock,commit,12,{jury:true});
   }
   function publicAward(row,points,clock,commit,mobile) {
-    return foldAward(row,clock,commit,points,mobile?'15.5px':'1.666667cqw');
+    return foldAward(row,clock,commit,points,{mobile});
   }
-  async function foldAward(row,clock,commit,points,publicDepth) {
-    const jury=!publicDepth;
-    const pivot=(poses,next)=>turn(poses,next,publicDepth);
+  async function foldAward(row,clock,commit,points,{jury=false,mobile=false}) {
+    // Phones have one wide, shallow column. Keep the projected corners
+    // inside the adjacent row gaps throughout the two turns.
+    const depth=jury?'1.5625cqw':mobile?'15.5px':'1.666667cqw';
+    const pivot=(poses,next)=>turn(poses,next,depth,mobile);
     return scene(row,clock,0,async fx=>{
       // f1775–1808. The flag stays in place. Commit only while the
       // full points face hides the old total and the name.
@@ -522,7 +552,7 @@
           [40,.14],[46,.55],[50,.95],...(jury?[[55,.97]]:[[54,.74],[60,0]])
         ],a=>({boxShadow:jury?'0 0 .5cqw rgba(250,242,255,'+a+')':
           '0 0 .46cqw rgba(255,110,234,'+(a*.45)+')'}))),
-        ...lettering(fx,0,true,jury), ...score(fx,18,true,jury), ...badge(fx,20,points)
+        ...lettering(fx,0,true,jury), ...score(fx,18,{white:true,darkInk:jury}), ...badge(fx,20,points)
       ]);
     });
   }

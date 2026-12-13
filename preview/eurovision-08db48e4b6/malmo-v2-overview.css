@@ -32,12 +32,13 @@
   inset:0;z-index:4;background:linear-gradient(#fefeff,#d5d4ef);
 }
 [data-theme="2024-v2"] .mv2-overview-entering .m24v-outline {
-  font:810 4.12cqw/1 var(--mv2-bold);letter-spacing:.066em;
-  color:transparent;-webkit-text-stroke:.12cqw white;
+  font:810 4.42cqw/1 var(--mv2-bold);letter-spacing:.095em;
+  color:transparent;-webkit-text-stroke:.144cqw white;
 }
 [data-theme="2024-v2"] .mv2-overview-entering .m24v-digits {
-  font-size:2.45cqw;right:3.1%;color:transparent;-webkit-text-stroke:.105cqw white;
+  font-size:2.65cqw;right:2.4%;color:transparent;-webkit-text-stroke:.126cqw white;
 }
+[data-theme="2024-v2"] .mv2-overview-entering .m24v-digits .m24v-letter{width:.64em}
 [data-theme="2024-v2"] .mv2-overview-entering .score-total[data-digits="4"] ~ .m24v-digits {
   font-size:1.8cqw;
 }

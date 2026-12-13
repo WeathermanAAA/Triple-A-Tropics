@@ -82,8 +82,10 @@
   display:flex;justify-content:flex-end;align-items:center;box-shadow:none
 }
 [data-theme="2024-v2"] .score-row .row-body .score-total[data-digits="4"]{font-size:1.61cqw;letter-spacing:.03em}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.country-name,.m24v-name-ink){font-size:1.77cqw}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.score-total,.m24v-total-ink){font-size:2cqw}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.country-name,.m24v-name-ink){
+  left:5.7554%;font-size:1.77cqw;
+}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.score-total,.m24v-total-ink){font-size:2.08333cqw}
 [data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){font-size:1.61cqw;letter-spacing:.03em}
 /* The white face projects 6px beyond its row. Anchor every jury badge
    to the row itself, 112px from its end in the 564px master. */

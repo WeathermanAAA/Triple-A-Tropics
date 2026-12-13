@@ -1,3 +1,5 @@
+_2026-12-13 — Updated the unlisted Eurovision preview from simulator d7e0040. Added Basel 2025 V2 and refined the Malmö 2024 V2 ranked entrance, flag reveal and public turns. Checked desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-basel-v2._
+
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator 7fb2b10. Refined the Malmö 2024 V2 ranked entrance against Rietveld’s frames, adapted the jury turn for public awards and aligned all ten jury badges. Checked on desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-malmo-public._
 
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator ef503b8. Refined Malmö 2024 V2 country transitions, map zoom, lettering and light sweeps against Rietveld’s frames. Checked on desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-malmo-atlas._

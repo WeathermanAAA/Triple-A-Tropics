@@ -50,7 +50,9 @@
     // In CSS perspective the projected far edge is divided by h/far.
     // Solve for its unprojected width first. Underlap the white end by
     // two master pixels so antialiasing never opens a line of background.
-    const width=r-x+2,ratio=h/far;
+    // Retract that underlap with the end cap. It must be gone by f304,
+    // or the settled row shrinks when its temporary transform is released.
+    const width=r-x+Math.min(2,Math.max(0,(775-r)/15)),ratio=h/far;
     const tilt=Math.atan((top-y)/width),angle=Math.atan((1-far/h)*576/width);
     return {transform:shift(x-351,y-82)+' skewY('+tilt+'rad) perspective(30cqw) rotateY('+
       angle+'rad) scale('+width*ratio/(556*Math.cos(angle))+','+h/64+')',opacity:r-x<=1?0:1};
@@ -113,11 +115,16 @@
       play(body,51,73,plateFrames),
       play(pearl,54,63,path([[300,100,0],[301,94,.95],[304,83,.8],[305,77,.75],
         [306,44,.61],[307,16,.24],[309,0,0]],(x,opacity)=>({transform:'translateX('+x+'%)',opacity}))),
-      play(tab,71,109,path([[317,0],[319,11],[321,17],[325,23],[329,31],[333,38],[337,45],[341,47],[355,47]],
+      // Follow the moving hinge. Sweden's cross emerges at x324, swings
+      // out to x306, then recoils 5px as the reverse side folds away.
+      play(tab,71,109,path([[317,0],[319,11],[321,17],[325,23],[328,27],
+        [331,34],[335,41],[338,45],[339,31],[341,9],[346,6],[355,0]],
         w=>({transform:'scaleX('+w/47+')'}))),
-      play(flag,80,109,path([[326,0,.95],[327,.02,.95],[333,.2,.9],[337,.5,.8],
-        [339,.73,.75],[341,.78,.74],[345,.84,.8],[349,.92,.91],[355,1,1]],
-        (w,h)=>({transform:'scale('+w+','+h+')'})))
+      play(flag,80,109,path([[326,326,0,46],[328,324,1,44],[330,320,4,43],
+        [333,313,10,41],[335,310,15,38],[337,307,22,37],[338,306,27,35],
+        [339,309,34,35],[341,311,33,35],[343,311,34,35],[345,310,36,37],
+        [349,307,42,42],[353,304,47,46],[355,304,47,47]],
+        (x,w,h)=>({transform:'translateX('+(x-304)*100/47+'%) scale('+w/47+','+h/47+')'})))
     ];
   }
 

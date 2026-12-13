@@ -1,0 +1,32 @@
+/* Temporary faces for the three Basel entrances, in scoreboard coordinates. */
+[data-theme="2025-v2"] :is(.bv2-row-face,.bv2-row-pale,.bv2-row-dark,.bv2-row-script,.bv2-row-title,.bv2-row-digits,.bv2-row-flare){
+  position:absolute;inset:0;overflow:hidden;pointer-events:none
+}
+[data-theme="2025-v2"] .bv2-row-face{background:inherit;z-index:5}
+[data-theme="2025-v2"] .bv2-row-dark{background:linear-gradient(#292238,#1d192a)}
+[data-theme="2025-v2"] .bv2-row-pale{background:linear-gradient(#d3c4f8,#c8b8ee)}
+[data-theme="2025-v2"] .bv2-row-title{
+  display:flex;align-items:center;overflow:visible;color:#dfa6ce;white-space:nowrap;
+  transform-origin:left center;font:italic 500 4.79cqw/1 var(--bv2-serif);letter-spacing:.006em;text-transform:none
+}
+[data-theme="2025-v2"] :is(.bv2-row-end-blue,.bv2-row-end-shadow){
+  position:absolute;inset:0 0 0 auto;width:19.230769%;pointer-events:none;z-index:6;background:#509fe0
+}
+[data-theme="2025-v2"] .bv2-row-end-shadow{background:linear-gradient(#251e35,#1f192c)}
+[data-theme="2025-v2"] .bv2-row-digits{
+  display:flex;justify-content:center;align-items:center;color:#211c36;padding-right:.08em;font:inherit;letter-spacing:inherit
+}
+[data-theme="2025-v2"] .bv2-row-digits:after{content:attr(data-ink)}
+[data-theme="2025-v2"] .bv2-row-flight{
+  position:absolute;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:110;
+  width:2.5cqw;height:3.4375cqw;background:#509fe0;color:white;
+  font:900 1.5625cqw/1 var(--bv2-sans);letter-spacing:-.03em;will-change:transform;box-shadow:0 0 .32cqw #11204947
+}
+[data-theme="2025-v2"] .bv2-row-wash{
+  position:absolute;inset:0 19.230769% 0 0;pointer-events:none;overflow:hidden;
+  background:var(--bv2-blue)
+}
+[data-theme="2025-v2"] .bv2-row-flare{
+  background:radial-gradient(ellipse 13% 85% at 4% 30%,#83dbf5aa,transparent),
+    radial-gradient(ellipse 30% 55% at 0 105%,#83dbf577,transparent)
+}
