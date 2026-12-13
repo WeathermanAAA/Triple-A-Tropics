@@ -1,75 +1,45 @@
-/* These faces only exist during the opening of the Malmö V2 overview. */
-[data-theme="2024-v2"] .score-row.mv2-overview-entering {
-  overflow: visible;
-}
+/* The overview has a 603 × 64 slot and a 47px flag. Put the
+   number, depth and real country face in the same local coordinates. */
 [data-theme="2024-v2"] .mv2-overview-entering .row-body {
-  overflow: hidden;
-  transform-origin: 0 50%;
+  transform-origin:left top;
 }
-[data-theme="2024-v2"] .mv2-rank-tab {
-  position: absolute;
-  inset: 13.25% auto 13.25% 0;
-  width: 7.8%;
-  background: linear-gradient(#433cd4,#231e9d);
-  transform-origin: right center;
-  pointer-events: none;
+[data-theme="2024-v2"] .mv2-overview-entering .flag-slot {
+  transform-origin:left center;
 }
-[data-theme="2024-v2"] .mv2-rank-unit {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  transform-origin: left top;
+[data-theme="2024-v2"] :is(.m24v-rank-side,.m24v-rank-end,.m24v-rank-tab,.m24v-rank-pearl,.m24v-rank-reflection) {
+  position:absolute;pointer-events:none;transform-origin:left top;
 }
-[data-theme="2024-v2"] .mv2-rank-side {
-  position: absolute;
-  left: 10.6%;
-  width: 15%;
-  top: -43%;
-  bottom: 0;
-  transform-origin: left center;
-  clip-path: polygon(0 30%,100% 0,100% 49%,0 100%);
-  background: linear-gradient(163deg,#5753e2 9%,#3024ba 40%,#21188b 73%,#3329ac);
+[data-theme="2024-v2"] .m24v-rank-tab {
+  inset:13.333% auto 13.333% 0;width:7.801418%;
+  background:linear-gradient(#433cd4,#231e9d);
+  transform-origin:right center;
 }
-[data-theme="2024-v2"] .mv2-rank-reflection {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg,#faf9ff,#b1b2ee);
+[data-theme="2024-v2"] .m24v-rank-side {
+  top:-4.166667cqw;left:0;width:8.5cqw;height:10cqw;
+  background:linear-gradient(155deg,#4945de 26%,#2a24a3 48%,#191566 64%,#201675 78%);
 }
-[data-theme="2024-v2"] .mv2-rank-end {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 10.78%;
-  display: grid;
-  place-items: center;
-  font-size: 2.08cqw;
-  font-weight: 900;
-  line-height: 1;
-  color: #171035;
-  background: linear-gradient(140deg,white,#d3d2ef);
-  box-shadow: 0 0 .36cqw #e1dfff88;
-  transform-origin: left;
+[data-theme="2024-v2"] .m24v-rank-reflection {
+  inset:0;background:linear-gradient(145deg,#f9f9ff,#d5d3f8 44%,#9c9cd6);
 }
-[data-theme="2024-v2"] :is(.mv2-rank-title,.mv2-rank-digits) {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  color: transparent;
-  font-size: 4.12cqw;
-  letter-spacing: .035em;
-  line-height: 1;
-  font-weight: 800;
-  text-transform: uppercase;
-  white-space: nowrap;
-  -webkit-text-stroke: .115cqw white;
-  pointer-events: none;
-  z-index: 2;
+[data-theme="2024-v2"] .m24v-rank-end {
+  top:0;left:0;width:3.4375cqw;height:100%;z-index:3;
+  display:grid;place-items:center;color:#151136;
+  font:900 2.08cqw/1 var(--mv2-bold);
+  background:linear-gradient(143deg,#fff,#d0cfec);
+  box-shadow:0 0 .34cqw #e1dfff70;
 }
-[data-theme="2024-v2"] .mv2-rank-digits {
-  left: auto;
-  right: 2%;
-  font-size: 2.58cqw;
-  -webkit-text-stroke-width: .08cqw;
+[data-theme="2024-v2"] .m24v-rank-pearl {
+  inset:0;z-index:4;background:linear-gradient(#fefeff,#d5d4ef);
 }
+[data-theme="2024-v2"] .mv2-overview-entering .m24v-outline {
+  font:810 4.12cqw/1 var(--mv2-bold);letter-spacing:.066em;
+  color:transparent;-webkit-text-stroke:.12cqw white;
+}
+[data-theme="2024-v2"] .mv2-overview-entering .m24v-digits {
+  font-size:2.45cqw;right:3.1%;color:transparent;-webkit-text-stroke:.105cqw white;
+}
+[data-theme="2024-v2"] .mv2-overview-entering .score-total[data-digits="4"] ~ .m24v-digits {
+  font-size:1.8cqw;
+}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .mv2-progress>span{transform-origin:left center}
+html:not([data-theme="2024-v2"]) :is(.m24v-rank-end,.m24v-rank-side,.m24v-rank-tab,.m24v-rank-pearl){display:none}

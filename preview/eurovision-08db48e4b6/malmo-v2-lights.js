@@ -100,24 +100,65 @@
     });
   }
   const palettes = new Map();
+
+  // Overview, f246–391. Both halves play the same spectrum, offset
+  // from the outside in. Left-hand bands travel up, right-hand bands
+  // travel down. The middle band belongs to the descending half.
+  const spectrum = [
+    [246,0x1b138a],[265,0x1b138a],[268,0x1d198e],[270,0x25309b],
+    [272,0x3b63b4],[275,0x5195ca],[276,0x4f91c4],[278,0x3e649a],
+    [280,0x31427a],[282,0x334177],[284,0x5a3d89],[286,0xa536ac],
+    [288,0xc636ba],[290,0xc237bc],[292,0xa538c4],[294,0x8d3bcc],
+    [296,0x883ccf],[298,0x7343cd],[300,0x5452cc],[302,0x5059cb],
+    [310,0x5059cb],[314,0x548bd0],[318,0x569dd1],[322,0x58dfd1],
+    [324,0x58dfcc],[328,0x5edda6],[330,0x70df84],[332,0x9bdf53],
+    [334,0x9bdf53],[336,0x79ac76],[338,0x4c5ca3],[340,0x5054b0],
+    [346,0x5060d2],[349,0x5269da],[353,0x7f96ef],[355,0x7288e5],
+    [358,0x49499b],[360,0x41438b],[362,0x484391],[366,0xb639bf],
+    [368,0xae38c0],[372,0x723aca],[376,0x633fca],[380,0x4049c5],
+    [386,0x3942c0],[393,0x3046b0],[399,0x2f4daf],[405,0x3442bc],
+    [413,0x232ba6],[421,0x2122aa],[430,0x2122aa]
+  ];
+  const overviewTimes = spectrum.map(([f])=>f);
+  const overviewColours = spectrum.map(([,rgb])=>[rgb>>16,(rgb>>8)&255,rgb&255]);
+  const afterglow = [40,40,155], falloff = [.58,.36,.36];
+  const overviewWidths = [
+    [246,227],[251,232],[258,234],[265,232],[270,231],[276,235],
+    [279,250],[282,262],[284,262],[288,256],[294,245],[300,232],
+    [306,218.5],[312,205],[318,192],[324,180],[330,169.3],[336,160],
+    [342,152.7],[348,146.6],[354,141.7],[360,137.7],[364,136],[391,136]
+  ];
   function paint(ctx, image, runs, strips, at, pitch) {
+    const stops = strips ? times : overviewTimes;
+    const zoom = Math.min(1,Math.max(0,(at-280)/62));
+    const scan = Math.min(14,2130/pitch);
     const pixels = image.data;
     for (let i=0; i<lag.length; i++) {
       const left = Math.max(0,width/2+(i-7.5)*pitch);
       const x1 = Math.floor(left);
       const x2 = Math.min(width,Math.ceil(width/2+(i-6.5)*pitch));
       if (x2 <= x1) continue;
+      const lead = Math.abs(i-7)*mix(3.93,3.48,zoom);
+      const slope = i<7 ? scan : -scan;
+      // The final blue and pink peaks are already fading in the centre
+      // by the time the flags come in. The outer columns stay bright.
+      const tail = strips ? 0 : Math.max(0,1-Math.abs(i-7)/4) *
+        Math.min(1,Math.max(0,(at-339)/17));
       for (let y=0; y<height; y++) {
-        const t = Math.max(0,Math.min(46, at-start-lag[i]-12.5*(1-(y+.5)/height)));
+        const v = (y+.5)/height;
+        const t = strips ? Math.max(0,Math.min(46,at-start-lag[i]-12.5*(1-v))) :
+          Math.max(246,at+lead+slope*(v-.5));
         let k=1;
-        while (times[k] < t) k++;
-        const a = strips[i][y][k-1], b = strips[i][y][k];
-        const fraction = (t-times[k-1]) / (times[k]-times[k-1]);
+        while (stops[k] < t) k++;
+        const colours = strips ? strips[i][y] : overviewColours;
+        const a = colours[k-1], b = colours[k];
+        const fraction = (t-stops[k-1]) / (stops[k]-stops[k-1]);
         // Share the fractional edge pixel so even a slow push moves at
         // subpixel precision without blurring the rest of either band.
         const first=width*y+x1, last=width*y+x2-1;
         for (let c=0;c<3;c++) {
-          const value=mix(a[c],b[c],fraction);
+          const light=mix(a[c],b[c],fraction);
+          const value=tail ? mix(light,afterglow[c],tail*falloff[c]) : light;
           pixels[first*4+c]=mix(value,pixels[first*4+c],left-x1);
           if (last>first) pixels[last*4+c]=value;
         }
@@ -126,6 +167,47 @@
       }
     }
     ctx.putImageData(image,0,0);
+  }
+
+  // The inset opens independently of the column pitch. Two soft pools
+  // of magenta cross the centre, first up, then down. They add to the
+  // moving colours, turning the green bands almost white around f330.
+  async function overview(field,layer,clock,canvas,ctx,image,runs) {
+    layer.className='mv2-overview-light';
+    const screen=document.createElement('div'), glow=document.createElement('div');
+    const shade=document.createElement('div');
+    screen.className='mv2-overview-screen';
+    glow.className='mv2-overview-glow';
+    shade.className='mv2-overview-shade';
+    screen.append(canvas,glow,shade);
+    layer.append(screen);
+    const timing={duration:145*frame,easing:'linear',commitStyles:false};
+    const iris=[[246,192],[251,182],[257,178],[264,176],[270,165],[274,147],
+      [276,129],[277,115],[278,95],[279,64],[280,35],[281,18],[282,8],[284,0]];
+    const bloom=[[246,0,0],[288,0,60],[294,.97,33],[300,1,0],[307,.5,-28],
+      [312,.33,-40],[318,.35,-38],[325,.69,-24],[331,1,-4],[337,1,12],
+      [344,.79,42],[350,.5,68],[357,0,97],[391,0,97]];
+    const jobs=[
+      clock.animate(screen,iris.map(([at,inset])=>({
+        offset:(at-246)/38,clipPath:'inset('+inset/19.2+'%)'
+      })),{...timing,duration:38*frame}),
+      clock.animate(shade,iris.map(([at,inset])=>({
+        offset:(at-246)/38,transform:'scale('+(1-inset/960)+')'
+      })),{...timing,duration:38*frame}),
+      clock.animate(glow,bloom.map(([at,opacity,y])=>({
+        offset:(at-246)/145,opacity,transform:'translate3d(0,'+y+'%,0)'
+      })),timing),
+      clock.animate(layer,[{opacity:1},{offset:121/145,opacity:1},{opacity:0}],{
+        ...timing,onFrame:ms=>{
+          if (active.get(field)!==layer) return;
+          const at=Math.min(391,246+ms/frame);
+          const i=Math.max(1,overviewWidths.findIndex(([f])=>f>=at));
+          const [a,lo]=overviewWidths[i-1],[b,hi]=overviewWidths[i];
+          paint(ctx,image,runs,null,at,mix(lo,hi,(at-a)/(b-a)));
+        }
+      })
+    ];
+    return (await Promise.all(jobs)).every(Boolean);
   }
 
   // The map opens out to a second, broad wash, not another set of
@@ -156,7 +238,7 @@
   }
 
   async function play(field, clock, scene = 'transfer') {
-    const opening=scene==='open', closing=scene==='close';
+    const opening=scene==='open', closing=scene==='close', ranked=scene==='overview';
     if (clock.reduced) return true;
     const canvas = document.createElement('canvas');
     canvas.width=width; canvas.height=height;
@@ -164,18 +246,19 @@
     if (!ctx) return true;
     const image = ctx.createImageData(width,height);
     const runs = new Uint32Array(image.data.buffer);
-    const turn=opening||closing;
-    if (!palettes.has(turn)) palettes.set(turn,prepare(turn));
-    const strips=palettes.get(turn);
     canvas.setAttribute('aria-hidden','true');
-    canvas.style.opacity='0';
-    const layer=opening ? document.createElement('div') : canvas;
+    if (!ranked) canvas.style.opacity='0';
+    const layer=opening||ranked ? document.createElement('div') : canvas;
     if (opening) layer.append(canvas);
     active.get(field)?.remove();
     active.set(field,layer);
     field.classList.add('mv2-curtain-playing');
     field.append(layer);
     try {
+      if (ranked) return await overview(field,layer,clock,canvas,ctx,image,runs);
+      const turn=opening||closing;
+      if (!palettes.has(turn)) palettes.set(turn,prepare(turn));
+      const strips=palettes.get(turn);
       // f1043 matches f1467. The closing picture starts at f1880, but
       // its first light is f1883. Keep the indigo behind the turning
       // panels until the new picture fills the frame (f1096 / f1948).

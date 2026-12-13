@@ -4,124 +4,172 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function() {
   'use strict';
 
-  // bSGDzc_eVnI, frames 246–369. The two banks arrive seven frames apart.
-  // All coordinates are relative to a stationary rank slot, 603 × 64.
-  const frame = 1000 / 30;
-  const ease = 'cubic-bezier(.4,0,.24,1)';
-  const move = (x,y,w=1,h=w) =>
-    `translate3d(${100*x/603}%,${100*y/64}%,0) scale(${w},${h})`;
-  const open = 'inset(0)';
-  const closed = 'inset(0 0 0 100%)';
-  const wipe = (clipPath = closed) => [{clipPath}, {clipPath:open}];
+  // bSGDzc_eVnI, f246–420. Fixed slots begin at (304,82) and (962,82).
+  // The camera advances once for both banks. The turn at the end of
+  // the push travels down each column at a row per frame.
+  const frame=1001/30, origin=246;
+  const unit=px=>px/19.2+'cqw';
+  const shift=(x,y)=>'translate3d('+unit(x)+','+unit(y)+',0)';
+  const path=(keys,pose)=>keys.map(([f,...values])=>({
+    offset:(f-keys[0][0])/(keys.at(-1)[0]-keys[0][0]),...pose(...values)
+  }));
 
-  // Source frames 257, 279, 288: the depth faces stay attached to the
-  // numbers as the camera pushes in. All rows move together during the push.
-  function rankPoses(slot, right, lag) {
-    const startX = right ? 42 : 163;
-    const startY = 131 - 14*slot;
-    const endY = 9 - .55*slot;
-    const duration = 60;
-    const pose = (at,x,y,scale,opacity=1,easing='linear') =>
-      ({offset:at/duration,transform:move(x,y,scale),opacity,easing});
+  // Frame, first rank x/y and pitch in the left and right banks.
+  const push=[
+    [252,478,207,57,1009,207,57],[257,468,213,57,1003,213,57],
+    [262,467,211,57.6,1000,213,57],[268,463,194,59.25,1000,209,57.8],
+    [272,455,179,60.9,1000,195,59.4],[276,437,162,62.9,1001,173,62.6],
+    [278,415,145,65,1003,153,65.5],[279,395,129,67.5,1004,137,68],
+    [280,377,115,69.4,1006,122,70.3],[282,360,102,71,1008,108,72.2],
+    [285,352,94,71.6,1008,99,72.8],[288,350,92,71.5,1008,95,72.3],
+    [294,350,92,71.15,1008,92,71.6],[301,350,92,71,1008,92,71]
+  ];
+  function camera(f,right) {
+    const i=right?4:1;
+    let j=1;
+    while(j<push.length-1&&push[j][0]<f)j++;
+    const a=push[j-1],b=push[j];
+    const k=Math.max(0,Math.min(1,(f-a[0])/(b[0]-a[0])));
+    return [i,i+1,i+2].map(n=>a[n]+(b[n]-a[n])*k);
+  }
+
+  // The white rank and blue return share an edge from f298 to f304.
+  // Each pose describes the left and right vertical edges, top and height.
+  const unfold=[
+    [297,483,74,40,484,92,65],[298,434,75,40,478,92,65],
+    [299,386,75,41,570,91,65],[300,343,77,42,640,89,61],
+    [301,319,79,45,695,88,59],[302,307,80,48,724,86,57],
+    [303,303,81,51,744,85,56],[304,291,81,54,775,83,57],
+    [305,282,81,58,805,82,59],[306,286,80,60,820,81,61],
+    [307,292,80,61,834,80,62],[308,300,80,62,846,80,63],
+    [310,316,81,63,867,81,64],[312,329,81,64,882,81,64],
+    [315,344,82,64,899,82,64],[317,348,82,64,904,82,64],
+    [319,351,82,64,907,82,64]
+  ];
+  function plate(x,y,h,r,top,far) {
+    // In CSS perspective the projected far edge is divided by h/far.
+    // Solve for its unprojected width first. Underlap the white end by
+    // two master pixels so antialiasing never opens a line of background.
+    const width=r-x+2,ratio=h/far;
+    const tilt=Math.atan((top-y)/width),angle=Math.atan((1-far/h)*576/width);
+    return {transform:shift(x-351,y-82)+' skewY('+tilt+'rad) perspective(30cqw) rotateY('+
+      angle+'rad) scale('+width*ratio/(556*Math.cos(angle))+','+h/64+')',opacity:r-x<=1?0:1};
+  }
+
+  // Near edge-on, linear interpolation of rotation and scale moves the
+  // hinge off the end cap. Sample that short part of the turn more closely.
+  const turnKeys=unfold.flatMap((pose,i)=>{
+    if(i>=6)return [pose];
+    return [0,.25,.5,.75].map(t=>pose.map((v,j)=>v+t*(unfold[i+1][j]-v)));
+  });
+  const plateFrames=path(turnKeys,plate);
+
+  function ranks(slot,right,lag) {
+    const keys=[];
+    const sample=(f,dx,dy,w,h,tail,rise)=>{
+      const [x,y,pitch]=camera(f+lag,right);
+      keys.push([f,x-(right?962:304)+dx,y-82+(pitch-71.5)*slot+dy,w,h,tail,rise]);
+    };
+    for(const a of [[246,54,-43,1,6,60,30],[249,42,-43,6,11,68,26],
+      [250,34,-44,13,17,73,27],[251,9,-45,38,40,82,15],[252,0,0,48,52,85,-60]])sample(...a);
+    // Absolute frame numbers prevent the two columns zooming out of sync.
+    const stops=new Set([253,257,289,...push.map(([at])=>at-lag).filter(f=>f>253&&f<289)]);
+    for(const f of [...stops].sort((a,b)=>a-b)){
+      const k=Math.max(0,Math.min(1,(camera(f+lag,right)[2]-57)/14.5));
+      sample(f,0,0,54+12*k,51+13*k,91+22*k,-72+52*k);
+    }
+    for(const [f,x,tail] of [[292,357,110],[294,363,104],[295,371,99],[296,387,83],[297,418,39]]){
+      sample(f,x-350,0,66,65,tail,-20);
+    }
+    for(const [i,[f,,,,r,y,h]] of unfold.slice(1,8).entries()){
+      keys.push([f,r-304,y-82,[65,55,45,20,10,4,0][i],h,0,0]);
+    }
+    return keys;
+  }
+
+  function geometry({row,layer,play,body},rank,slot,right,lag){
+    const side=layer(row,'rank-side'),light=layer(side,'rank-reflection');
+    const face=layer(row,'rank-end',String(rank)),tab=layer(row,'rank-tab');
+    const flag=row.querySelector('.flag-slot'),pearl=layer(body,'rank-pearl');
+    const keys=ranks(slot,right,lag);
+    const back=keys.filter(([f])=>f<=298);
+    // The far end of the box is narrower. Change its angle within
+    // the moving bank while keeping its near edge behind the number.
+    const sideShape=(x,y,w,h,tail,rise)=>{
+      const point=(a,b)=>unit(a)+' '+unit(b+80);
+      const far=tail+.62*w,top=rise+slot*1.15;
+      return {transform:shift(x,y),opacity:tail&&w>1?1:0,clipPath:'polygon('+
+        [point(0,0),point(tail,top),point(far,top),point(far,top+h*.62),point(w,h),point(0,h)].join(',')+')'};
+    };
+    const scale=(x,y,w,h)=>({transform:shift(x,y)+' scale('+w/66+','+h/64+')',opacity:w<=1?0:1});
     return [
-      pose(0, startX+60, startY-60, .03, 0),
-      pose(4, startX+45, startY-46, .18, 1, ease),
-      pose(8, startX, startY, .81),
-      pose(28-lag, startX-7, startY-12, .85, 1, 'cubic-bezier(.64,.02,.29,.99)'),
-      pose(42-lag, 46, endY, 1, 1, 'ease-in'),
-      // The numbered end turns away; the long face swings out behind it.
-      pose(48, 59, endY, 1, 1, 'ease-in'),
-      pose(50, 83, endY, 1),
-      pose(51, 114, endY, 1),
-      pose(52, 174, endY, 1),
-      pose(53, 266, endY-2, .98),
-      pose(54, 335, endY-5, .95, 1, 'ease-out'),
-      pose(56, 381, endY-8, .91),
-      pose(58, 403, 0, .92, .8),
-      pose(60, 426, 0, .94, 0)
+      play(face,0,58,path(keys,scale)),
+      play(side,0,52,path(back,sideShape)),
+      // The reflection reaches the leading corner first, then fills
+      // the entire side at f274 before dropping back to indigo.
+      play(light,16,50,path([[262,0,-100],[266,.22,-85],[269,.87,-53],[274,.94,0],
+        [278,.83,0],[281,.62,0],[286,.43,0],[291,.2,0],[296,0,0]],
+        (opacity,x)=>({opacity,transform:'translateX('+x+'%)'}))),
+      play(body,51,73,plateFrames),
+      play(pearl,54,63,path([[300,100,0],[301,94,.95],[304,83,.8],[305,77,.75],
+        [306,44,.61],[307,16,.24],[309,0,0]],(x,opacity)=>({transform:'translateX('+x+'%)',opacity}))),
+      play(tab,71,109,path([[317,0],[319,11],[321,17],[325,23],[329,31],[333,38],[337,45],[341,47],[355,47]],
+        w=>({transform:'scaleX('+w/47+')'}))),
+      play(flag,80,109,path([[326,0,.95],[327,.02,.95],[333,.2,.9],[337,.5,.8],
+        [339,.73,.75],[341,.78,.74],[345,.84,.8],[349,.92,.91],[355,1,1]],
+        (w,h)=>({transform:'scale('+w+','+h+')'})))
     ];
   }
 
-  async function enter(rows, clock) {
-    const jobs = [], added = [], restore = [];
-    const split = Math.ceil(rows.length/2);
-    function layer(parent, cls, label) {
-      const el = document.createElement('span');
-      el.className = 'mv2-' + cls;
-      el.setAttribute('aria-hidden','true');
-      if (label !== undefined) el.textContent = label;
-      parent.append(el);
-      added.push(el);
-      return el;
-    }
-    function animate(el, start, duration, frames, easing='linear') {
-      // Clock delays use forwards fill. Install each initial pose before
-      // first paint and restore only the properties this cue owns.
-      const saved = {};
-      for (const key of Object.keys(frames[0])) {
-        if (key === 'offset' || key === 'easing') continue;
-        saved[key] = el.style[key] || '';
-        el.style[key] = frames[0][key];
+  // A thin white stroke draws counterclockwise, then yields to the
+  // actual progress ring. Keep its public count at zero until an award.
+  async function progressIn(progress,clock) {
+    const ring=progress.querySelector('i'),copy=progress.querySelector('span');
+    if(!ring||!copy)return true;
+    const cue=(el,start,duration,frames)=>clock.animate(el,frames,{
+      delay:(start-origin)*frame,duration:duration*frame,easing:'linear',commitStyles:false
+    });
+    const draw=p=>{
+      const points=['50% 50%','50% 0%'];
+      for(let i=1;i<=32;i++){
+        const a=Math.min(p,i/32)*Math.PI*2;
+        points.push((50-72*Math.sin(a))+'% '+(50-72*Math.cos(a))+'%');
       }
-      restore.push(() => Object.assign(el.style,saved));
-      jobs.push(clock.animate(el,frames,{delay:start*frame,duration:duration*frame,easing,commitStyles:false}));
+      return {clipPath:'polygon('+points.join(',')+')',opacity:p?1:0};
+    };
+    const shape=path([[394,0],[397,.03],[400,.1],[402,.27],[404,.53],[406,.85],[409,.98],[411,1]],draw);
+    ring.style.opacity=copy.style.opacity='0';
+    ring.style.filter='brightness(4) grayscale(1)';
+    try{
+      return !(await Promise.all([
+        cue(ring,394,17,shape),
+        cue(ring,404,16,[{filter:ring.style.filter},{filter:'brightness(1) grayscale(0)'}]),
+        cue(copy,394,11,path([[394,0,16,1.1],[396,.08,14,1.09],[398,.95,5,1.04],[401,1,1,1.01],[405,1,0,1]],
+          (opacity,y,w)=>({transform:'translateY('+unit(y)+') scaleX('+w+')',opacity})))
+      ])).includes(false);
+    }finally{
+      Object.assign(ring.style,{opacity:'',clipPath:'',filter:''});
+      Object.assign(copy.style,{opacity:'',transform:''});
     }
-    try {
-      rows.forEach((row,i) => {
-        const right = i >= split, slot = i % split, lag = slot + (right ? 7 : 0);
-        const body = row.querySelector('.row-body'), flag = row.querySelector('.flag-slot');
-        const name = body.querySelector('.country-name'), total = body.querySelector('.score-total');
-        row.classList.add('mv2-overview-entering');
-        const rank = layer(row,'rank-unit');
-        const side = layer(rank,'rank-side');
-        const light = layer(side,'rank-reflection');
-        const face = layer(rank,'rank-end',i+1);
-        animate(rank,lag,60,rankPoses(slot,right,lag));
-        animate(side,lag+49,4,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],ease);
-        animate(light,lag+16,24,[{opacity:0},{opacity:.9},{opacity:0}]);
-        animate(face,lag+52,7,[
-          {transform:'perspective(12cqw) rotateY(0deg)'},
-          {transform:'perspective(12cqw) rotateY(86deg)'}
-        ],'ease-in');
+  }
 
-        // Grow the actual row face out of the edge-on prism. The anchor
-        // passes left of its final mark before returning from frame 306.
-        animate(body,lag+51,24,[
-          {offset:0,transform:'translate3d(20%,8%,0) skewY(6deg) scale(0,.93)',easing:ease},
-          {offset:5/24,transform:'translate3d(-8%,0,0) skewY(1deg) scale(.7,.9)',easing:'ease-out'},
-          {offset:9/24,transform:'translate3d(-12%,0,0) skewY(0deg) scale(.91,1)',easing:ease},
-          {offset:1,transform:'translate3d(0,0,0) skewY(0deg) scale(1,1)'}
-        ]);
-        const title = layer(body,'rank-title',name.textContent);
-        animate(title,lag+53,7,[
-          {transform:'translate3d(0,110%,0)'},{transform:'translate3d(0,0,0)'}
-        ],ease);
-        animate(title,lag+62,11,[{clipPath:open},{clipPath:'inset(0 100% 0 0)'}]);
-        animate(name,lag+68,13,wipe(),ease);
-        const digits = layer(body,'rank-digits',total.textContent);
-        animate(digits,lag+81,16,[
-          {transform:'translate3d(110%,0,0)',opacity:0},
-          {offset:.37,transform:'translate3d(0,0,0)',opacity:1},
-          {offset:.68,transform:'translate3d(0,0,0)',opacity:1},
-          {transform:'translate3d(-25%,0,0)',opacity:0}
-        ]);
-        animate(total,lag+92,9,wipe());
-        // The dark-blue tongue protrudes from behind the face before
-        // turning over to reveal the actual flag. The flag never stretches.
-        const tab = layer(row,'rank-tab');
-        animate(tab,lag+72,26,[
-          {offset:0,transform:'scaleX(0)',easing:ease},
-          {offset:.45,transform:'scaleX(1)',easing:ease},
-          {offset:1,transform:'scaleX(0)'}
-        ]);
-        animate(flag,lag+82,17,wipe('inset(0 100% 0 0)'),ease);
-      });
-      return !(await Promise.all(jobs)).includes(false);
-    } finally {
-      for (const undo of restore) undo();
-      for (const node of added) node.remove();
-      for (const row of rows) row.classList.remove('mv2-overview-entering');
-    }
+  async function enter(rows,clock,progress,motion){
+    const split=Math.ceil(rows.length/2);
+    const jobs=rows.map((row,i)=>{
+      const slot=i%split,right=i>=split,lag=slot+(right?7:0);
+      // The long side of each rank passes behind the number above it.
+      // DOM order still reflects the running order, not the jury rank.
+      const z=row.style.zIndex;
+      row.style.zIndex=String(split-slot);
+      row.classList.add('mv2-overview-entering');
+      return motion.overviewRow(row,clock,lag,fx=>geometry(fx,i+1,slot,right,lag))
+        .finally(()=>{
+          row.classList.remove('mv2-overview-entering');
+          row.style.zIndex=z;
+        });
+    });
+    jobs.push(progressIn(progress,clock));
+    return !(await Promise.all(jobs)).includes(false);
   }
   return Object.freeze({enter});
 });

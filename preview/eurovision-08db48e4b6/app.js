@@ -151,7 +151,7 @@
         row.style.clipPath='';
         row.classList.toggle('mv2-leading',i===0&&scores[c.id]>0);
         row.style.setProperty('--mv2-lag',-((i*13)%68)/10+'s');
-        row.style.setProperty('--mv2-fit',String(mv2.labelFit(c.name)));
+        row.style.setProperty('--mv2-fit',String(mv2.labelFit(c.name,$('broadcast').dataset.mv2View==='overview')));
       }
       if(document.documentElement.dataset.theme==='2010')row.style.clipPath='none';
       row.setAttribute('aria-label', `${i+1}. ${c.name}: ${scores[c.id]} points`);
@@ -3317,22 +3317,8 @@
     Object.assign(node.style,initial);
     return clock.animate(node,frames,{duration,delay,easing,commitStyles:false});
   }
-  function mv2LightSweep(clock,duration){
-    const field=$('mv2Lights');
-    if(!field.children.length){
-      // Twelve neighbouring light columns sample the same moving spectrum.
-      for(let i=0;i<12;i++){
-        const beam=document.createElement('i');
-        beam.style.setProperty('--hue',String([54,46,32,14,0,-8,-22,-45,-71,-60,-22,12][i]));
-        beam.style.setProperty('--lift',Math.sin(i*.74)*12+'%');
-        field.append(beam);
-      }
-    }
-    return mv2Cue(clock,field,[
-      {opacity:0,transform:'translateY(60%)'},{offset:.29,opacity:.64,transform:'translateY(32%)'},
-      {offset:.52,opacity:1,transform:'translateY(0)'},{offset:.75,opacity:.94,transform:'translateY(-22%)'},
-      {opacity:0,transform:'translateY(-60%)'}
-    ],duration,0,'cubic-bezier(.35,0,.55,1)');
+  function mv2OverviewEnabled(){
+    return mv2Visible()&&!isMobile()&&!reduced&&order.length<=26;
   }
   async function mv2List(voter,awards,clock,token){
     const stage=$('broadcast'),list=$('mv2Compact'),host=$('mv2HostWindow');
@@ -3451,15 +3437,20 @@
   async function performMV2Public(event,token,clock){
     const id=event.id,amount=contest.televoteTotals[id],row=rows.get(id);
     clearAwards();focusAward(id);tone('public');setFeatured(byId(id),'Public vote','PUBLIC POINTS',amount);
-    const tile=v2Badge(id,amount,'public-active');
-    tile.dataset.wide=String(amount>=1000);
-    const open=[{clipPath:'inset(100% 0 0)'},{clipPath:'inset(0)'}];
-    if((await Promise.all([
-      mv2Cue(clock,tile,open,310,150,ease),
-      mv2Cue(clock,row.querySelector('.award-fill'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],510,0,ease)
-    ])).includes(false)||token!==runToken)return;
-    if(!await clock.wait(520)||token!==runToken||!await lisbonCount(id,amount,clock,token,450))return;
-    revealed.add(id);publicCount++;
+    // Hand off the total while the points face covers the entire bar.
+    // The original rank and flag stay put until the badge has landed.
+    const commit=()=>{
+      if(token!==runToken)return;
+      scores[id]+=amount;numberTo(id,scores[id]);
+      const tile=v2Badge(id,amount,'public-active');
+      tile.dataset.wide=String(amount>=1000);
+      revealed.add(id);publicCount++;
+    };
+    if(reduced)commit();
+    else{
+      row.style.zIndex='9';
+      if(!await mv2.publicAward(row,amount,clock,commit,isMobile())||token!==runToken)return;
+    }
     if(!await v2Reorder(clock,token,id,false,720))return;
     focusAward(id);
     if(!await clock.wait(800)||token!==runToken||!await retireJuryAwards(clock,token,340,true))return;
@@ -3724,9 +3715,12 @@
       $('detailLabel').textContent='EUROPE HAS VOTED'; $('detailText').textContent=contest.publicOrderRule==='jury-ascending'?'Public points follow the jury standings, from last to first.':'Public points are announced from lowest to highest.';
       $('pointsTray').style.visibility='hidden';
       setStatus(contest.publicOrderRule==='jury-ascending'?'Public vote · Revealing in reverse jury order':'Public vote · Revealing the lowest public total first');
-      if(mv2Visible()&&!isMobile()&&!reduced&&order.length<=26){
+      if(mv2OverviewEnabled()){
         updateProgress();
-        await Promise.all([window.ESCMalmoV2Overview.enter(order.map(c=>rows.get(c.id)),clock),mv2LightSweep(clock,3600)]);
+        await Promise.all([
+          window.ESCMalmoV2Overview.enter(order.map(c=>rows.get(c.id)),clock,$('mv2Progress'),mv2),
+          window.ESCMalmoV2Lights.play($('mv2Lights'),clock,'overview')
+        ]);
       }else await clock.wait(1500);
     } else if(event.type === 'public') {
       clearAwards(); const c=byId(event.id), value=contest.televoteTotals[event.id];
@@ -3837,7 +3831,13 @@
     if(phase==='jury') {
       scores={...contest.juryTotals};juryCount=contest.voters.length;phase='public';clearAwards();
       contest.contestants.forEach(c=>numberTo(c.id,scores[c.id]));
-      phase='jury';if(!await batchReorder(clock,token))return;phase='public';
+      phase='jury';
+      // The ranked entrance already presents the jury order. Avoid
+      // showing the finished board and then immediately dismantling it.
+      if(contest.format!=='combined'&&mv2OverviewEnabled()){
+        order=ranked();layout();
+      }else if(!await batchReorder(clock,token))return;
+      phase='public';
       cursor=contest.format==='combined'?events.length-1:events.findIndex(event=>event.type==='public-start');
     } else {
       scores=Object.fromEntries(contest.contestants.map(c=>[c.id,contest.juryTotals[c.id]+contest.televoteTotals[c.id]]));

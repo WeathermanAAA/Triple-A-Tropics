@@ -82,9 +82,12 @@
   display:flex;justify-content:flex-end;align-items:center;box-shadow:none
 }
 [data-theme="2024-v2"] .score-row .row-body .score-total[data-digits="4"]{font-size:1.61cqw;letter-spacing:.03em}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .country-name{font-size:1.77cqw}
-[data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .score-total{font-size:2cqw}
-[data-theme="2024-v2"] .score-row .award-tile,[data-theme="2024-v2"] .score-row:is(.twelve,.public-active) .award-tile{
+[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.country-name,.m24v-name-ink){font-size:1.77cqw}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.score-total,.m24v-total-ink){font-size:2cqw}
+[data-theme="2024-v2"] [data-mv2-view="overview"] .score-row .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){font-size:1.61cqw;letter-spacing:.03em}
+/* The white face projects 6px beyond its row. Anchor every jury badge
+   to the row itself, 112px from its end in the 564px master. */
+[data-theme="2024-v2"] .score-row .award-tile{
   inset:-6.666667% 19.858156% auto auto;width:10.638298%;height:113.33333%;padding:0;overflow:hidden;border:0;border-radius:0;
   background:linear-gradient(#df3eee,var(--mv2-pink) 4%,var(--mv2-pink) 95%,#c02dd4);color:#fff;z-index:4;
   font:810 1.61cqw/1 var(--mv2-bold);letter-spacing:.065em;box-shadow:0 .08cqw .18cqw #29134b55;transition:none;
@@ -96,8 +99,10 @@
 [data-theme="2024-v2"] .score-row.twelve .row-body .country-name{
   font:800 1.5625cqw/1 var(--mv2-bold);letter-spacing:.067em;-webkit-text-stroke:0;translate:0 0;
 }
-[data-theme="2024-v2"] .score-row.public-active .award-fill{background:linear-gradient(165deg,#d132cb,#812aa7)}
-[data-theme="2024-v2"] .score-row.public-active .award-tile{width:15.5%;font-size:1.58cqw}
+[data-theme="2024-v2"] .score-row.public-active .award-fill{
+  background:linear-gradient(#c957dc,#aa3dcb 8%,#8527b0 44%,#622094 94%,#551885);
+}
+[data-theme="2024-v2"] .score-row.public-active .award-tile{width:15%;font-size:1.65cqw;letter-spacing:.04em}
 [data-theme="2024-v2"] .score-row.public-active .award-tile[data-wide=true]{font-size:1.38cqw}
 [data-theme="2024-v2"] .score-row.public-active .row-body .country-name{right:39%}
 [data-theme="2024-v2"] [data-phase="public"] .score-row.public-done .row-body{background:linear-gradient(#a03f9b,#712678 16%,#4a1769)}
@@ -167,11 +172,13 @@
   [data-theme="2024-v2"] .score-row{width:100%;height:31px}
   [data-theme="2024-v2"] .score-row .row-body{left:25px}
   [data-theme="2024-v2"] .score-row .flag-slot{width:25px;height:25px;top:3px}
-  [data-theme="2024-v2"] .broadcast .score-row .row-body .country-name{left:8px;right:49px;font-size:14px}
+  [data-theme="2024-v2"] .broadcast[data-mv2-view] .score-row .row-body :is(.country-name,.m24v-name-ink){left:8px;right:49px;font-size:14px}
   [data-theme="2024-v2"] .broadcast .score-row:is(.awarded,.twelve) .row-body .country-name{right:82px}
   [data-theme="2024-v2"] .broadcast .score-row.public-active .row-body .country-name{right:94px}
-  [data-theme="2024-v2"] .broadcast .score-row .row-body .score-total{width:46px;font-size:16px;padding-right:6px}
-  [data-theme="2024-v2"] .broadcast .score-row .row-body .score-total[data-digits="4"]{font-size:13px}
+  [data-theme="2024-v2"] .broadcast[data-mv2-view] .score-row .row-body :is(.score-total,.m24v-total-ink){
+    right:0;width:46px;font-size:16px;padding-right:6px;justify-content:flex-end;
+  }
+  [data-theme="2024-v2"] .broadcast[data-mv2-view] .score-row .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){font-size:13px}
   [data-theme="2024-v2"] .broadcast .score-row .award-tile{width:31px;right:46px;top:-1px;height:33px;font-size:16px}
   [data-theme="2024-v2"] .broadcast .score-row.public-active .award-tile[data-wide]{width:43px;font-size:14px}
   [data-theme="2024-v2"] .broadcast .score-row.public-active .award-tile[data-wide="true"]{font-size:12px}

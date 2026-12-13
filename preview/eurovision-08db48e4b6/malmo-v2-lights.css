@@ -1,4 +1,4 @@
-/* The public overview uses the same container for a different sweep. */
+/* All three light sequences sit below the visible panels and bars. */
 [data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing {
   inset: 0;
   opacity: 1 !important;
@@ -10,6 +10,47 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* The rank boxes first appear inside an inset screen. Its edge passes
+   the outer columns at f279 and clears the frame by f284. */
+[data-theme="2024-v2"] .mv2-overview-light { background: #191a6a }
+[data-theme="2024-v2"] .mv2-overview-screen { isolation: isolate; overflow: hidden }
+[data-theme="2024-v2"] .mv2-overview-shade {
+  box-shadow: inset 0 0 9cqw 1cqw #121443b3;
+}
+[data-theme="2024-v2"] .mv2-overview-glow {
+  mix-blend-mode: plus-lighter;
+}
+[data-theme="2024-v2"] .mv2-overview-glow:before {
+  content: "";
+  position: absolute;
+  inset: -15% 0;
+  background: radial-gradient(ellipse 44% 45% at 50% 50%,#ac007b,#64006e99 52%,transparent);
+}
+
+/* Hold indigo beneath the receding columns, then let the slower
+   reflection cross the overview between public announcements. */
+@media (min-width:651px) and (prefers-reduced-motion:no-preference) {
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"] {
+    background: radial-gradient(ellipse 72% 79%,#2925b9 15%,#20219f 62%,#1a1b74);
+  }
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"]:before {
+    inset:-45% 0;
+    opacity:0;
+    background:linear-gradient(166deg,transparent 24%,#781381 41% 48%,#475499 61%,transparent 77%);
+    animation: mv2-public-band 6.673s linear infinite;
+  }
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"]:has(> .mv2-curtain-playing):before {
+    animation:none;
+  }
+}
+@keyframes mv2-public-band {
+  0% { transform:translate3d(0,-66%,0);opacity:0 }
+  12% { transform:translate3d(0,-36%,0);opacity:.75 }
+  26% { transform:translate3d(0,5%,0);opacity:.86 }
+  43% { transform:translate3d(0,48%,0);opacity:.67 }
+  50%,100% { transform:translate3d(0,68%,0);opacity:0 }
 }
 
 /* The compact camera picks up a pool of blue below the presenters,
