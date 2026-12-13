@@ -8,7 +8,7 @@
   const unit = n => n / 19.2 + 'cqw';
   const cityNames = {dk:'Copenhagen'};
   const cityName = (voter,geo) => cityNames[voter.id] || geo.cities[voter.id] || voter.name;
-  let active, outlines;
+  let active, outlines, pending;
 
   // Reuse the project's Natural Earth paths. Parse once, then paint a wide
   // and a close plate once per country. The moving camera never re-strokes
@@ -99,6 +99,47 @@
         }
       }
     }
+  }
+
+  // Draw at most one upcoming map, while the previous result is held.
+  // A live turn takes ownership of those exact canvases (no bitmap copy).
+  // Previews, restarts and rapid advances can also take a half-built set.
+  function sheets(voter,geo,voters) {
+    const camera=geo.camera(voter.id);
+    if(!camera)return null;
+    // The close plate will reach 1.66x magnification. Retain the full
+    // 3200px master on HiDPI and downsample only for smaller viewports.
+    const pixels=(window.innerWidth||1920)*(window.devicePixelRatio||1);
+    const ratio=Math.min(1,Math.max(.5,Math.ceil(pixels/240)/8));
+    return {id:voter.id,geo,voters,camera,ratio};
+  }
+  function build(sheet,region,paths) {
+    const close=region===detail,key=close?'detail':'wide';
+    if(sheet[key])return;
+    const canvas=width=>{
+      const el=document.createElement('canvas');
+      el.className='mv2-map-plate';
+      el.width=width*sheet.ratio;el.height=el.width*9/16;
+      return el;
+    };
+    const plate=sheet[key]=canvas(close?3200:2304);
+    const glow=close?null:(sheet.glow=canvas(1600));
+    draw(plate,paths,sheet.geo,sheet.camera.point,region,sheet.voters,glow?.getContext('2d'));
+  }
+  const idle=fn=>typeof requestIdleCallback==='function'?requestIdleCallback(fn,{timeout:450}):setTimeout(fn,32);
+  function prepare(voter,geo,voters) {
+    if(!voter||typeof Path2D!=='function'){pending=null;return;}
+    if(pending?.id===voter.id&&pending.voters===voters)return;
+    const sheet=pending=sheets(voter,geo,voters);
+    if(!sheet)return;
+    preload().then(paths=>{
+      if(!paths||pending!==sheet)return;
+      idle(()=>{
+        if(pending!==sheet)return;
+        build(sheet,wide,paths);
+        idle(()=>{if(pending===sheet)build(sheet,detail,paths);});
+      });
+    });
   }
 
   function child(parent, name, tag = 'div') {
@@ -316,8 +357,10 @@
   async function open(voter, clock, geo, colours, flagSrc, voters) {
     clear();
     const root = document.getElementById('mv2Map');
-    const camera = geo.camera(voter.id);
-    if (!root || !camera) return true;
+    const sheet=pending?.id===voter.id&&pending.voters===voters?pending:sheets(voter,geo,voters);
+    pending=null;
+    if(!root||!sheet)return true;
+    const {camera}=sheet;
     const face = child(root,'map-face'), heading = child(root,'map-heading');
     active = root;
     const tasks = [];
@@ -335,36 +378,38 @@
       [1092,86,1834,984,984],[1093,50,1870,1024,1024],[1094,27,1894,1048,1048],
       [1095,13,1908,1066,1066],[1096,4,1916,1076,1076],[1097,0,1920,1080,1080]];
     play(face,turn.map(([f,x,right,h,far])=>[f,{opacity:f===1061?0:1,transform:plane(x,right,h,far)}]));
-    play(face, [[1226,{maskPosition:'0% 100%'}],[1230,{maskPosition:'0% 63%'}],
-      [1233,{maskPosition:'0% 25%'}],[last,{maskPosition:'0% 0%'}]]);
+    // Keep the large map unmasked for the camera turn and push. The
+    // gradient is only needed for the ten frames of the outgoing wipe.
+    play(face, [[1225,{maskImage:'none',maskPosition:'0% 100%'}],
+      [1226,{maskImage:'linear-gradient(transparent 40%,#000 60%)',maskPosition:'0% 100%'}],[1230,{maskPosition:'0% 63%'}],
+      [1233,{maskPosition:'0% 25%'}],[last,{maskImage:'linear-gradient(transparent 40%,#000 60%)',maskPosition:'0% 0%'}]]);
 
-    function plate(region, width) {
-      const canvas = child(face,'map-plate','canvas');
-      canvas.width = width; canvas.height = width*9/16;
-      let glints;
+    // Use the very same clock for prepainted and cold starts. On an
+    // immediate start insert the wide view first, then rasterize the close
+    // view separately before the zoom. Never attach to a cancelled turn.
+    function mount(region,paths) {
+      if(active!==root||root.children[0]!==face)return;
+      build(sheet,region,paths);
       if(region===wide){
-        // A single pass across all the voting dots, independent of how
-        // many countries are in the contest. The close view has no flash.
-        const glow=child(face,'map-plate','canvas');
-        glow.width=1600;glow.height=900;
-        glints=glow.getContext('2d');
-        play(glow,cameraTrack(region));
-        play(glow,[[1070,0],[1074,.24],[1078,.9],[1081,.98],[1084,.85],[1086,.12],[1090,0]]
-          .map(([f,opacity])=>[f,{opacity}]));
-      }
-      preload().then(path => {
-        if (active === root && root.children[0] === face)
-          draw(canvas,path,geo,camera.point,region,voters,glints);
-      });
-      play(canvas,cameraTrack(region));
-      return canvas;
+        widePlate.append(sheet.wide);glow.append(sheet.glow);
+      }else detailPlate.append(sheet.detail);
     }
-    // Blue borders arrive at the start of the push, independently of the
-    // resolution change. The close crop is drawn at native scale on landing.
-    const widePlate = plate(wide,2304);
-    const detailPlate = plate(detail,3200);
+    const widePlate=child(face,'map-plate'),glow=child(face,'map-plate'),detailPlate=child(face,'map-plate');
+    if(sheet.detail){
+      mount(wide);mount(detail);
+    }else preload().then(paths=>{
+      if(active!==root||root.children[0]!==face)return;
+      mount(wide,paths);
+      if(typeof Path2D==='function')setTimeout(()=>mount(detail,paths),0);
+      else mount(detail,paths);
+    });
+    play(glow,cameraTrack(wide));
+    play(glow,[[1070,0],[1074,.24],[1078,.9],[1081,.98],[1084,.85],[1086,.12],[1090,0]]
+      .map(([f,opacity])=>[f,{opacity}]));
+    play(widePlate,cameraTrack(wide));
+    play(detailPlate,cameraTrack(detail));
     play(widePlate,[[1080,{filter:'saturate(.36) brightness(1.68)'}],
-      [1082,{filter:'saturate(1) brightness(1)'}]]);
+      [1082,{filter:'none'}]]);
     play(detailPlate, [[1093,{opacity:0}],[1098,{opacity:1}]]);
     play(widePlate, [[1098,{opacity:1}],[1099,{opacity:0}]]);
 
@@ -409,5 +454,5 @@
       if (root.children[0] === face) clear();
     }
   }
-  return Object.freeze({open,panels,clear,preload,cityName,plane,cameraTrack});
+  return Object.freeze({open,panels,clear,prepare,preload,cityName,plane,cameraTrack});
 });

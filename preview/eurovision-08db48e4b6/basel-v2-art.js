@@ -24,28 +24,51 @@
     node.className='bv2-'+name;
     parent.append(node);return node;
   }
-  function grid(parent,name){
+  // Rasterize the exact five cubics once per ink at three useful
+  // scales. Drawing a tinted stamp avoids hundreds of path fills and
+  // context transforms per refresh, especially while two waves overlap.
+  const inks=new Map();
+  function stamp(colour,size){
+    let set=inks.get(colour);
+    if(!set){
+      if(inks.size>=12)inks.delete(inks.keys().next().value);
+      inks.set(colour,set={});
+    }
+    const edge=size<=20?20:size<=72?80:200;
+    if(!set[edge]){
+      const canvas=document.createElement('canvas');
+      canvas.width=edge;canvas.height=edge*1.05;
+      const ctx=canvas.getContext('2d');
+      ctx.setTransform(edge/100,0,0,edge/100,0,0);
+      ctx.fillStyle=colour;ctx.fill(silhouette);
+      set[edge]=canvas;
+    }
+    return set[edge];
+  }
+  function grid(parent,name,raster){
     const canvas=add(parent,name,'canvas'),ctx=canvas.getContext?.('2d');
-    let scale=1;
+    let scale=1,alpha=1,ox=0,oy=0;
     function resize(){
-      // Cap the offscreen raster at the master resolution. Keep the
-      // mobile field square even on a scrolling, single-column board.
-      const w=canvas.clientWidth||width,h=canvas.clientHeight||height;
-      const dpr=Math.min(window.devicePixelRatio||1,width/w,2160/h);
-      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-      scale=Math.max(canvas.width/width,canvas.height/height);
+      // All shutters occupy the same stage as the pulse. Reuse its
+      // dimensions instead of forcing layout as each layer is mounted.
+      const w=raster?raster.width:canvas.clientWidth||width;
+      const h=raster?raster.height:canvas.clientHeight||height;
+      const dpr=raster?1:Math.min(window.devicePixelRatio||1,width/w,2160/h);
+      const cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+      if(canvas.width!==cw||canvas.height!==ch){
+        canvas.width=cw;canvas.height=ch;alpha=1;
+      }
+      scale=Math.max(cw/width,ch/height);
+      ox=cw/2-960*scale;oy=ch/2-540*scale;
     }
     resize();
-    const start=()=>{
-      if(!ctx)return;
-      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
-    };
-    function dot(slot,size,colour,alpha=1){
-      if(!silhouette||!ctx||size<1)return;
-      const s=scale*size/100;
-      const x=(slot.x-960)*scale+canvas.width/2,y=(slot.y-540)*scale+canvas.height/2;
-      if(x<-size*scale||x>canvas.width+size*scale)return;
-      ctx.setTransform(s,0,0,s,x-50*s,y-52.5*s);ctx.globalAlpha=alpha;ctx.fillStyle=colour;ctx.fill(silhouette);
+    const start=()=>ctx?.clearRect(0,0,canvas.width,canvas.height);
+    function dot(slot,size,colour,opacity=1){
+      if(!silhouette||!ctx||size<1||opacity<=0)return;
+      const w=scale*size,h=w*1.05,x=ox+slot.x*scale-w/2,y=oy+slot.y*scale-h/2;
+      if(x+w<=0||x>=canvas.width||y+h<=0||y>=canvas.height)return;
+      if(alpha!==opacity)ctx.globalAlpha=alpha=opacity;
+      ctx.drawImage(stamp(colour,w),x,y,w,h);
     }
     return {canvas,start,dot,resize};
   }
@@ -75,7 +98,7 @@
         const view=stage.dataset.bv2View;
         const dim=view==='intro'||view==='compact';
         const colour=dim?'#1b1923':view==='overview'?'#eda1ff25':'#dc8df811';
-        if(!document.hidden)ripples(sheet,now/1000,colour,dim?69:63);
+        if(!document.hidden&&!state.coveredBy)ripples(sheet,now/1000,colour,dim?69:63);
         if(!state.reduced&&typeof requestAnimationFrame==='function')
           state.timer=requestAnimationFrame(state.draw);
       };
@@ -141,15 +164,20 @@
     sheet.start();
     const opening=f<pivot;
     const t=opening?(f-first)/(pivot-first):(end-f)/(end-pivot);
+    let row,size;
     for(const p of slots){
-      const y=clamp(p.y/height);
-      const lag=(opening ? .37*(1-y):.45*y);
-      const k=clamp((t-lag)/(opening ? .63:.55));
-      sheet.dot(p,177*Math.pow(k,opening?1.58:1.3),'#242033');
+      if(row!==p.j){
+        row=p.j;
+        const y=clamp(p.y/height);
+        const lag=(opening ? .37*(1-y):.45*y);
+        const k=clamp((t-lag)/(opening ? .63:.55));
+        size=177*Math.pow(k,opening?1.58:1.3);
+      }
+      sheet.dot(p,size,'#242033');
     }
   }
   function curtain(stage,state,out=false){
-    const sheet=grid(stage,'curtain');
+    const sheet=grid(stage,'curtain',state.sheet.canvas);
     sheet.canvas.setAttribute('aria-hidden','true');
     if(out)sheet.canvas.classList.add('bv2-out');
     state.curtain?.remove();state.curtain=sheet.canvas;
@@ -169,12 +197,37 @@
   // The title is seen through hundreds of tiny openings growing out
   // from the centre (f1249–1280). Animate a single compound path so that
   // the incoming type, its shadow and the caption always cut together.
-  const apertures=new WeakMap();
-  function hole(x,y,size){
-    const n=a=>Math.round(a*size)/100;
-    return 'M'+(x+n(-5))+' '+(y+n(-31.5))+'c'+
-      [-14,-21,-45,-8,-45,25, 0,38,39,43,46,59, 5,-18,54,-39,54,-75,
-        0,-19,-10,-30,-22,-30, -16,0,-27,12,-33,21].map(n).join(' ')+'z';
+  const apertures=new WeakMap(),stencils=new WeakMap();
+  const heartCurve=[-14,-21,-45,-8,-45,25, 0,38,39,43,46,59, 5,-18,54,-39,54,-75,
+    0,-19,-10,-30,-22,-30, -16,0,-27,12,-33,21];
+  const round=x=>Math.round(100*x)/100;
+  function stencil(node,w,h,step){
+    // The title and heading masks repeat on every jury. Store only
+    // the last dimensions for each node so resize never grows a cache.
+    const previous=stencils.get(node);
+    if(previous&&previous.w===w&&previous.h===h&&previous.step===step)return previous.keys;
+    const nx=Math.ceil(w/step/2),ny=Math.ceil(h/step/2);
+    const cells=[];
+    for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++)
+      cells.push({x:w/2+i*step,y:h/2+j*step,d:Math.hypot(i,j)});
+    // Hearts at the same radius use identical relative cubic commands.
+    // Keep all subpaths, including closed ones, for native interpolation.
+    const curves=new Map();
+    const keys=Array.from({length:10},(_,i)=>{
+      const front=i/9*(Math.hypot(nx,ny)+4);
+      const d=cells.map(p=>{
+        const size=1.94*step*clamp((front-p.d)/4);
+        let curve=curves.get(size);
+        if(!curve){
+          curve='c'+heartCurve.map(v=>Math.round(v*size)/100).join(' ')+'z';
+          curves.set(size,curve);
+        }
+        return 'M'+round(p.x-size*.05)+' '+round(p.y-size*.315)+curve;
+      }).join('');
+      return {clipPath:'path("'+d+'")'};
+    });
+    stencils.set(node,{w,h,step,keys});
+    return keys;
   }
   async function aperture(node,clock,delay,length,reverse=false){
     if(!node||clock.reduced)return true;
@@ -183,16 +236,9 @@
     const stageWidth=document.getElementById('broadcast').getBoundingClientRect().width||width;
     const step=stageWidth/width*(title?pitch:60);
     const w=bounds.width||step,h=bounds.height||step;
-    const nx=Math.ceil(w/step/2),ny=Math.ceil(h/step/2);
-    const cells=[];
-    for(let j=-ny;j<=ny;j++)for(let i=-nx;i<=nx;i++)
-      cells.push({x:w/2+i*step,y:h/2+j*step,d:Math.hypot(i,j)});
     const closed='inset(0 50%)';
-    const keys=Array.from({length:10},(_,i)=>{
-      const front=(reverse?1-i/9:i/9)*(Math.hypot(nx,ny)+4);
-      const d=cells.map(p=>hole(p.x,p.y,1.94*step*clamp((front-p.d)/4))).join('');
-      return {clipPath:'path("'+d+'")'};
-    });
+    const paths=stencil(node,w,h,step);
+    const keys=reverse?paths.slice().reverse():paths;
     const token={};
     apertures.set(node,token);
     node.style.clipPath=reverse?'none':closed;
@@ -211,7 +257,7 @@
     const state=fields.get(stage);
     if(!state)return true;
     if(state.reduced||clock.reduced){stage.dataset.bv2Win='true';return true;}
-    const sheet=grid(state.art,'swell');
+    const sheet=grid(state.art,'swell',state.sheet.canvas);
     const blue=state.blue;
     try{
       const ok=await clock.animate(blue,[
@@ -234,10 +280,11 @@
     const state=fields.get(stage);
     if(!state||state.reduced||clock.reduced)return true;
     const intro=add(state.art,'sting'),hall=add(intro,'hall');
-    const sheet=grid(intro,'voting'),cover=curtain(stage,state);
+    const sheet=grid(intro,'voting',state.sheet.canvas),cover=curtain(stage,state);
     const emblem=add(intro,'emblem'),flag=add(emblem,'nation','img'),centre=add(emblem,'core','i');
     flag.alt='';flag.dataset.country=state.voter?.id||'';flag.src=state.flagURL;
     const colour=themeColour(state.colours);
+    state.coveredBy=intro;
     // Three layers share the same centre. The national emblem opens
     // inside the charcoal edge and is covered from within as the title
     // appears. The large heart slowly recedes during the reading hold.
@@ -260,19 +307,27 @@
           if(f<1409){
             if(f>=1276&&!intro.style.backgroundColor)intro.style.backgroundColor=colour;
             country(sheet,f,colour);
-          }else intro.style.opacity='0';
+          }else if(state.coveredBy===intro){
+            state.coveredBy=null;
+            intro.style.opacity='0';
+          }
           if(f>=1392)wipe(cover,f,1392,1409,1414);
         })
       ]);
       return results.every(Boolean);
-    }finally{intro.remove();end(state,cover);}
+    }finally{
+      if(state.coveredBy===intro)state.coveredBy=null;
+      intro.remove();end(state,cover);
+    }
   }
 
   // Measured at f2267, f2275, f2292 and f2376. A 60 px lattice
   // radiates from the lower left behind the caption. Secondary ink
   // follows the first pulse and shows through as the centres recede.
   async function celebration(panel,clock,colours,end=2395){
-    const sheet=grid(panel,'cheers'),dots=[];
+    const state=fields.get(document.getElementById('broadcast'));
+    const sheet=grid(panel,'cheers',state?.sheet.canvas),dots=[];
+    if(state)state.coveredBy=sheet;
     for(let j=0;j<16;j++)for(let i=0;i<19;i++){
       const d=.67*i+j;
       if(d>15.6)continue;
@@ -282,6 +337,8 @@
     const accent=last===first?middle:last;
     try{
       return await animate(clock,sheet.canvas,2238,end,f=>{
+        if(f>=end-16&&state?.coveredBy===sheet)state.coveredBy=null;
+        if(f<=2260)return;
         sheet.start();
         const front=(f-2263)*.38;
         for(const p of dots){
@@ -299,7 +356,10 @@
           sheet.dot(p,size*(1-echo*smooth((w-1)/4)),first);
         }
       });
-    }finally{sheet.canvas.remove();}
+    }finally{
+      if(state?.coveredBy===sheet)state.coveredBy=null;
+      sheet.canvas.remove();
+    }
   }
 
   async function close(stage,clock,swap){

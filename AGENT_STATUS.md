@@ -1,3 +1,5 @@
+_2026-12-13 — Updated the unlisted Eurovision preview from simulator 7bd3f3d. Smoothed all three V2 themes by staging delayed effects and caching motion graphics. Checked desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-v2-smooth._
+
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator 0b07f3f. Refined the jury handoffs, 12-point awards and public results in the three Rietveld V2 themes. Checked desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-v2-trio._
 
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator 7d428bd. Extended the Basel V2 twelve-point caption to 3.6 seconds and refined the jury and score transitions. Checked desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-basel-polish._

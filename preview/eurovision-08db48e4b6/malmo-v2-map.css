@@ -4,7 +4,7 @@
 }
 [data-theme="2024-v2"] .mv2-map-face {
   position:absolute;inset:0;z-index:1;overflow:hidden;background:#1e2135;
-  mask-image:linear-gradient(transparent 40%,#000 60%);mask-size:100% 250%;mask-position:0 100%;
+  mask-size:100% 250%;mask-position:0 100%;
   mask-repeat:no-repeat;backface-visibility:hidden;transform-origin:left center;
 }
 [data-theme="2024-v2"] .mv2-map-plate {

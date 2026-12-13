@@ -88,16 +88,23 @@
         }
       }
     }
-    return lag.map((_,column) => {
-      const right = Math.min(anchors.length-1,Math.max(1,Math.ceil((column-1)/3)));
-      const [x,left] = anchors[right-1], [x2,next] = anchors[right];
-      const u = Math.min(1,Math.max(0,(column-x)/(x2-x)));
-      return Array.from({length:height},(_,y) => {
-        const v = (y+.5)/height * 3, band = Math.floor(v);
-        const colour = (line,k,c) => mix(line[band][k][c],line[band+1][k][c],v-band);
-        return times.map((_,k) => [0,1,2].map(c => mix(colour(left,k,c),colour(next,k,c),u)));
-      });
-    });
+    // One packed buffer instead of allocating 11,520 separate colour
+    // triples while the board and its surfaces are being constructed.
+    const table=new Float64Array(lag.length*height*times.length*3);
+    let pos=0;
+    for(let column=0;column<lag.length;column++) {
+      const right=Math.min(anchors.length-1,Math.max(1,Math.ceil((column-1)/3)));
+      const [x,left]=anchors[right-1], [x2,next]=anchors[right];
+      const u=Math.min(1,Math.max(0,(column-x)/(x2-x)));
+      for(let y=0;y<height;y++) {
+        const v=(y+.5)/height*3,band=Math.floor(v),t=v-band;
+        const a=left[band],b=left[band+1],c=next[band],d=next[band+1];
+        for(let k=0;k<times.length;k++)for(let j=0;j<3;j++){
+          table[pos++]=mix(mix(a[k][j],b[k][j],t),mix(c[k][j],d[k][j],t),u);
+        }
+      }
+    }
+    return table;
   }
   const palettes = new Map();
 
@@ -120,7 +127,7 @@
     [413,0x232ba6],[421,0x2122aa],[430,0x2122aa]
   ];
   const overviewTimes = spectrum.map(([f])=>f);
-  const overviewColours = spectrum.map(([,rgb])=>[rgb>>16,(rgb>>8)&255,rgb&255]);
+  const overviewColours = spectrum.flatMap(([,rgb])=>[rgb>>16,(rgb>>8)&255,rgb&255]);
   const afterglow = [40,40,155], falloff = [.58,.36,.36];
   const overviewWidths = [
     [246,227],[251,232],[258,234],[265,232],[270,231],[276,235],
@@ -132,7 +139,7 @@
     const stops = strips ? times : overviewTimes;
     const zoom = Math.min(1,Math.max(0,(at-280)/62));
     const scan = Math.min(14,2130/pitch);
-    const pixels = image.data;
+    const pixels=image.data, colours=strips||overviewColours;
     for (let i=0; i<lag.length; i++) {
       const left = Math.max(0,width/2+(i-7.5)*pitch);
       const x1 = Math.floor(left);
@@ -144,20 +151,22 @@
       // by the time the flags come in. The outer columns stay bright.
       const tail = strips ? 0 : Math.max(0,1-Math.abs(i-7)/4) *
         Math.min(1,Math.max(0,(at-339)/17));
+      // The sample time is monotone within a band, in either direction.
+      // Advance the stop index with it rather than scanning from zero.
+      let k=1;
       for (let y=0; y<height; y++) {
         const v = (y+.5)/height;
         const t = strips ? Math.max(0,Math.min(46,at-start-lag[i]-12.5*(1-v))) :
           Math.max(246,at+lead+slope*(v-.5));
-        let k=1;
-        while (stops[k] < t) k++;
-        const colours = strips ? strips[i][y] : overviewColours;
-        const a = colours[k-1], b = colours[k];
+        while(stops[k]<t)k++;
+        while(k>1&&stops[k-1]>=t)k--;
+        const index=3*((strips?(i*height+y)*stops.length:0)+k-1);
         const fraction = (t-stops[k-1]) / (stops[k]-stops[k-1]);
         // Share the fractional edge pixel so even a slow push moves at
         // subpixel precision without blurring the rest of either band.
         const first=width*y+x1, last=width*y+x2-1;
         for (let c=0;c<3;c++) {
-          const light=mix(a[c],b[c],fraction);
+          const light=mix(colours[index+c],colours[index+3+c],fraction);
           const value=tail ? mix(light,afterglow[c],tail*falloff[c]) : light;
           pixels[first*4+c]=mix(value,pixels[first*4+c],left-x1);
           if (last>first) pixels[last*4+c]=value;
@@ -187,6 +196,7 @@
     const bloom=[[246,0,0],[288,0,60],[294,.97,33],[300,1,0],[307,.5,-28],
       [312,.33,-40],[318,.35,-38],[325,.69,-24],[331,1,-4],[337,1,12],
       [344,.79,42],[350,.5,68],[357,0,97],[391,0,97]];
+    let previous;
     const jobs=[
       clock.animate(screen,iris.map(([at,inset])=>({
         offset:(at-246)/38,clipPath:'inset('+inset/19.2+'%)'
@@ -201,6 +211,8 @@
         ...timing,onFrame:ms=>{
           if (active.get(field)!==layer) return;
           const at=Math.min(391,246+ms/frame);
+          if(previous===at)return;
+          previous=at;
           const i=Math.max(1,overviewWidths.findIndex(([f])=>f>=at));
           const [a,lo]=overviewWidths[i-1],[b,hi]=overviewWidths[i];
           paint(ctx,image,runs,null,at,mix(lo,hi,(at-a)/(b-a)));

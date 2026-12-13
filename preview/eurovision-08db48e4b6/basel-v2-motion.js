@@ -53,9 +53,20 @@
       const start = keys[0][0], duration = keys[keys.length-1][0] - start;
       const frames = keys.map(([at,...args]) => ({offset:(at-start)/duration,...pose(...args)}));
       const {offset,easing,...initial} = frames[0];
+      // Keep the delayed state cheap. A zero-radius heart previously
+      // installed a forty-vertex polygon on every waiting layer. Drop
+      // that mask entirely once the heart has grown past the face.
+      const iris = initial.clipPath?.startsWith('polygon(');
+      if(iris&&pose!==badge)initial.clipPath=pose===scriptOut?'none':'inset(50%)';
       styles(el, initial);
       const job = clock.animate(el, frames, {
         duration:duration*frame, delay:(start+delay)*frame, easing:'linear', commitStyles:false
+      }).then(ok=>{
+        if(ok&&iris){
+          if(pose===scriptOut)el.style.visibility='hidden';
+          el.style.clipPath='none';
+        }
+        return ok;
       });
       jobs.push(job);
       return job;
@@ -114,7 +125,10 @@
       [34,60,0,132,736],[41,60,0,124,728],[56,60,0,124,728]]
   };
 
-  function separate(body, play, kind, slot, left) {
+  // Stage-space apertures depend on the slot, never the ballot. Save
+  // their percentage geometry for later juries and resized viewports.
+  const entrances=new Map();
+  function entrance(kind, slot, left) {
     const overview = kind==='overview', compact = kind==='compact';
     const open = overview ? 28 : compact ? 18 : 19;
     const targetX = (overview ? 410 : compact ? 408 : 124) + (left ? 0 : 604);
@@ -137,10 +151,20 @@
     // frame so its retirement cannot leave an empty refresh at the join.
     aperture.unshift([-1,0,...aperture[0].slice(2)]);
     aperture.push([10,2900,520,60,260,30]);
-    play(body,open,aperture,(...args)=>({clipPath:mask(...args)}));
-    play(body,open,travel,(dx,w,h)=>({
-      transform:'translateX('+pct(100*dx/520)+') scale('+w/520+','+h/60+')'
-    }));
+    return {
+      open,
+      aperture:aperture.map(([at,...args])=>[at,{clipPath:mask(...args)}]),
+      travel:travel.map(([at,dx,w,h])=>[at,{
+        transform:'translateX('+pct(100*dx/520)+') scale('+w/520+','+h/60+')'
+      }])
+    };
+  }
+  function separate(body,play,kind,slot,left){
+    const key=kind+(left?'L':'R')+slot;
+    if(!entrances.has(key))entrances.set(key,entrance(kind,slot,left));
+    const {open,aperture,travel}=entrances.get(key);
+    play(body,open,aperture,pose=>pose);
+    play(body,open,travel,pose=>pose);
   }
 
   function enter(row, clock, kind, index, columnSize = kind==='compact' ? 5 : 13) {

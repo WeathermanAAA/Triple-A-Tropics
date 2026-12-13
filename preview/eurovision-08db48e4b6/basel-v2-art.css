@@ -26,8 +26,11 @@
 [data-theme="2025-v2"] [data-bv2-view="overview"] .bv2-wash,
 [data-theme="2025-v2"] [data-bv2-view="board"] .bv2-wash,
 [data-theme="2025-v2"] [data-bv2-view="expanding"] .bv2-wash{opacity:1}
+/* The moving lights contain only broad colour pools. Half-size paint
+   boxes reduce the backing surfaces on high-DPI screens. Scale before
+   translating to keep the original extent, centres and displacement. */
 [data-theme="2025-v2"] .bv2-wash:before{
-  content:"";position:absolute;inset:-20% -28%;pointer-events:none;
+  content:"";position:absolute;inset:15% 11%;pointer-events:none;transform:scale(2);
   background:
     radial-gradient(ellipse 22% 34% at 16% 14%,#4863b6ac,transparent),
     radial-gradient(ellipse 30% 45% at 85% 85%,#8d344e,transparent),
@@ -36,9 +39,9 @@
   animation:bv2-light 14s ease-in-out infinite alternate;
 }
 @keyframes bv2-light{
-  0%{transform:translate3d(0,0,0)}
-  56%{transform:translate3d(-17%,6%,0)}
-  100%{transform:translate3d(11%,-11%,0)}
+  0%{transform:scale(2) translate3d(0,0,0)}
+  56%{transform:scale(2) translate3d(-17%,6%,0)}
+  100%{transform:scale(2) translate3d(11%,-11%,0)}
 }
 /* The twelve flight owns the crossfade. The blue pool keeps moving
    during the subsequent reading hold, like the resting purple field. */
@@ -47,7 +50,7 @@
   background:linear-gradient(170deg,#0c1240,#1e2f61);
 }
 [data-theme="2025-v2"] .bv2-blue:before{
-  content:"";position:absolute;inset:0 0 0 -100%;
+  content:"";position:absolute;inset:25% 50% 25% -50%;transform:scale(2);
   background:
     radial-gradient(ellipse 40% 100% at 55% 10%,#303fa7,transparent),
     radial-gradient(ellipse 37% 80% at 53% 79%,#3b5f8f,transparent),
@@ -58,9 +61,9 @@
   animation:bv2-blue-light 4.8s ease-in-out infinite alternate;
 }
 @keyframes bv2-blue-light{
-  from{transform:translate3d(0,0,0)}
-  47%{transform:translate3d(38%,0,0)}
-  to{transform:translate3d(6%,0,0)}
+  from{transform:scale(2) translate3d(0,0,0)}
+  47%{transform:scale(2) translate3d(38%,0,0)}
+  to{transform:scale(2) translate3d(6%,0,0)}
 }
 [data-theme="2025-v2"] :is(.score-row .flag-slot,.bv2-heart){
   background:none!important;box-shadow:none;border:0;border-radius:0;overflow:visible;isolation:isolate;

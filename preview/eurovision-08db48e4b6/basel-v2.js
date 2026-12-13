@@ -18,9 +18,9 @@ window.ESCBaselV2=(()=>{
   const sans='900 100px BaselSans';
   function labelFit(name,row){
     const text=name.toUpperCase();
-    const loaded=!!document.fonts?.check(sans);
     let fit=fits.get(name);
     if(!fit){
+      const loaded=!!document.fonts?.check(sans);
       if(!ruler)ruler=document.createElement('canvas').getContext?.('2d');
       if(ruler)ruler.font=sans;
       const measure=s=>(loaded&&ruler?.measureText?ruler.measureText(s).width/100:s.length*.73)+.014*s.length;
@@ -36,7 +36,7 @@ window.ESCBaselV2=(()=>{
       fit={wrap,scale:Math.min(1,wrap?11.7/line:8.6/width)};
       if(loaded)fits.set(name,fit);
     }
-    if(row)row.dataset.bv2Wrap=String(fit.wrap);
+    if(row&&row.dataset.bv2Wrap!==String(fit.wrap))row.dataset.bv2Wrap=String(fit.wrap);
     return fit.scale;
   }
   function fitText(text,font,maxSize,width){
@@ -112,11 +112,12 @@ window.ESCBaselV2=(()=>{
       if(!visible()||stage.dataset.bv2View!=='intro')return together(cues);
       cues.push(art.aperture(heading,clock,30,14));
     }
+    const batch=clock.entranceBatch();
     awards.forEach(([id,p],i)=>{
       const row=clone(id,p);
       row.style.left=i<5?'0':'52.06896552%';row.style.top=i%5*80/380*100+'%';
       list.append(row);
-      if(!reduced)cues.push(motion.enter(row,clock,'compact',i,5));
+      if(!reduced)cues.push(motion.enter(row,batch,'compact',i,5));
     });
     if(!await together(cues))return false;
     if(visible()&&stage.dataset.bv2View==='intro')stage.dataset.bv2View='compact';
@@ -218,14 +219,14 @@ window.ESCBaselV2=(()=>{
     const bounds=$('scoreboard').getBoundingClientRect(),ends=rankedRows.map(row=>row.getBoundingClientRect());
     const cues=[art.aperture($('bv2Heading'),clock,16,11,true),
       seed(stage,clock,10,19,true),windowIn($('bv2Jury'),clock,30),windowIn($('bv2Studio'),clock,43)];
-    const size=track.geometry.rowsPerColumn,travellers=[];
+    const size=track.geometry.rowsPerColumn,travellers=[],batch=clock.entranceBatch();
     rankedRows.forEach((row,i)=>{
       const start=origins.get(row.dataset.country),end=ends[i];
       if(start){
         const points=Number(row.querySelector('.award-tile').textContent);
         travellers.push({row,start,end,i,points,cross:start.column!==Math.floor(i/size)});
       }else if(end.top+2*end.height>=bounds.top&&end.top-end.height<bounds.top+bounds.height){
-        cues.push(motion.enter(row,clock,'incoming',i,size));
+        cues.push(motion.enter(row,batch,'incoming',i,size));
       }
     });
     const grouped=travellers.filter(move=>move.cross).length>1;
@@ -233,7 +234,8 @@ window.ESCBaselV2=(()=>{
     return together(cues);
   }
   function overview(stage,clock,rankedRows,size){
-    return together([seed(stage,clock,7,28),...rankedRows.map((row,i)=>motion.enter(row,clock,'overview',i,size))]);
+    const batch=clock.entranceBatch();
+    return together([seed(stage,clock,7,28),...rankedRows.map((row,i)=>motion.enter(row,batch,'overview',i,size))]);
   }
   // Measured vertical edges of the 12, and of the live caption below
   // it. The studio retracts from both ends around f1969. Keep its lower

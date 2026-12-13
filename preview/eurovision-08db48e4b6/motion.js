@@ -91,6 +91,9 @@
       if (!operation.onFrame || operation.settled) return;
       const elapsed = end ? operation.duration : Math.max(0, Math.min(operation.duration,
         Number(operation.animation.currentTime || 0) - operation.delay));
+      // A delayed observer only needs one paint of its opening pose.
+      if (operation.sampled === elapsed) return;
+      operation.sampled = elapsed;
       try { operation.onFrame(elapsed); }
       catch (error) { operation.finish(false, error); }
     }
@@ -110,7 +113,42 @@
       this._frameHandle = null;
     }
 
-    animate(element, keyframes, options = {}) {
+    // A board brings in hundreds of masks and strokes, most with long
+    // native delays. Register the later effects across the quiet lead-in
+    // instead of asking the browser to parse them all on the cut. Callers
+    // set each waiting face's first pose before enqueuing it.
+    entranceBatch() {
+      if (this.reduced) return this;
+      const span = 350, jobs = [];
+      let next = 0, open = true;
+      const prepare = elapsed => {
+        const count = Math.ceil(jobs.length * elapsed / span);
+        while (next < count) {
+          const {element, frames, timing, resolve, reject} = jobs[next++];
+          this.animate(element, frames, {...timing, delay: timing.delay - elapsed}, true)
+            .then(resolve, reject);
+        }
+      };
+      const close = error => {
+        open = false;
+        for (; next < jobs.length; next++) {
+          if (error) jobs[next].reject(error);
+          else jobs[next].resolve(false);
+        }
+        jobs.length = 0;
+      };
+      return {reduced: false, animate: (element, frames, timing) => {
+        if (!open || !(timing?.delay >= span + 100)) return this.animate(element, frames, timing);
+        // This empty effect only supplies elapsed time. It shares the
+        // pause, cancellation and speed controls with every other cue.
+        if (!jobs.length) this.animate(element, [], {
+          duration: span, commitStyles: false, onFrame: prepare
+        }).then(() => close(), close);
+        return new Promise((resolve, reject) => jobs.push({element, frames, timing, resolve, reject}));
+      }};
+    }
+
+    animate(element, keyframes, options = {}, alignToFrame = false) {
       const timing = typeof options === 'number' ? {duration: options} : {...options};
       const onFrame = timing.onFrame; delete timing.onFrame;
       const commitStyles = timing.commitStyles !== false; delete timing.commitStyles;
@@ -120,8 +158,13 @@
       let animation;
       try {
         animation = element.animate(keyframes, timing);
-        animation.playbackRate = this._rate;
+        if (this._rate !== 1) animation.playbackRate = this._rate;
         if (this._paused) animation.pause();
+        else if (alignToFrame && animation.timeline?.currentTime != null) {
+          // The remaining delay above is relative to this very frame.
+          // Avoid a different pending-play tick for every row.
+          animation.startTime = animation.timeline.currentTime;
+        }
       } catch (error) {
         return Promise.reject(error);
       }
@@ -129,7 +172,7 @@
         const operation = {kind: 'animation', animation, settled: false, onFrame, duration: Number(timing.duration || 0), delay: Number(timing.delay || 0)};
         operation.finish = (completed, error) => {
           if (operation.settled) return;
-          if (completed && onFrame) {
+          if (completed && onFrame && operation.sampled !== operation.duration) {
             try { onFrame(operation.duration); } catch (failure) { completed=false; error=failure; }
           }
           operation.settled = true;

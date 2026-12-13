@@ -4,7 +4,6 @@
   'use strict';
   const frame=1000/30, origin=181;
   const timing=(start,length)=>({delay:(start-origin)*frame,duration:length*frame,easing:'linear',commitStyles:false});
-  const panels=['blue','yellow','pink','navy','blue'];
   const rankWindow=[0,3,8,17,24,30,32].map(h=>({clipPath:'inset('+(50-h*100/64)+'% 0)'}));
   const colour='var(--v2-pink)';
   const counter=[
@@ -44,7 +43,12 @@
         body.append(surface);
         cleanup.push(()=>surface.remove());
         const face=(right?201:origin)+slot*2;
-        panels.forEach((tint,j)=>sheet(surface,tint,face+2*j));
+        // f190: the left blue front has travelled 495px. f202: the
+        // right one already spans 306px on its first visible tick. Use
+        // the two measured profiles, with their first sample one tick
+        // before the front appears. A negative first delay starts at f181.
+        const cue={right,face:(face-origin-1)*frame};
+        moves.push(motion.paintEntry(surface,clock,{overview:true,cue}));
         if(i===0&&row.classList.contains('lv2-leading'))sheet(surface,'pink',282);
 
         // Only the three podium slots get the yellow vertical shutter.

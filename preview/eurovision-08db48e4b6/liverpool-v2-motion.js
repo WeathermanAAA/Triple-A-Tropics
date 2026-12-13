@@ -179,9 +179,9 @@
       offset:i/(positions.length-1),transform:`translate3d(${+((x/636-1)*100).toFixed(5)}%,0,0)`
     }));
   }
-  function ribbonFrames(){
-    return sheetFrames([0,5,11,19,29,42,60,85,125,309,495,535,558]);
-  }
+  const leftSweep=[0,5,11,19,29,42,60,85,125,309,495,535,558];
+  const listSweep=[0,7,15,25,39,56,81,121,307,491,531,558];
+  function ribbonFrames(){return sheetFrames(leftSweep);}
   // Frames 1289–1294. The new total rises into a narrow horizontal
   // opening. The displaced row starts to move while the ink resolves.
   function totalFrames(){
@@ -341,25 +341,36 @@
       ctx.fill();
     }
   }
+  const countryPaints=new WeakMap();
   function paintCountry(ctx,width,height,layers,ms){
     const sx=width/1920,sy=height/1080,{palette}=layers;
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
-    if(ms<67||ms>=2500)return;
-    ctx.save();
+    let last=countryPaints.get(ctx);
+    if(!last||last.layers!==layers||last.width!==width||last.height!==height){
+      last={layers,width,height,ms:-1};
+      countryPaints.set(ctx,last);
+    }
+    const prev=last.ms;
+    if(ms===prev)return;
+    last.ms=ms;
+    ctx.setTransform(1,0,0,1,0,0);
+    if(ms<67||ms>=2500){
+      if(prev<0||(prev>=67&&prev<2500))ctx.clearRect(0,0,width,height);
+      return;
+    }
     const pose=clearPose(ms);
-    if(pose.hole){
-      ctx.beginPath();ctx.rect(0,0,width,height);
-      const scale=pose.hole/144;
-      // Use the same contour on both edges of the shrinking rim.
-      const core=layers[layers.length-1];
-      ctx.setTransform(sx*scale,0,0,sy*scale,(830-core.x*scale)*sx,(530+pose.hole/8-core.y*scale)*sy);
-      drawOutline(ctx,core.ring);ctx.clip('evenodd');
+    ctx.save();ctx.setTransform(sx,0,0,sy,0,0);
+    // Before the first fan enters, only the central pulse needs clearing.
+    // During the short title hold both outer fans are stationary. Repaint
+    // just the breathing hearts over them. Seeking always has a full path.
+    if(ms>=1170&&ms<=1430&&prev>=1170&&prev<=1430){
+      ctx.beginPath();ctx.rect(540,140,820,850);ctx.clip();
     }
-    ctx.setTransform(sx,0,0,sy,0,0);
     if(ms>=1050){
+      // The opaque third national colour replaces the entire backing.
       ctx.fillStyle=palette[2];ctx.fillRect(0,0,1920,1080);
-    }
-    if(ms<2333){
+    }else if(ms<=598&&prev>=0&&prev<=598)ctx.clearRect(540,140,820,850);
+    else ctx.clearRect(0,0,1920,1080);
+    if(ms>598&&ms<2333){
       // Keep the outside moving during the title hold. Opposing banks
       // glide past one another while the small central hearts breathe.
       const drift=-68+68*countryGrowth(ms,615)+34*countryGrowth((ms-1430)*1.48)+168*countryGrowth((ms-1720)*1.57);
@@ -405,6 +416,15 @@
         ctx.setTransform(sx*w/144,0,0,sy*h/192,(x-w/2)*sx,(y-h/2)*sy);
       }
       ctx.fillStyle=layer.colour;fillHeart(ctx,layer.ring);
+    }
+    if(pose.hole){
+      // Open the map with one cached contour after all of the ribbons
+      // instead of clipping every individual stroke to a giant moving path.
+      const scale=pose.hole/144,core=layers[layers.length-1];
+      ctx.setTransform(sx*scale,0,0,sy*scale,(830-core.x*scale)*sx,(530+pose.hole/8-core.y*scale)*sy);
+      ctx.globalCompositeOperation='destination-out';
+      ctx.fillStyle='#000';
+      fillHeart(ctx,core.ring);
     }
     ctx.restore();
   }
@@ -518,8 +538,71 @@
         duration:(flipped?rightSweeps[i].length-1:colours?11:12)*1000/30};
     });
   }
-  function entryFrames(){
-    return sheetFrames([0,7,15,25,39,56,81,121,307,491,531,558]);
+  function entryFrames(){return sheetFrames(listSweep);}
+  // A full board used 130 independently masked compositor layers just for
+  // the five overlapping bands. Paint each 530 × 64 plate as one surface.
+  // Text, flags, badges and totals stay in the native DOM above that plate.
+  // Use the exact Hermite polynomial behind tracedFrames at any refresh rate.
+  function edgeProfile(values){
+    const m=tangents(values.map((value,i)=>[i,value]),1);
+    return t=>{
+      if(t<=0)return 0;
+      if(t>=1)return values[values.length-1];
+      const time=t*(values.length-1),i=Math.floor(time),p=time-i;
+      const span=values[i+1]-values[i];
+      return values[i]+p*(m[i]+p*(3*span-2*m[i]-m[i+1]+p*(m[i]+m[i+1]-2*span)));
+    };
+  }
+  const leftEdge=edgeProfile(leftSweep),listEdge=edgeProfile(listSweep),rightEdges=rightSweeps.map(edgeProfile);
+  const plateColours={'var(--v2-navy)':'#030059','var(--v2-blue)':'#083af3'};
+  const overviewColours=['#083af3','#faff0b','#e70083','#030059','#083af3'];
+  // Exact edge of .lv2-entry-sheet, expressed in 636 × 64 coordinates.
+  const edgeX=[0,1.9716,5.9784,9.9852,13.992,19.9704,24.9948];
+  function paintEntry(surface,clock,{colours,cue,lead=0,overview=false}={}){
+    const canvas=document.createElement('canvas');
+    canvas.className='lv2-entry-sheet lv2-entry-paint';
+    surface.append(canvas);
+    const right=!!cue?.right;
+    const layers=entryLayers(colours,right);
+    const duration=Math.max(...layers.map(layer=>layer.delay+layer.duration));
+    layers.forEach((layer,i)=>{
+      layer.edge=colours?listEdge:right?rightEdges[i]:leftEdge;
+      layer.colour=overview?overviewColours[i]:plateColours[layer.colour]||layer.colour;
+    });
+    let ctx,last=0;
+    const draw=elapsed=>{
+      const ms=clock.reduced?duration:elapsed;
+      // The controller samples observers during delays and once on pause.
+      // Allocate a backing store only on the first visible frame.
+      if(ms===last)return;
+      last=ms;
+      let first=0;
+      for(let i=0;i<layers.length;i++){
+        const layer=layers[i];
+        layer.x=layer.edge((ms-layer.delay)/layer.duration);
+        if(layer.x>=555)first=i;
+      }
+      if(!ctx){
+        if(!layers[0].x)return;
+        const scale=Math.min(2,Math.max(1,(window.innerWidth||1920)*(window.devicePixelRatio||1)/1920));
+        canvas.width=Math.round(530*scale);canvas.height=Math.round(64*scale);
+        ctx=canvas.getContext('2d');
+        ctx.setTransform(canvas.width/530,0,0,canvas.height/64,0,0);
+      }
+      if(layers[first].x<555)ctx.clearRect(0,0,530,64);
+      for(let i=first;i<layers.length;i++){
+        const {x,colour}=layers[i];
+        if(x<=0)continue;
+        ctx.fillStyle=colour;
+        if(x>=555){ctx.fillRect(0,0,530,64);continue;}
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(let k=0;k<edgeX.length;k++)ctx.lineTo(x-edgeX[k],k*64/6);
+        ctx.lineTo(0,64);ctx.closePath();ctx.fill();
+      }
+    };
+    return clock.animate(canvas,[{opacity:1},{opacity:1}],{
+      delay:cue?.face??lead,duration,easing:'linear',commitStyles:false,onFrame:draw
+    });
   }
   // Georgia at frames 944–952. Follow the rounded edge every eight
   // pixels down the native flag; keep the artwork rigid under the mask.
@@ -552,5 +635,5 @@
     }
     return {outgoing:half(false),incoming:half(true)};
   }
-  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,wrapFrames});
+  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,paintEntry,wrapFrames});
 });

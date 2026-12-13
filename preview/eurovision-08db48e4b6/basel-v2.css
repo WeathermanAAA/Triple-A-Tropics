@@ -156,8 +156,9 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
     linear-gradient(172deg,transparent 35%,#040117da 83%);
 }
 #bv2Arena:before{
-  content:"";position:absolute;inset:0;background:var(--bv2-country) center/cover;
-  opacity:.17;filter:blur(4cqw);transform:rotate(-12deg);
+  /* Render the diffuse flag spill separately from the sharp beams. */
+  content:"";position:absolute;inset:37.5%;background:var(--bv2-country) center/cover;
+  opacity:.17;filter:blur(1cqw);transform:rotate(-12deg) scale(4);
 }
 #bv2Arena:after,.bv2-hall:after{
   content:"";position:absolute;inset:0;

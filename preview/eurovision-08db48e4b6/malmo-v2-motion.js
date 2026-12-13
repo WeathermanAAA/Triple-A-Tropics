@@ -73,28 +73,33 @@
   // The controller writes explicit endpoints on completion. Restore only
   // styles owned by this cue, never score text or permanent award classes.
   async function scene(row, clock, delay, sequence) {
-    const added = [], original = new Map();
+    const added = [], original = new Map(), temporary = new Set();
     const body = row.querySelector('.row-body');
     function layer(parent, name, text) {
       const node = document.createElement('span');
       node.className = 'm24v-' + name;
-      node.setAttribute('aria-hidden', 'true');
+      // One cleanup and accessibility boundary for each temporary tree.
+      // Its children can be collected together once the parent detaches.
+      if(!temporary.has(parent)){
+        node.setAttribute('aria-hidden','true');
+        added.push(node);
+      }
+      temporary.add(node);
       if (text !== undefined) node.textContent = text;
       parent.append(node);
-      added.push(node);
       return node;
     }
     function play(node, start, end, frames, easing = 'linear', onFrame) {
-      if (!original.has(node)) original.set(node, {});
+      if (!temporary.has(node)&&!original.has(node)) original.set(node, {});
       const saved = original.get(node);
       for (const [key, value] of Object.entries(frames[0])) {
         if (key === 'offset' || key === 'easing') continue;
-        if (!(key in saved)) saved[key] = node.style[key] || '';
+        if (saved && !(key in saved)) saved[key] = node.style[key] || '';
         node.style[key] = value;
       }
       return clock.animate(node, frames, {
         duration:(end - start) * frame, delay:delay + start * frame,
-        easing, onFrame, commitStyles:false
+        easing,onFrame:onFrame&&(ms=>{if(ms>0)onFrame(ms);}),commitStyles:false
       });
     }
     try {
@@ -133,23 +138,33 @@
   // Each run shares one score-clock observer. Its glyphs keep their actual
   // advance widths. Moving the tracking mustn't distort individual letters
   // or reveal the middle of a wide W at an arbitrary percentage cut.
-  function run(layer, parent, text) {
-    const glyphs = Array.from(text, letter => {
-      const glyph = layer(parent,'letter',letter);
+  function run(parent, text, tracked=false) {
+    // Build each word off-tree. A single tracking value drives all the
+    // visible glyphs without a layout read or N per-frame DOM writes.
+    const glyphs = Array.from(text, (letter,i) => {
+      const glyph=document.createElement('span');
+      glyph.className='m24v-letter';
+      glyph.textContent=letter;
       glyph.style.visibility='hidden';
+      if(tracked&&i)glyph.style.transform='translateX(calc('+i+' * var(--mv2-gap,0em)))';
       return glyph;
     });
-    let previousStart=-1, previousEnd=-1, previousGap=0;
+    parent.append(...glyphs);
+    let previousStart=0,previousEnd=0,previousGap=0;
     return (from,to,gap=0) => {
-      if (previousStart===from && previousEnd===to && previousGap===gap) return;
-      glyphs.forEach((glyph,i) => {
-        const visible=i>=from && i<to;
-        if (visible !== (i>=previousStart && i<previousEnd))
-          glyph.style.visibility=visible?'visible':'hidden';
-        if (visible && (gap!==previousGap || i<previousStart || i>=previousEnd))
-          glyph.style.transform=gap ? 'translateX('+(gap*i)+'em)' : '';
-      });
-      previousStart=from; previousEnd=to; previousGap=gap;
+      if(from>=to)from=to=0;
+      if(tracked&&to>1&&previousGap!==gap) {
+        parent.style.setProperty('--mv2-gap',gap+'em');
+        previousGap=gap;
+      }
+      if(previousStart===from&&previousEnd===to)return;
+      const limit=Math.max(previousEnd,to);
+      for(let i=Math.min(previousStart,from);i<limit;i++){
+        const visible=i>=from&&i<to;
+        if(visible!==(i>=previousStart&&i<previousEnd))
+          glyphs[i].style.visibility=visible?'visible':'hidden';
+      }
+      previousStart=from;previousEnd=to;
     };
   }
   const clamp = n=>Math.min(1,Math.max(0,n));
@@ -162,8 +177,8 @@
     const ring=layer(face,'point-ring'), ink=layer(face,'point-ink');
     const word=layer(face,'point-word');
     const digits=String(points), suffix=points===1?'POINT':'POINTS';
-    const hollow=run(layer,ring,digits), solid=run(layer,ink,digits);
-    const print=run(layer,word,suffix);
+    const hollow=run(ring,digits), solid=run(ink,digits);
+    const print=run(word,suffix,true);
     const single=points<10;
     // Start with the units. Preserve the six-frame beat for 10 and
     // 12, splitting that interval for three- and four-digit awards.
@@ -215,7 +230,7 @@
     const name=body.querySelector('.country-name'), text=name.textContent;
     const outline=layer(body,'outline'), glint=layer(body,'glint');
     const ink=layer(body,'name-ink'), count=Array.from(text).length;
-    const hollow=run(layer,outline,Array.from(text).slice(0,9).join('')), solid=run(layer,ink,text);
+    const hollow=run(outline,Array.from(text).slice(0,9).join(''),!white), solid=run(ink,text,true);
     if(darkInk)outline.classList.add('m24v-dark');
     const rise=white?2:8, crest=white?9:14, erase=white?11:17;
     // The word is complete several frames before tracking settles.
@@ -260,7 +275,7 @@
   function score({body,layer,play},start,{white=false,darkInk=white,overview=false}={}) {
     const total=body.querySelector('.score-total'), text=total.textContent;
     const digits=layer(body,'digits'), ink=layer(body,'total-ink');
-    const hollow=run(layer,digits,text),solid=run(layer,ink,text);
+    const hollow=run(digits,text),solid=run(ink,text);
     const count=text.length, beats=overview&&rankBeats[count-1];
     const finish=beats?beats.write.at(-1):white?24:25;
     if(darkInk)digits.classList.add('m24v-dark');
@@ -302,8 +317,8 @@
       const name=body.querySelector('.country-name'),text=name.textContent;
       const count=Array.from(text).length, visible=Math.min(count,9);
       const outline=layer(body,'outline'),ink=layer(body,'name-ink');
-      const hollow=run(layer,outline,Array.from(text).slice(0,visible).join(''));
-      const solid=run(layer,ink,text),spread=awardSpacing(text,false,true,rankSpacing[0][1]);
+      const hollow=run(outline,Array.from(text).slice(0,visible).join(''));
+      const solid=run(ink,text,true),spread=awardSpacing(text,false,true,rankSpacing[0][1]);
       return completed([
         ...geometry(fx), ...score(fx,78,{overview:true}),
         play(outline,51,59,path([[51,109],[53,81],[54,66],[55,37],[56,13],[57,3],[59,0]],
