@@ -10,8 +10,8 @@
   position:absolute;display:block;inset:0;pointer-events:none;
 }
 [data-theme="2024-v2"] .m24v-pearl {background:#e3e1ca}
-[data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#e73aeacf,#d018d3c9);z-index:0}
-[data-theme="2024-v2"] .m24v-glint {background:linear-gradient(105deg,#fff9,#fff 12%,#fff8 18%);z-index:4}
+[data-theme="2024-v2"] .m24v-pink {background:linear-gradient(180deg,#dc37eefa,#d021eaf4);z-index:0}
+[data-theme="2024-v2"] .m24v-glint {background:#fafaff;z-index:4}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ink,.m24v-point-ring,.m24v-point-word) {
   position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;
   line-height:1;text-transform:uppercase;white-space:nowrap;text-align:left;
@@ -19,37 +19,40 @@
 }
 [data-theme="2024-v2"] .m24v-letter{display:inline-block;white-space:pre;flex:none}
 [data-theme="2024-v2"] :is(.m24v-point-ink,.m24v-point-word){
-  font-size:1.75cqw;letter-spacing:.055em;text-shadow:0 0 .22cqw #fff4;font-feature-settings:"cv01" 1;
+  font:800 1.97917cqw/1 var(--mv2-bold);letter-spacing:.055em;text-shadow:0 0 .17cqw #fff6;
 }
-[data-theme="2024-v2"] .m24v-point-word{padding-left:16.45%}
-[data-theme="2024-v2"] .m24v-point-ink .m24v-letter{width:.725em;text-align:center}
+[data-theme="2024-v2"] .m24v-point-word{padding-left:16.45%;font-size:1.603cqw;letter-spacing:.058em}
+[data-theme="2024-v2"] .m24v-point-ink .m24v-letter{width:.64em;text-align:center}
 [data-theme="2024-v2"] .m24v-point-ring .m24v-letter{width:.65em;text-align:center}
 [data-theme="2024-v2"] .m24v-single :is(.m24v-point-ink,.m24v-point-ring){padding-left:9.15%}
 [data-theme="2024-v2"] .m24v-points:not(.m24v-single) .m24v-point-ring{padding-left:2.2%}
-[data-theme="2024-v2"] .m24v-point-word{transform-origin:16.45% center;transform:scaleX(.935)}
 [data-theme="2024-v2"] :is(.m24v-name-ink,.m24v-total-ink){
   position:absolute;inset:0 auto 0 4.61538%;display:flex;align-items:center;
-  color:inherit;font:var(--mv2-label);font-kerning:none;letter-spacing:.067em;z-index:3;
+  color:inherit;font:var(--mv2-label);font-kerning:none;letter-spacing:.061em;z-index:3;
   transform-origin:left center;transform:scaleX(var(--mv2-fit,1));white-space:nowrap;
 }
-[data-theme="2024-v2"] .m24v-name-ink{-webkit-text-stroke:.03em}
+[data-theme="2024-v2"] .m24v-name-ink{-webkit-text-stroke:.037em;translate:0 3.5%}
 [data-theme="2024-v2"] .m24v-total-ink{
-  left:auto;right:3.20%;transform-origin:right;transform:scaleX(.925);font:var(--mv2-figures);
-  color:white;letter-spacing:.104em;font-feature-settings:"cv01" 1;
+  left:auto;right:3.2%;transform:none;font:var(--mv2-figures);
+  color:white;letter-spacing:var(--mv2-score-gap);
 }
-[data-theme="2024-v2"] .score-row.twelve :is(.m24v-name-ink,.m24v-total-ink){color:#242422;font-family:Malmo24,sans-serif;font-weight:800;-webkit-text-stroke:0}
-[data-theme="2024-v2"] .score-total[data-digits="4"] ~ .m24v-total-ink{font-size:1.61cqw}
+[data-theme="2024-v2"] .score-row.twelve :is(.m24v-name-ink,.m24v-total-ink){color:#242422}
+[data-theme="2024-v2"] .score-row.twelve .m24v-name-ink{
+  font:800 1.5625cqw/1 var(--mv2-bold);letter-spacing:.067em;-webkit-text-stroke:0;translate:0 0;
+}
+[data-theme="2024-v2"] .score-total[data-digits="4"] ~ .m24v-total-ink{font-size:1.61cqw;letter-spacing:.03em}
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits,.m24v-point-ring) {
   color:#433aca;-webkit-text-stroke:.25cqw white;paint-order:stroke fill;
   text-shadow:0 0 .25cqw #9693ff66;
 }
 [data-theme="2024-v2"] :is(.m24v-outline,.m24v-digits).m24v-dark {-webkit-text-stroke-color:#202121;color:#f4f4fc;text-shadow:none}
-[data-theme="2024-v2"] .m24v-point-ring {color:transparent; -webkit-text-stroke-width:.104cqw;font-size:2.25cqw;right:auto;font-feature-settings:"cv01" 1}
-[data-theme="2024-v2"] .m24v-outline {font-size:3.85cqw;padding-left:1.05%;letter-spacing:.128em}
+[data-theme="2024-v2"] .m24v-point-ring {color:transparent; -webkit-text-stroke-width:.104cqw;font-size:2.25cqw;right:auto;font-family:var(--mv2-bold)}
+[data-theme="2024-v2"] .m24v-outline {font-size:3.85cqw;padding-left:1.05%;letter-spacing:.166em}
 [data-theme="2024-v2"] .m24v-digits {
   inset:0 2.65% 0 auto;width:max-content;padding:0;
-  justify-content:flex-end;font-size:2.25cqw;font-feature-settings:"cv01" 1;letter-spacing:0;
+  justify-content:flex-end;font-size:2.25cqw;font-family:var(--mv2-bold);letter-spacing:0;
 }
+[data-theme="2024-v2"] .m24v-digits.m24v-dark{right:3.45%}
 /* The widest hollow digits have to clear the point box throughout the turn. */
 [data-theme="2024-v2"] .m24v-digits .m24v-letter{
   width:.712em;text-align:center;
@@ -69,11 +72,14 @@
   width:100%;height:100%;color:white;
 }
 [data-theme="2024-v2"] .m24v-flash {
-  background:linear-gradient(135deg,transparent 19%,#fff5 38%,#ffffff94 49%,#fff5 60%,transparent 79%);
+  inset:-50%;background:linear-gradient(135deg,transparent 38%,#fff3 44%,#ffffffa3 50%,#fff3 56%,transparent 62%);
 }
 [data-theme="2024-v2"] .m24v-reflections{
   position:absolute;inset:0 0 0 auto;width:100%;pointer-events:none;
-  background:repeating-linear-gradient(135deg,transparent 0 1.1cqw,#fff9 2.4cqw,#fff 3.4cqw,#fff9 4.4cqw,transparent 5.7cqw 6.63cqw);
+  /* Taper both ends of the moving reflection so the rectangular
+     edge of the layer never cuts across the white plate. */
+  mask-image:linear-gradient(112deg,transparent 7%,#000 21% 79%,transparent 93%);
+  background:repeating-linear-gradient(135deg,transparent 0 .47cqw,#fff 1.56cqw 4.92cqw,transparent 6.02cqw 6.63cqw);
 }
 [data-theme="2024-v2"] .score-row .flag-slot{transform-origin:left center}
 [data-theme="2024-v2"] .m24v-folding .flag-slot{z-index:0}
@@ -97,9 +103,6 @@
 @media(min-width:651px){
   [data-theme="2024-v2"] .score-row.twelve .row-body{transform:translateX(.576923%) scaleX(1.01153846)}
   [data-theme="2024-v2"] .broadcast .score-row.twelve .award-tile{right:19.14894%}
-  [data-theme="2024-v2"] .score-row.twelve .row-body :is(.country-name,.m24v-name-ink){
-    transform:scaleX(calc(.88 * var(--mv2-fit,1)));transform-origin:left center
-  }
   [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total,.m24v-total-ink){translate:-.33cqw 0}
   [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){translate:0 0}
 }

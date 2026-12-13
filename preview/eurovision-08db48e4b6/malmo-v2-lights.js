@@ -81,7 +81,10 @@
         const base=line[0], tail=line.at(-1);
         for (const [k,weight] of [[0,1],[1,.5],[11,.08],[12,.26],[13,.55],[14,.84],[15,1]]) {
           const bed=k<2?base:tail;
-          line[k]=line[k].map((value,c)=>value+weight*(indigo[c]-bed[c]));
+          // The blue afterglow drops just below the final indigo at
+          // f1068 / f1929, then comes back up as the picture fills.
+          const backing=k===13 || k===14 ? [23,25,101] : indigo;
+          line[k]=line[k].map((value,c)=>value+weight*(backing[c]-bed[c]));
         }
       }
     }
@@ -125,6 +128,33 @@
     ctx.putImageData(image,0,0);
   }
 
+  // The map opens out to a second, broad wash, not another set of
+  // columns. The blue centre peaks at f1255. The red edge reaches x=0
+  // before x=1350 and the paler reflection runs ahead of it. Keep both
+  // on the same clock as the moving map mask and the returning panels.
+  function mapReturn(layer,clock) {
+    function pass(name,keys) {
+      const node=document.createElement('div');
+      node.className=name;
+      node.style.opacity='0';
+      layer.append(node);
+      const first=keys[0][0], duration=keys.at(-1)[0]-first;
+      return clock.animate(node,keys.map(([at,opacity,y=0])=>({
+        offset:(at-first)/duration, opacity, transform:'translate3d(0,'+y+'%,0)'
+      })),{delay:(first-1043)*frame,duration:duration*frame,easing:'linear',commitStyles:false});
+    }
+    return [
+      pass('mv2-map-bloom',[
+        [1226,0],[1236,.06],[1246,.33],[1251,.74],[1255,1],
+        [1259,.91],[1267,.62],[1275,.29],[1286,0]
+      ]),
+      pass('mv2-map-band',[
+        [1248,0,-64],[1254,.30,-38],[1260,.38,-26],[1268,.35,-15],
+        [1275,.27,-4],[1286,.13,17],[1297,.13,39],[1310,.12,64],[1327,0,100]
+      ])
+    ];
+  }
+
   async function play(field, clock, scene = 'transfer') {
     const opening=scene==='open', closing=scene==='close';
     if (clock.reduced) return true;
@@ -139,10 +169,12 @@
     const strips=palettes.get(turn);
     canvas.setAttribute('aria-hidden','true');
     canvas.style.opacity='0';
+    const layer=opening ? document.createElement('div') : canvas;
+    if (opening) layer.append(canvas);
     active.get(field)?.remove();
-    active.set(field,canvas);
+    active.set(field,layer);
     field.classList.add('mv2-curtain-playing');
-    field.append(canvas);
+    field.append(layer);
     try {
       // f1043 matches f1467. The closing picture starts at f1880, but
       // its first light is f1883. Keep the indigo behind the turning
@@ -153,20 +185,22 @@
       // the distance vs 136.2 on the scoreboard, 230 vs 232 near it.
       const pitchScale = turn ? .9915 : 1;
       let previous;
-      return await clock.animate(canvas,turn ? [{opacity:1},{opacity:1}] : [
+      const curtain=clock.animate(canvas,turn ? [{opacity:1},{opacity:1}] : [
         {opacity:0},{offset:2/60,opacity:1},{offset:45/60,opacity:1},{opacity:0}
       ],{
         delay:turn ? 0 : (start-1428)*frame, duration:duration*frame, easing:'linear', commitStyles:false,
         onFrame:ms => {
           const at=Math.max(start,from+ms/frame);
-          if (at===previous || active.get(field)!==canvas) return;
+          if (at===previous || active.get(field)!==layer) return;
           previous=at;
           paint(ctx,image,runs,strips,at,pitchAt(at)*pitchScale);
         }
-      });
+      }).finally(()=>canvas.remove());
+      if (!opening) return await curtain;
+      return (await Promise.all([curtain,...mapReturn(layer,clock)])).every(Boolean);
     } finally {
-      canvas.remove();
-      if (active.get(field) === canvas) {
+      layer.remove();
+      if (active.get(field) === layer) {
         active.delete(field);
         field.classList.remove('mv2-curtain-playing');
       }

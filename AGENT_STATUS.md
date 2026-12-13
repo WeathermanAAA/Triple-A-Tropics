@@ -1,3 +1,5 @@
+_2026-12-13 — Updated the unlisted Eurovision preview from simulator ef503b8. Refined Malmö 2024 V2 country transitions, map zoom, lettering and light sweeps against Rietveld’s frames. Checked on desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-malmo-atlas._
+
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator e279197. Refined Malmö 2024 V2 folding rows, typography, light columns and twelve-point turn against Rietveld’s frames. Checked on desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-malmo-prism._
 
 _2026-12-12 — Updated the unlisted Eurovision preview from simulator 4e8a93f. Matched Liverpool V2 heart and title motion, ribbon waves and the twelve flight. Updated Malmö V2 maps, lettering, point plates and the closing camera turn. Checked both V2 themes on desktop and 390 px mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261212-v2-frames._

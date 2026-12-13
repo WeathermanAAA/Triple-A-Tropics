@@ -5,9 +5,45 @@
   transform: none !important;
 }
 [data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing > i { display: none }
-[data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing > canvas {
+[data-theme="2024-v2"] .mv2-lights.mv2-curtain-playing :is(canvas,div) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* The compact camera picks up a pool of blue below the presenters,
+   then a tilted band moves over it from upper left to lower right. */
+[data-theme="2024-v2"] .mv2-map-bloom {
+  background: radial-gradient(ellipse 69% 70% at 50% 49%, #302eff, #2528ef 32%, #1b1ca7 72%, #171473);
+}
+[data-theme="2024-v2"] .mv2-map-band:before {
+  /* Extend both ends so the diagonal never shows a hard horizontal edge. */
+  content: "";
+  position: absolute;
+  inset: -40% 0;
+  background: linear-gradient(171deg, transparent 19%, #fb005b 33% 44%, #bcd7eab0 57%, transparent 76%);
+  mask-image: linear-gradient(90deg, #0009, #000 43% 61%, #0008);
+}
+
+/* The same reflection crosses the resting board much more faintly.
+   The two low red peaks are 200 source frames apart (f1680, f1880). */
+@media (min-width: 651px) and (prefers-reduced-motion: no-preference) {
+  [data-theme="2024-v2"] .broadcast:is([data-mv2-view="compact"],[data-mv2-view="expanding"]):before {
+    opacity: .08;
+  }
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="board"]:before {
+    inset: -40% 0;
+    background: linear-gradient(171deg, transparent 19%, #fa0058 33% 44%, #8ba5b8 57%, transparent 81%);
+    mask-image: linear-gradient(90deg,#0009,#000 43% 61%,#0008);
+    animation: mv2-ambient-band 6.673s linear infinite;
+  }
+}
+@keyframes mv2-ambient-band {
+  0% { transform: translate3d(0,-67%,0); opacity: 0 }
+  39% { transform: translate3d(0,-40%,0); opacity: .06 }
+  47% { transform: translate3d(0,-21%,0); opacity: .10 }
+  59% { transform: translate3d(0,9.5%,0); opacity: .14 }
+  80% { transform: translate3d(0,56%,0); opacity: .06 }
+  100% { transform: translate3d(0,66%,0); opacity: 0 }
 }

@@ -14,17 +14,21 @@
     const slot = Math.min(12, index % rowsPerColumn);
     return (34 + (index < rowsPerColumn ? 13 : 0) + Math.min(12, rowsPerColumn - 1) - slot) * frame;
   }
-  // Uppercase advances for the bundled Adventor face, in 1/1000 em.
-  // Reserve the badge lane even before a country receives its first
-  // points. Layout never has to read or resize text during a flight.
+  // Uppercase advances in 1/1000 em for Adventor on blue and Source Sans 3
+  // on white. Reserve the badge lane for both before the first award.
+  // Layout never has to measure a label during the turn.
   const advances=[740,574,813,744,536,485,872,683,226,482,591,462,919,
     740,869,592,871,607,498,426,655,702,960,609,592,480];
+  const whiteAdvances=[578,609,584,638,552,530,642,678,309,514,621,524,769,
+    669,688,602,688,622,560,560,668,564,819,578,535,542];
   function labelFit(text) {
-    let units=0;
+    let blue=0,white=0;
     for(const ch of text.toUpperCase().normalize('NFD').replace(/\p{Mark}/gu,'')){
-      units+=67+(advances[ch.charCodeAt(0)-65] || (ch===' '?277:700));
+      const i=ch.charCodeAt(0)-65;
+      blue+=61+(advances[i] || (ch===' '?277:700));
+      white+=60+(whiteAdvances[i] || (ch===' '?200:700));
     }
-    return Math.min(1,315/Math.max(1,32.2*units/1000));
+    return 312/Math.max(312,31.8*blue/1000,33.6*white/1000);
   }
 
   // Upper edge of the reaction panel in the 1080-line master. Most of
@@ -158,7 +162,7 @@
         const last=single ? 9 : 12;
         hollow(0,t<0||t>=last?0:single||t<1||t>=6?1:2);
         solid(t>=last+3?0:!single&&t>=9?1:2,digits.length);
-        const n=Math.max(0,Math.min(suffix.length,1+Math.floor((t-2)*.69)));
+        const n=Math.max(0,Math.min(suffix.length,1+Math.floor((t-2)*.8)));
         print(0,n,.04*(1-clamp((t-2)/11)));
       })
     ];
@@ -171,7 +175,9 @@
   // Its last visible letters drop away first. The new word resolves in
   // reverse, tightening its tracking in place. Keep the real label (and
   // accessible row) intact underneath, including across cancellation.
-  const blueSpacing=[[24,.118],[29,.087],[32,.069],[35,.046],[39,.025],[45,.012],[53,.005],[62,0]];
+  // UK, f1245–1283. The M drifts from x1179 to x1158 before moving
+  // most of the distance to its resting x1097 in one quick contraction.
+  const blueSpacing=[[24,.184],[29,.166],[32,.133],[33,.055],[35,.031],[39,.013],[45,.003],[53,0],[62,0]];
   const whiteSpacing=[[18,.23],[22,.21],[25,.18],[26,.09],[30,.044],[37,.019],[47,0]];
   function tracking(knots,t) {
     for(let i=1;i<knots.length;i++){
@@ -196,16 +202,17 @@
       play(outline,start+rise,start+crest,[
         {transform:'translate3d(0,105%,0)'},{transform:'translate3d(0,0,0)'}
       ],white?'cubic-bezier(.24,.37,.38,1)':'cubic-bezier(.32,.05,.34,1)'),
-      play(glint,start+8,start+19,[
-        {transform:'translate3d(104%,0,0)',opacity:.96},
-        {offset:.57,transform:'translate3d(68%,0,0)',opacity:.82},
-        {transform:'translate3d(60%,0,0)',opacity:0}
-      ]),
+      // The edge only clears the last fifth of the bar until f1236.
+      // Then it washes through to the flag while fading over the letters.
+      play(glint,start+8,start+25,path([
+        [8,100,.95],[10,97,.9],[12,92,.87],[14,84,.81],
+        [15,76,.76],[16,46,.51],[17,15,.25],[19,4,.16],[21,0,.1],[25,0,0]
+      ],(x,opacity)=>({transform:'translate3d('+x+'%,0,0)',opacity}))),
       play(name,start,start+end,fade(0,1),'steps(1,end)',ms=>{
         const t=frameAt(ms), moving=clamp((t-erase)/(white?10:12));
         const visible=Math.min(9,count);
-        hollow(0,t<rise?0:Math.ceil(visible*(1-moving)));
-        if (moving>0 && moving<1) outline.style.translate=(-(white?10:6)*moving)+'% 0';
+        hollow(0,t<rise?0:Math.ceil(visible*(1-moving)),white?0:.037*(1-moving));
+        if (moving>0 && moving<1) outline.style.translate=(-(white?10:14)*moving)+'% 0';
         const f=clamp((t-write)/(white?12:11));
         const n=t<write||t>=end?0:Math.min(count,1+Math.floor(f*count));
         solid(count-n,count,tracking(spacing,t));
@@ -279,9 +286,9 @@
           const margin = Math.max(0,(100-height*60/68)/2);
           return {clipPath:'inset('+(height<100?100-inset-height*60/68:margin)+'% 0 '+(height<100?inset:margin)+'%)'};
         })),
-      play(flash,start+20,start+32,[
-        {transform:'translate3d(-100%,0,0)'},{transform:'translate3d(100%,0,0)'}
-      ]),
+      play(flash,start+20,start+34,path([
+        [20,-75,0],[22,-53,.66],[26,-20,.93],[29,12,1],[32,48,.68],[34,75,0]
+      ],(x,opacity)=>({transform:'translate3d('+x+'%,0,0)',opacity}))),
       play(ink,start+25,start+40,path(
         [[0,100],[1,54],[2,19],[3,12],[5,7],[7,4],[10,2],[14,0],[15,0]],
         y=>({transform:'translate3d(0,'+y+'%,0)'})))
@@ -453,9 +460,13 @@
         shimmer,
         fx.play(face,0,30,turn(returnPitch,false)),
         fx.play(fx.body,0,30,turn(returnPitch,true)),
-        fx.play(glints,32,50,[{transform:'translateX(-100%)'},{transform:'translateX(101%)'}]),
-        fx.play(fx.body,0,55,path([[0,0],[38,0],[42,.12],[46,.25],[50,.44],[55,.49]],
-          a=>({boxShadow:'0 0 .78cqw rgba(240,235,255,'+a+')'}))),
+        fx.play(glints,32,52,[{transform:'translateX(-122%)'},{transform:'translateX(105%)'}]),
+        // A short bloom along the opening edge (f1817) recedes before
+        // the larger halo builds with the three reflections at f1846–58.
+        fx.play(fx.body,0,55,path([
+          [0,0],[2,.18],[9,.92],[16,.7],[22,.29],[28,.08],[36,.06],
+          [40,.14],[46,.55],[50,.95],[55,.97]
+        ],a=>({boxShadow:'0 0 .5cqw rgba(250,242,255,'+a+')'}))),
         ...lettering(fx,0,true), ...score(fx,18,true), ...badge(fx,20,12)
       ]);
     });

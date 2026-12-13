@@ -1,10 +1,21 @@
 /* Erwin Rietveld's 2024 design. The jury view is measured at 1920 × 1080.
    Full plates start at (140,62), (759,62). The overview has a tighter pitch. */
+/* The reference combines a plain angled 1 and broad 0 with an open 4
+   and narrow, curved numerals. Match the cap heights of both bundled faces.
+   The same stack paints each temporary glyph and the live score underneath. */
+@font-face{
+  font-family:MalmoV2Bold;src:url('fonts/SourceSans3-Variable.woff2') format('woff2');
+  font-style:normal;font-weight:200 900;font-display:swap;size-adjust:112%;
+  unicode-range:U+0020,U+0032-0039,U+0041-024F;
+}
 .mv2-lights,.mv2-map,.mv2-host,.mv2-side,.mv2-progress,.mv2-compact,html:not([data-theme="2024-v2"]) .mv2-rank-echo{display:none}
 [data-theme="2024-v2"] .broadcast{
   --mv2-pink:#da2feb;--mv2-text:#f7f6ff;
-  --mv2-label:400 1.67708cqw/1 ESC2011Adventor,Malmo24,sans-serif;
-  --mv2-figures:785 1.97917cqw/1 Malmo24,sans-serif;
+  --mv2-label:400 1.65625cqw/1 ESC2011Adventor,Malmo24,sans-serif;
+  --mv2-bold:MalmoV2Bold,Malmo24,sans-serif;
+  --mv2-figures:810 1.97917cqw/1 var(--mv2-bold);
+  --mv2-score-gap:.071em;
+  --mv2-white-glow:0 0 .5cqw rgba(250,242,255,.97);
   --mv2-bar:linear-gradient(#5a53ca,#736de5 2.5%,#564fdf 10%,#4c46d5 17%,#3c36c3 50%,#2d26ae 84%,#2620a1 95%,#221c94);
   font-family:Malmo24,Arial,sans-serif;color:white;font-synthesis:none;
   background:radial-gradient(ellipse 60% 63% at 47% 48%,#242853,transparent),#1c2144;isolation:isolate;
@@ -61,28 +72,30 @@
 @keyframes mv2-gloss{from{transform:translateX(-13%)}to{transform:translateX(14%)}}
 [data-theme="2024-v2"] .score-row .row-body .country-name{
   inset:0 20% 0 4.61538%;padding:0;transform:scaleX(var(--mv2-fit,1));transform-origin:left center;
-  letter-spacing:.067em;-webkit-text-stroke:.03em;
+  letter-spacing:.061em;-webkit-text-stroke:.037em;translate:0 3.5%;
   font:var(--mv2-label);font-kerning:none;white-space:nowrap;overflow:visible;color:inherit;
 }
 [data-theme="2024-v2"] .score-row:is(.awarded,.twelve,.public-active) .row-body .country-name{right:34%}
 [data-theme="2024-v2"] .score-row .row-body .score-total{
-  inset:0 0 0 auto;width:21.54%;padding:0 3.46% 0 0;background:none;color:#fff;
-  font:var(--mv2-figures);letter-spacing:.104em;transform-origin:right;transform:scaleX(.925);font-feature-settings:"cv01" 1;font-variant-numeric:normal;
+  inset:0 0 0 auto;width:21.54%;padding:0 3.2% 0 0;background:none;color:#fff;
+  font:var(--mv2-figures);letter-spacing:var(--mv2-score-gap);font-variant-numeric:normal;transform:none;
   display:flex;justify-content:flex-end;align-items:center;box-shadow:none
 }
-[data-theme="2024-v2"] .score-row .row-body .score-total[data-digits="4"]{font-size:1.61cqw}
+[data-theme="2024-v2"] .score-row .row-body .score-total[data-digits="4"]{font-size:1.61cqw;letter-spacing:.03em}
 [data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .country-name{font-size:1.77cqw}
 [data-theme="2024-v2"] [data-mv2-view="overview"] .row-body .score-total{font-size:2cqw}
 [data-theme="2024-v2"] .score-row .award-tile,[data-theme="2024-v2"] .score-row:is(.twelve,.public-active) .award-tile{
   inset:-6.666667% 19.858156% auto auto;width:10.638298%;height:113.33333%;padding:0;overflow:hidden;border:0;border-radius:0;
   background:linear-gradient(#df3eee,var(--mv2-pink) 4%,var(--mv2-pink) 95%,#c02dd4);color:#fff;z-index:4;
-  font:805 1.61cqw/1 Malmo24,sans-serif;font-feature-settings:"cv01" 1;letter-spacing:.065em;box-shadow:0 .08cqw .18cqw #29134b55;transition:none;
+  font:810 1.61cqw/1 var(--mv2-bold);letter-spacing:.065em;box-shadow:0 .08cqw .18cqw #29134b55;transition:none;
 }
 [data-theme="2024-v2"] .score-row .award-fill{inset:0;background:none}
-[data-theme="2024-v2"] .score-row.twelve .award-fill{background:linear-gradient(#fdfcff 6%,#f3f2fb 47%,#ececfb 80%,#faf7ff)}
-[data-theme="2024-v2"] .score-row.twelve .row-body{box-shadow:0 0 .78cqw rgba(240,235,255,.49)}
-[data-theme="2024-v2"] .score-row.twelve .row-body :is(.country-name,.score-total){color:#242422;font-weight:800}
-[data-theme="2024-v2"] .score-row.twelve .row-body .country-name{font-family:Malmo24,sans-serif;-webkit-text-stroke:0}
+[data-theme="2024-v2"] .score-row.twelve .award-fill{background:linear-gradient(#fdfcff 6%,#f3f2fb 47%,#ececfb 80%,#e7e6fa)}
+[data-theme="2024-v2"] .score-row.twelve .row-body{box-shadow:var(--mv2-white-glow)}
+[data-theme="2024-v2"] .score-row.twelve .row-body :is(.country-name,.score-total){color:#242422}
+[data-theme="2024-v2"] .score-row.twelve .row-body .country-name{
+  font:800 1.5625cqw/1 var(--mv2-bold);letter-spacing:.067em;-webkit-text-stroke:0;translate:0 0;
+}
 [data-theme="2024-v2"] .score-row.public-active .award-fill{background:linear-gradient(165deg,#d132cb,#812aa7)}
 [data-theme="2024-v2"] .score-row.public-active .award-tile{width:15.5%;font-size:1.58cqw}
 [data-theme="2024-v2"] .score-row.public-active .award-tile[data-wide=true]{font-size:1.38cqw}
@@ -97,9 +110,10 @@
 .mv2-host video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 31%}
 [data-theme="2024-v2"] .mv2-locator{
   position:absolute;top:0;right:0;max-width:100%;padding:.51cqw .78cqw;
-  font:500 1.21cqw/1.1 Malmo24,sans-serif;letter-spacing:.025em;text-transform:uppercase;
-  background:linear-gradient(90deg,#312eb9,#3930cf);color:white;text-align:right;
+  font:400 1.24cqw/1.1 ESC2011Adventor,Malmo24,sans-serif;letter-spacing:.038em;text-transform:uppercase;
+  background:#352dc6;color:#fff;text-align:right;overflow:hidden;-webkit-text-stroke:.035em;
 }
+[data-theme="2024-v2"] .mv2-place-name{display:block;position:relative;top:.09em;transform-origin:right center}
 [data-theme="2024-v2"] .broadcast:not([data-mv2-view="overview"]) .mv2-side{
   display:block;position:absolute;left:71.875%;top:7.685185%;width:23.645833%;height:77.222222%;z-index:4;
   overflow:hidden;background:#1f2155;isolation:isolate;

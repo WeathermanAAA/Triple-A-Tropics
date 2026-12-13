@@ -17,33 +17,86 @@
     if (typeof fetch !== 'function' || typeof Path2D !== 'function') return Promise.resolve(null);
     return outlines ||= fetch('backgrounds/liverpool-v2-map.svg?v=20261209-v2-flow')
       .then(response => response.text())
-      .then(svg => new Path2D(Array.from(svg.matchAll(/<path d="([^"]+)"/g), m => m[1]).join('')))
+      .then(svg => {
+        // The reference opens on Europe with clear Atlantic space to
+        // the west of Iceland. Keep North America and Greenland on a
+        // separate layer for contests that include those delegations.
+        const main=[],west=[];
+        for(const [,d,x,y] of svg.matchAll(/<path d="(M([\d.]+),([\d.]+)[^"]*)"/g)){
+          const northAtlantic = (x<1540 && y<1430) || (x<1700 && y<850);
+          (northAtlantic ? west : main).push(d);
+        }
+        return {main:new Path2D(main.join('')),west:new Path2D(west.join(''))};
+      })
       .catch(() => { outlines = null; return null; });
   }
 
-  function draw(canvas, path, geo, point, region, close, voters) {
+  // Work in 1920 × 1080 face coordinates. One camera drives both levels
+  // of coastline detail, the city marker and the flag. In the source the
+  // first movement is a slow pan, followed by a single 25-frame push.
+  const cameraKeys = [
+    [1061,1235.6,452.5,1.605],
+    [1078,1216.5,452.4,1.605,'cubic-bezier(.27935,0,.73048,1)'],
+    [1103,1591.1,623.7,7.23],
+    [last,1480,623.7,7.23]
+  ];
+  const wide = [1180,500,1.43], detail = [1450,560,4.35];
+  function cameraTrack(region) {
+    return cameraKeys.map(([at,x,y,scale,easing]) => {
+      const k = region ? scale / region[2] : 1;
+      const tx = region ? x - region[0]*k : x;
+      const ty = region ? y - region[1]*k : y;
+      return [at, {transform:'translate3d('+unit(tx)+','+unit(ty)+',0) scale('+k+')'}, easing];
+    });
+  }
+
+  function draw(canvas, paths, geo, point, region, voters, glints) {
     const [x,y,scale] = region, ctx = canvas.getContext('2d');
     if (!ctx || typeof ctx.arc !== 'function') return;
+    const density = canvas.width / 1920;
     const dx = x - point[0] * scale, dy = y - point[1] * scale;
-    ctx.fillStyle = '#1e2035';
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.strokeStyle = close ? '#5046b8' : '#928dce';
+    const locations = voters?.length ? voters.map(v=>geo.locations[v.id]).filter(Boolean) : Object.values(geo.locations);
+    const europe=point[0]>=1540 && point[0]<2320 && point[1]<1500 &&
+      !locations.some(([lon,lat])=>lon < -26 && lat > 34);
+    // The close plate dissolves over the wide one. Give it a solid
+    // backing so the shared coastline stays opaque through the dissolve.
+    if (region===detail) {
+      ctx.fillStyle='#1e2135';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+    ctx.strokeStyle = '#534acb';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = close ? 1.1 : .92;
+    ctx.lineWidth = 1.2;
     for (const shift of [-3600,0,3600]) {
       const left = dx + shift * scale;
-      if (left > canvas.width || left + 3600 * scale < 0) continue;
-      ctx.setTransform(scale,0,0,scale,left,dy);
-      if (path) ctx.stroke(path);
-      ctx.fillStyle = '#e6e4fb';
-      const locations = voters?.length ? voters.map(v=>geo.locations[v.id]).filter(Boolean) : Object.values(geo.locations);
+      if (left > 1920 || left + 3600 * scale < 0) continue;
+      ctx.setTransform(scale*density,0,0,scale*density,left*density,dy*density);
+      if (paths) {
+        ctx.stroke(paths.main);
+        if(!europe) ctx.stroke(paths.west);
+      }
+      if(glints){
+        const k=glints.canvas.width/1920;
+        glints.setTransform(scale*k,0,0,scale*k,left*k,dy*k);
+        glints.fillStyle='#f3f0ff';
+      }
       for (const location of locations) {
         const [lon,lat] = geo.project(...location);
-        if (left + lon * scale < -30 || left + lon * scale > canvas.width + 30 ||
-            dy + lat * scale < -30 || dy + lat * scale > canvas.height + 30) continue;
+        if (left + lon * scale < -30 || left + lon * scale > 1950 ||
+            dy + lat * scale < -30 || dy + lat * scale > 1110) continue;
+        const dot=ctx.createRadialGradient(lon-.7,lat-.7,.3,lon,lat,3.05);
+        dot.addColorStop(0,'#ececfc');
+        dot.addColorStop(.85,'#d5d5f0');
+        dot.addColorStop(1,'#bbb6ed33');
+        ctx.fillStyle=dot;
         ctx.beginPath();
-        ctx.arc(lon,lat,2.85,0,Math.PI*2);
+        ctx.arc(lon,lat,3.05,0,Math.PI*2);
         ctx.fill();
+        if(glints){
+          glints.beginPath();
+          glints.arc(lon,lat,4.55,0,Math.PI*2);
+          glints.fill();
+        }
       }
     }
   }
@@ -76,7 +129,7 @@
     const end=keys[keys.length-1][0];
     if (keys[0][0]>first) keys.unshift([first,keys[0][1]]);
     Object.assign(node.style,keys[0][1]);
-    return clock.animate(node,keys.map(([at,styles])=>({offset:(at-first)/(end-first),...styles})),
+    return clock.animate(node,keys.map(([at,styles,easing='linear'])=>({offset:(at-first)/(end-first),easing,...styles})),
       {duration:(end-first)*frame,easing:'linear',commitStyles:false});
   }
 
@@ -135,9 +188,13 @@
         sidePose(1240,1430,1877,829,825,6),sidePose(1243,1402,1851,832,830,3),
         sidePose(1247,1385,1838,833,832,1),sidePose(1251,1380,1834,834,834,0)
       ]);
-      for (const [node,at] of [[side,1325],[host,1328]]) {
-        cue(node.querySelector('.mv2-locator'),[[at,100],[at+3,76],[at+7,22],[at+12,4],[at+20,0]]
-          .map(([t,p])=>[t,{clipPath:'inset(0 0 0 '+p+'%)'}]));
+      // Right-aligned labels open at the picture edge. Lettering rises
+      // from below and settles after the blue strip has reached its width.
+      for (const [node,at] of [[side,1324],[host,1327]]) {
+        cue(node.querySelector('.mv2-locator'),[[0,100],[1,95],[3,79],[5,62],[9,33],[14,10],[20,0]]
+          .map(([t,p])=>[at+t,{clipPath:'inset(0 0 0 '+p+'%)'}]));
+        cue(node.querySelector('.mv2-place-name'),[[1,155,1.2],[4,91,1.2],[6,35,1.19],[9,8,1.17],[12,0,1.12],[16,0,1.04],[22,0,1]]
+          .map(([t,y,k])=>[at+t,{transform:'translateY('+y+'%) scaleX('+k+')'}]));
       }
       cue(progress,[[1315,100],[1322,94],[1326,79],[1327,50],[1328,21],[1332,6],[1342,0]]
         .map(([t,p])=>[t,{clipPath:'inset(0 0 0 '+p+'%)'}]));
@@ -154,6 +211,90 @@
         for (const [node,styles] of saved) Object.assign(node.style,styles);
       }
     }
+  }
+
+  // The first glint crosses each strip from bottom to top, taking the
+  // blue face through white to the delegation colour. Its nine edges
+  // travel a frame apart. The shorter city strip has seven edges.
+  function lightPass(parent, play, peak, count, accent) {
+    const colour = child(parent,'map-colour');
+    colour.style.setProperty('--mv2-country',accent);
+    for (let i=0;i<count;i++) {
+      const strip = child(colour,'map-strip','i');
+      const mid = peak+i;
+      play(strip, [[mid-5.5,{transform:'translateY(0%)'}],
+        [mid,{transform:'translateY(-40%)'}],[mid+5.5,{transform:'translateY(-80%)'}]]);
+    }
+    return colour;
+  }
+
+  // Increase tracking on entry without stretching the glyphs themselves.
+  // Each letter keeps its final advance in the flex line. The title box
+  // therefore has the same size before, during and after the animation.
+  function lettering(parent,text,play,isCity) {
+    const ink=child(parent,'map-ink','span');
+    const chars=Array.from(text.normalize('NFC').toUpperCase());
+    const size = isCity ? 45 : 112;
+    const spacing = isCity ? .045 : .076;
+    const ctx=document.createElement('canvas').getContext('2d');
+    let width=0;
+    if (ctx?.measureText) {
+      ctx.font='100px ESC2011Adventor, Malmo24, sans-serif';
+      for(const ch of chars) width+=ctx.measureText(ch).width/100;
+    } else width=chars.length*.8;
+    const fit=Math.min(size,(isCity?1060:1440)/(width+spacing*chars.length));
+    ink.style.fontSize=unit(fit);
+    ink.style.columnGap=spacing+'em';
+    const spacingKeys=isCity ? [[1105,1],[1111,.94],[1114,.80],[1116,.51],[1118,.24],[1121,.07],[1127,0]]
+      : [[1046,1],[1051,.92],[1053,.79],[1054,.51],[1055,.25],[1058,.10],[1062,.035],[1067,0]];
+    chars.forEach((ch,i)=>{
+      const letter=child(ink,'map-letter','span');
+      letter.textContent=ch;
+      const step=(isCity ? i+1-chars.length : i)*(isCity ? .17 : .18);
+      if (step) play(letter,spacingKeys.map(([at,k])=>[at,{transform:'translateX('+(step*k)+'em)'}]));
+    });
+    const rise=isCity ? [[1098,79],[1102,69],[1104,59],[1105,34],[1106,10],[1108,3],[1112,0]]
+      : [[1043,144],[1045,107],[1046,97],[1047,82],[1048,25],[1049,14],[1050,8],[1052,2],[1055,0]];
+    play(ink,rise.map(([at,dy])=>[at,{transform:'translateY('+unit(dy)+')'}]));
+  }
+
+  function beacon(marker, play) {
+    // The white disc fills first. The purple centre grows through it, then
+    // two alternating waves overlap so the outer halo never flashes off.
+    const ring=child(marker,'map-ring');
+    const core=child(ring,'map-core');
+    const shell=[[1103,0],[1104,7],[1105,17],[1106,26],[1107,29]];
+    play(ring,shell.map(([f,r])=>[f,{transform:'scale('+r/29+')'}]));
+    const radius=[[1107,0],[1108,2],[1111,5],[1114,10],[1116,15],[1118,23],[1119,29]];
+    const colour=[[1118,{backgroundColor:'#fff'}],[1119,{backgroundColor:'#9189ec'}]];
+    const pulses=[[],[]];
+    for(let beat=1119,i=0;beat<=last;beat+=15,i++) {
+      const wave=pulses[i%2];
+      for(const [t,r,opacity] of [[0,29,.94],[1,42,.87],[3,52,.75],[5,57,.66],[8,60,.56],[15,64,.26],[21,66,0]]) {
+        wave.push([beat+t,{opacity,transform:'scale('+r/60+')'}]);
+      }
+      wave.push([beat+22,{opacity:0,transform:'scale(.48)'}]);
+      radius.push([beat+.1,0],[beat+5,4],[beat+10,12],[beat+13,20],[beat+15,29]);
+      colour.push([beat+14.9,{backgroundColor:'#c9c6fa'}],[beat+15,{backgroundColor:'#9189ec'}]);
+    }
+    for(const wave of pulses){
+      const pulse=child(marker,'map-pulse');
+      play(pulse,[[wave[0][0]-1,{opacity:0,transform:'scale(.48)'}],...wave.filter(([f])=>f<=last)]);
+    }
+    play(ring,colour.filter(([f])=>f<=last));
+    play(core,radius.filter(([f])=>f<=last).map(([f,r])=>[f,{transform:'scale('+r/29+')'}]));
+  }
+
+  // Keep a flag colour, darkening pale golds and greens for the white type.
+  function captionColour(palette) {
+    const tones=palette.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).map(hex=>{
+      const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16));
+      return {hex,luma:.213*r+.715*g+.072*b};
+    });
+    const ink=tones.find(t=>t.luma>23 && t.luma<155) || tones.find(t=>t.luma<220);
+    if (!ink) return '#4328b6';
+    const fraction=Math.min(.9,100/Math.max(1,ink.luma));
+    return 'color-mix(in srgb,'+ink.hex+' '+(100*fraction)+'%,#30215e)';
   }
 
   async function open(voter, clock, geo, colours, flagSrc, voters) {
@@ -173,93 +314,75 @@
       [1066,343,1835,932,820],[1067,302,1821,918,830],[1068,272,1808,908,840],
       [1070,235,1786,898,852],[1072,212,1770,892,864],[1075,192,1754,886,872],
       [1080,176,1745,882,882],[1083,169,1751,888,888],[1086,158,1762,900,900],
-      [1089,138,1782,924,924],[1092,86,1834,984,984],[1095,12,1908,1055,1055],
-      [1096,0,1920,1080,1080]];
+      [1089,138,1782,924,924],[1090,128,1792,936,936],[1091,112,1808,955,955],
+      [1092,86,1834,984,984],[1093,50,1870,1024,1024],[1094,27,1894,1048,1048],
+      [1095,13,1908,1066,1066],[1096,4,1916,1076,1076],[1097,0,1920,1080,1080]];
     play(face,turn.map(([f,x,right,h,far])=>[f,{opacity:f===1061?0:1,transform:plane(x,right,h,far)}]));
     play(face, [[1226,{maskPosition:'0% 100%'}],[1230,{maskPosition:'0% 63%'}],
       [1233,{maskPosition:'0% 25%'}],[last,{maskPosition:'0% 0%'}]]);
 
-    // The Copenhagen marker in face coordinates, including the slow pan.
-    const target = [[1060,1245,450,1.75],[1075,1245,450,1.75],[1080,1260,455,1.9],
-      [1084,1268,482,2.55],[1087,1325,506,3.17],[1090,1353,534,3.91],
-      [1093,1431,560,4.8],[1096,1509,587,5.7],[1099,1562,609,6.5],
-      [1102,1589,622,7],[1104,1590,623,7.1],[last,1480,623,7.1]];
-    const wide = [1340,506,1.45], detail = [1490,565,4.35];
-    function plate(region, close) {
+    function plate(region, width) {
       const canvas = child(face,'map-plate','canvas');
-      canvas.width = 1920; canvas.height = 1080;
+      canvas.width = width; canvas.height = width*9/16;
+      let glints;
+      if(region===wide){
+        // A single pass across all the voting dots, independent of how
+        // many countries are in the contest. The close view has no flash.
+        const glow=child(face,'map-plate','canvas');
+        glow.width=1600;glow.height=900;
+        glints=glow.getContext('2d');
+        play(glow,cameraTrack(region));
+        play(glow,[[1070,0],[1074,.24],[1078,.9],[1081,.98],[1084,.85],[1086,.12],[1090,0]]
+          .map(([f,opacity])=>[f,{opacity}]));
+      }
       preload().then(path => {
         if (active === root && root.children[0] === face)
-          draw(canvas,path,geo,camera.point,region,close,voters);
+          draw(canvas,path,geo,camera.point,region,voters,glints);
       });
-      play(canvas,target.map(([f,x,y,s]) => {
-        const k = s / region[2];
-        return [f,{transform:'translate3d('+unit(x-region[0]*k)+','+unit(y-region[1]*k)+',0) scale('+k+')'}];
-      }));
+      play(canvas,cameraTrack(region));
       return canvas;
     }
-    const widePlate = plate(wide,false);
-    const detailPlate = plate(detail,true);
+    // Blue borders arrive at the start of the push, independently of the
+    // resolution change. The close crop is drawn at native scale on landing.
+    const widePlate = plate(wide,2304);
+    const detailPlate = plate(detail,3200);
+    play(widePlate,[[1080,{filter:'saturate(.36) brightness(1.68)'}],
+      [1082,{filter:'saturate(1) brightness(1)'}]]);
     play(detailPlate, [[1093,{opacity:0}],[1098,{opacity:1}]]);
     play(widePlate, [[1098,{opacity:1}],[1099,{opacity:0}]]);
 
     const marker = child(face,'map-marker');
     marker.dataset.longitude = String(camera.location[0]);
     marker.dataset.latitude = String(camera.location[1]);
-    play(marker,target.map(([f,x,y]) => [f,{transform:'translate3d('+unit(x)+','+unit(y)+',0)'}]));
-    const ring = child(marker,'map-ring');
-    const pulse=child(marker,'map-pulse');
-    const beats=[[1118,{opacity:0,transform:'scale(.5)'}]];
-    for(let at=1119; at<last; at+=15) {
-      beats.push([at,{opacity:.93,transform:'scale(.52)'}],
-        [at+4,{opacity:.76,transform:'scale(.94)'}],
-        [at+10,{opacity:.5,transform:'scale(1.08)'}],
-        [at+14,{opacity:0,transform:'scale(1.14)'}]);
-    }
-    play(pulse,beats.filter(([f])=>f<=last));
-    play(ring,[[1103,{opacity:0,transform:'scale(.65)',borderColor:'#fff'}],
-      [1107,{opacity:1,transform:'scale(1)',borderColor:'#fff'}],
-      [1116,{opacity:1,transform:'scale(1)',borderColor:'#fff'}],
-      [1119,{opacity:1,transform:'scale(1)',borderColor:'#9a96ec'}],
-      [1126,{opacity:1,transform:'scale(1)',borderColor:'#b4b1f6'}]]);
+    play(marker,cameraTrack());
+    beacon(marker,play);
     const title = child(marker,'map-place');
     const flag = child(title,'map-flag','img');
     flag.src = flagSrc;
     flag.alt = '';
     const city = child(title,'map-city');
-    const accent = voter.id==='dk' ? '#bc2544' : colours.find(c => !/^#(?:fff|ffffff|fff000|ffff00)$/i.test(c)) || '#4328b6';
+    const accent = voter.id==='dk' ? '#bc2544' : captionColour(colours);
+    const curtain=lightPass(heading,play,1059.5,9,accent);
+    lightPass(city,play,1113.5,7,accent);
+    lettering(heading,voter.name,play,false);
+    lettering(city,cityName(voter,geo),play,true);
 
-    // Each strip carries a diagonal white sweep from royal blue to the
-    // delegation colour. The text enters separately underneath the wipe.
-    function card(parent, text, size, start, sweep, count) {
-      parent.style.setProperty('--mv2-country',voter.id==='dk'?accent:'color-mix(in srgb,'+accent+' 78%,#373469)');
-      const ink = child(parent,'map-ink','span');
-      ink.textContent = text;
-      ink.style.fontSize = unit(Math.min(size, (size===116?1190:940) / Math.max(1,text.length)));
-      play(ink, [[start,{transform:'translateY(115%) scaleX(1.22)'}],
-        [start+3,{transform:'translateY(17%) scaleX(1.22)'}],
-        [start+8,{transform:'translateY(0%) scaleX(1.16)'}],
-        [start+20,{transform:'translateY(0%) scaleX(1)'}]]);
-      const colour = child(parent,'map-colour');
-      play(colour, [[sweep,{clipPath:'inset(0 100% 0 0)'}],[sweep+count,{clipPath:'inset(0)'}]]);
-      for (let i=0;i<count;i++) {
-        const strip = child(parent,'map-strip','i');
-        strip.style.left = 100*i/count + '%';
-        strip.style.width = 100/count + '%';
-        play(strip, [[sweep+i-5,{transform:'translateY(75%)'}],
-          [sweep+i-1,{transform:'translateY(0%)'}],[sweep+i+4,{transform:'translateY(-75%)'}]]);
-      }
-    }
-    card(heading,voter.name,116,1045,1059,9);
-    card(city,cityName(voter,geo),46,1102,1115,6);
-    play(heading,[[1043,96],[1046,82],[1047,50],[1048,18],[1050,7],[1056,0],
-      [1149,0],[1154,8],[1155,13],[1156,50],[1157,77],[1158,83],[1161,96],[1165,100]]
-      .map(([t,p])=>[t,{clipPath:'inset('+p+'% 0 0)'}]));
-    play(heading.querySelector('.mv2-map-colour'),[[1149,0],[1153,12],[1155,80],[1156,100]]
-      .map(([t,p])=>[t,{transform:'translateY('+p+'%)'}]));
-    play(title,[[1100,100],[1103,84],[1105,50],[1107,26],[1111,15],[1115,0],
-      [1182,0],[1185,15],[1187,49],[1188,83],[1192,100]]
-      .map(([t,p])=>[t,{clipPath:'inset(0 0 0 '+p+'%)'}]));
+    play(heading,[[1043,96],[1044,93],[1045,89],[1046,83],[1047,50],[1048,18],
+      [1050,7],[1053,2],[1056,0],[1151,0],[1152,3],[1153,5],[1154,7],
+      [1155,11],[1156,18],[1157,50],[1158,83],[1159,90],[1160,94],[1161,97],[1165,100]]
+      .map(([f,p])=>[f,{clipPath:'inset('+p+'% 0 0)'}]));
+    play(curtain,[[1151,0],[1152,4],[1153,23],[1154,52],[1155,82],[1156,99],[1157,100]]
+      .map(([f,p])=>[f,{transform:'translateY('+p+'%)'}]));
+    // A 120px blue panel opens from its right edge and contracts to 90px.
+    // Retract the flag separately, before the caption folds back to the pin.
+    play(city,[[1098,0,8],[1099,6,5],[1100,18,0],[1101,30,0],[1102,41,0],
+      [1103,52,1],[1104,63,2],[1105,71,4],[1106,79,6],[1107,86,8],[1108,91,10],
+      [1109,95,11],[1111,99],[1112,100],[1181,100],[1184,98],[1186,90],[1187,79],
+      [1188,17],[1189,6],[1190,2],[1193,0]]
+      .map(([f,width,crop=12.5])=>[f,{clipPath:'inset('+crop+'% 0 '+crop+'% '+(100-width)+'%)'}]));
+    play(flag,[[1117,0],[1118,.14],[1119,.30],[1120,.50],[1121,.71],[1122,.87],[1123,.97],[1124,1],
+      [1181,1],[1182,.86],[1183,.64],[1184,.39],[1185,.16],[1186,0]]
+      .map(([f,k])=>[f,{transform:'scale('+k+')'}]));
     try {
       const result = await Promise.all(tasks);
       // Switching themes detaches this view. Only cancellation of the
@@ -269,5 +392,5 @@
       if (root.children[0] === face) clear();
     }
   }
-  return Object.freeze({open,panels,clear,preload,cityName,plane});
+  return Object.freeze({open,panels,clear,preload,cityName,plane,cameraTrack});
 });
