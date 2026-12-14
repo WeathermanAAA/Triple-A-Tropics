@@ -91,7 +91,7 @@ dialog{background:#151e29;color:#e6ebf0;max-width:600px;width:calc(100% - 32px);
 .country-list th:first-child{text-align:left}.country-list td{border-top:1px solid #2b3947;padding:7px 10px}.country-list td:not(:first-child){text-align:center;width:85px}
 .country-list img{width:25px;height:17px;object-fit:cover;vertical-align:middle;margin-right:10px}.country-list input{width:18px;height:18px;cursor:pointer}
 .roster-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.roster-actions button{font-size:12px;padding:7px 9px;min-height:32px}
-#rosterValidation{color:#e8b18c;font-size:12px;min-height:0;margin:10px 0 0}#rosterValidation:empty{display:none}#shuffleOdds{margin-top:8px;width:100%}
+#rosterValidation{color:#e8b18c;font-size:12px;min-height:0;margin:10px 0 0}#rosterValidation:empty{display:none}#shuffleOdds,#rebalanceOdds{margin-top:8px;width:100%}
 @media(min-width:651px){
  .broadcast.roster-scroll .scoreboard{overflow:auto;scrollbar-width:thin;scrollbar-color:#708297 #0c1b2b;padding-right:10px}
  .broadcast.roster-scroll .score-row{width:calc(100% - 24px);height:31px;left:8px;top:5px}

@@ -109,12 +109,24 @@
     // New countries have no 2016 result. Give them a neutral historical-median
     // weight, without inventing a score or treating missing history as failure.
     const neutral = knownTotals.length ? (knownTotals[middle] + knownTotals[Math.max(0, Math.ceil(knownTotals.length / 2) - 1)]) / 2 : 100;
-    const draw=countries.map(country=>({id:country.id,value:seededRandom(JSON.stringify([seed,'odds',country.id]))()})).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id));
-    // A clear favourite gets a stronger starting price; stage noise, shocks
-    // and voter tastes still decide the outcome. Other presets are unchanged.
-    const weights = countries.map(country => ['random','open','frontrunner'].includes(key) ?
-      (key==='frontrunner'&&country.id===draw[0].id?countries.length*1.85:Math.exp(seededRandom(JSON.stringify([seed,'odds',country.id]))()*(key==='random'?3.8:key==='open'?1.1:1.6))) :
-      Math.pow(Math.max(0, Number.isFinite(country.total) ? country.total : neutral) + 20, 1.75));
+    const draw = countries.map(({id}) => ({id, value: seededRandom(JSON.stringify([seed, 'odds', id]))()}));
+    let weights;
+    if (key === 'frontrunner') {
+      // Keep the same favourite. A wider field plus a taper for its nearest
+      // rivals prevents the remaining support from being spread almost evenly.
+      // Size the draw for at least a legal final while the lineup is edited.
+      const size = Math.max(11, countries.length);
+      const ranked = draw.sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
+      const byId = new Map(ranked.map(({id, value}, rank) => [
+        id, rank === 0 ? size * 1.85 : 0.2 * Math.exp(4 * value) + size * 0.3 * Math.pow(0.7, rank - 1)
+      ]));
+      weights = countries.map(({id}) => byId.get(id));
+    } else if (key === 'random' || key === 'open') {
+      weights = draw.map(({value}) => Math.exp(value * (key === 'random' ? 3.8 : 1.1)));
+    } else {
+      weights = countries.map(country =>
+        Math.pow(Math.max(0, Number.isFinite(country.total) ? country.total : neutral) + 20, 1.75));
+    }
     const sum = weights.reduce((a, b) => a + b, 0);
     const decimalOdds = weights.map(weight => Math.max(1.01, Math.round(sum / weight * 100) / 100));
     if (key === 'reverse') {

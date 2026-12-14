@@ -4157,7 +4157,7 @@
   Object.keys(engine.oddsArchives).sort((a,b)=>b-a).forEach(year=>{const option=document.createElement('option');option.value=`eurovisionworld-${year}`;option.textContent=`${year} · Eurovisionworld`;archiveGroup.append(option);});
   $('preset').append(archiveGroup);
   function updatePresetNote(){
-    const notes={'2016-inspired':'Uses the 2016 results as a starting point; new countries receive neutral support.',even:'Equal starting support. Individual ballots can still differ.',reverse:'The 2016 underdogs lead this field.',random:'A fresh spread of favourites and outsiders, independent of 2016 results.',open:'A close field with no overwhelming favourite.',frontrunner:'A stronger starting favourite, with upsets still possible. Select this preset or shuffle favourites to apply its latest calibration; changing the contest seed keeps your existing odds.',custom:'Your own levels and odds. Adding a country keeps your existing choices.'};
+    const notes={'2016-inspired':'Uses the 2016 results as a starting point; new countries receive neutral support.',even:'Equal starting support. Individual ballots can still differ.',reverse:'The 2016 underdogs lead this field.',random:'A fresh spread of favourites and outsiders, independent of 2016 results.',open:'A close field with no overwhelming favourite.',frontrunner:'One clear favourite faces several strong challengers. Reroll keeps the same odds.',custom:'Your own levels and odds. Adding a country keeps your existing choices.'};
     const archive=engine.getOddsArchive($('preset').value);
     $('archiveTools').hidden=!archive;
     if(archive){
@@ -4168,6 +4168,19 @@
       $('loadArchiveLineup').textContent=`Use ${archive.year} finalists (${archive.finalistIds.length})`;
     }else $('presetNote').textContent=notes[$('preset').value]||notes.custom;
     $('shuffleOdds').hidden=!['random','open','frontrunner'].includes($('preset').value);
+    // Leave accepted odds alone on load, restart and seed changes. Offer the
+    // new distribution only when the saved draw still identifies the favourite.
+    $('rebalanceOdds').hidden=true;
+    if($('preset').value==='frontrunner' && draftFinalistIds.length>=11 &&
+        !Object.keys(draftJuryOdds).length && !Object.keys(draftTelevoteOdds).length){
+      const updated=engine.getOddsPreset(data,'frontrunner',draftOddsSeed,draftFinalistIds);
+      const favourite=draftFinalistIds.reduce((a,b)=>updated[a]<updated[b]?a:b);
+      if(draftFinalistIds.every(id=>id===favourite || draftOdds[favourite]<draftOdds[id]) &&
+          draftFinalistIds.some(id=>draftOdds[id]!==updated[id])){
+        $('presetNote').textContent='This field uses earlier odds. Rebalance to keep the same favourite and give challengers a better chance.';
+        $('rebalanceOdds').hidden=false;
+      }
+    }
   }
   function renderReplayCountries(){
     const source=engine.getReplayArchive(data,draftReplay.replayYear),absent=new Set(draftReplay.omittedIds);
@@ -4287,6 +4300,7 @@
   });
   $('preset').addEventListener('change',()=>applyPreset(true));
   $('shuffleOdds').addEventListener('click',()=>applyPreset(true));
+  $('rebalanceOdds').addEventListener('click',()=>applyPreset());
   $('loadArchiveLineup').addEventListener('click',()=>{
     const archive=engine.getOddsArchive($('preset').value);if(!archive)return;
     rosterEditor.load({finalistIds:engine.getArchiveLineup($('preset').value,$('seed').value.trim()||simulation.seed),voterIds:[...draftVoterIds],voterMode:draftVoterMode});

@@ -1,3 +1,5 @@
+_2026-12-13 — Updated the unlisted Eurovision preview from simulator e6d43f1. Rebalanced the Clear frontrunner preset and added an optional update for older saved fields. Checked desktop and mobile layouts. All five simulator test files passed. Saved results, archive odds, voting order modes and noindex retained. Cache version 20261213-odds-balance._
+
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator 0d5b54e. Smoothed Basel V2 transfers, heart lighting and score rolls. Checked desktop, 390 px mobile and all 42 replay juries. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-basel-motion._
 
 _2026-12-13 — Updated the unlisted Eurovision preview from simulator cb5ecde. Aligned Malmö V2 televote type and fixed the 2024 public score sizes. Checked the flip on desktop and mobile. All five simulator test files passed. Votes, odds, order and noindex retained. Cache version 20261213-mv2-font._
