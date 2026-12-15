@@ -225,6 +225,17 @@ td.c{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowra
 .glegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);padding:6px 2px}
 .gk{display:inline-flex;align-items:center;gap:4px}
 .gk i{width:14px;height:10px;border:1px solid #000;display:inline-block}
+.xhead{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--chrome-3)}
+.xhead div{background:#fff;padding:5px 6px;display:grid}
+.xhead b{font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums}
+.xbar{display:grid;grid-template-columns:104px 1fr 38px;gap:6px;align-items:center;font-size:12px;padding:2px 4px}
+.xbar .xt{height:10px;background:var(--scope);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);position:relative}
+.xbar .xt i{position:absolute;inset:0 auto 0 0;background:#7fb6e6}
+.xbar .xv{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.xbar.na{color:var(--dim)}
+.xruns{display:grid;gap:1px;font-size:12px}
+.xruns div{display:flex;justify-content:space-between;gap:8px;padding:1px 4px}
+.xruns span:last-child{font-family:var(--mono);color:var(--muted)}
 table.mini{min-width:0;font-size:12px}
 table.mini td,table.mini th{padding:2px 6px}
 .gtable{display:grid;gap:4px;background:#fff;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:4px}
@@ -255,6 +266,7 @@ table.mini td,table.mini th{padding:2px 6px}
     </div>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button class="tab" role="tab" data-tab="live" aria-selected="true">Live</button>
+      <button class="tab" role="tab" data-tab="xmas" aria-selected="false" id="xmasTab" hidden>White Christmas</button>
       <button class="tab" role="tab" data-tab="guidance" aria-selected="false">Guidance</button>
       <button class="tab" role="tab" data-tab="scenario" aria-selected="false">Scenarios</button>
       <button class="tab" role="tab" data-tab="handbook" aria-selected="false">Handbook</button>
@@ -281,6 +293,33 @@ table.mini td,table.mini th{padding:2px 6px}
         <div class="card"><h3>Monitored areas <small>no signals</small></h3><div class="storms" id="monitored"></div></div>
         <div class="card"><h3>Signals in effect</h3><div class="legend" id="legend"></div></div>
         <div class="card"><h3>Last 7 days <small>counties under signals</small></h3><svg id="hist" viewBox="0 0 300 110" role="img" aria-label="Counties under signals per run"></svg></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- WHITE CHRISTMAS -->
+  <div id="tab-xmas" class="tabpane" hidden>
+    <div class="headline"><h2>White Christmas outlook</h2><div class="status" id="xStatus">Loading the latest outlook</div></div>
+    <div class="tiles">
+      <div class="tile"><span class="eyebrow">Counties at 50% or more</span><span class="v num" id="xC50">-</span><span class="s" id="xC50S"></span></div>
+      <div class="tile"><span class="eyebrow">People at 50% or more</span><span class="v num" id="xP50">-</span><span class="s">lower 48</span></div>
+      <div class="tile"><span class="eyebrow">Above normal</span><span class="v num" id="xAbove">-</span><span class="s">counties 5+ points over</span></div>
+      <div class="tile"><span class="eyebrow">Members</span><span class="v num" id="xMem">-</span><span class="s" id="xMemS"></span></div>
+      <div class="tile"><span class="eyebrow">Next update</span><span class="v num" id="xNext">-</span><span class="s">every 6 h</span></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="seg" id="xViews" role="group" aria-label="Map layer"></div>
+      <div class="gnote">Chance of 1 inch or more of snow on the ground at 6 AM CT on December 25.</div>
+    </div>
+    <div class="livegrid">
+      <div class="leftcol"><div id="slotXmas"></div><div class="glegend" id="xLegend"></div></div>
+      <aside class="rail">
+        <div class="card"><h3>County <small id="xName">click a county</small></h3><div id="xCounty"><div class="empty">Pick a county on the map.</div></div></div>
+        <div class="card"><h3>Runs in this update</h3><div class="xruns" id="xRuns"></div></div>
+        <div class="card"><h3>How it works</h3>
+          <p class="hint">Every member of the GEFS, ECMWF, AIFS and Canadian ensembles, plus the operational GFS, ECMWF, AIFS and Canadian runs, is checked for its own snow depth on Christmas morning, so snow that falls earlier and stays on the ground counts. Each ensemble is one vote and the operational runs together are a fifth, so no center wins just by running more members. Every system uses its newest run that reaches December 25.</p>
+          <p class="hint">AIFS does not publish snow depth, so it counts a county as white when its snow cover is 60% or more, the cutoff that best matched ECMWF snow depth of 1 inch. Normal is the 1991 to 2020 NOAA chance of 1 inch on the ground on December 25, from the nearest climate stations.</p>
+        </div>
       </aside>
     </div>
   </div>
@@ -614,6 +653,7 @@ function binColor(v){ const i=SNOW_BINS.findIndex(b=>v>=b[0]&&v<b[1]); return SN
 function fillOf(f){
   if(TAB==='live'){ const s=LIVE_SIG[f]; if(s) return SIGNALS[s].c; if(LIVE_MON.has(f)) return 'url(#hatch)'; return 'var(--scope-fill)'; }
   if(TAB==='guidance'){ const g=GRID&&GRID[f]; return g? binColor(snowNeed(g.thr,gLevel)) : 'var(--scope-fill)'; }
+  if(TAB==='xmas') return xFill(f);
   if(TAB==='scenario'){ const s=SC_RES&&SC_RES.sig[f]; if(s) return SIGNALS[s].c; if(SC.snow[f]||SC.ice[f]) return '#3a3a3a'; return 'var(--scope-fill)'; }
   return 'var(--scope-fill)';
 }
@@ -648,6 +688,11 @@ function tipLines(f){
   } else if(TAB==='guidance'&&g){
     L.push(`${cname(f)}, ${stOf(f)} · Signal ${gLevel} at ${snowNeed(g.thr,gLevel).toFixed(1)} in of snow`);
     L.push(`24-h record ${g.thr} in`+(g.src==='house'?' (house rule)':g.rec?` (${g.rec[1]||''})`:''));
+  } else if(TAB==='xmas'){
+    const p=xChance(f), n=xNorm(f);
+    L.push(`${cname(f)}, ${stOf(f)} · ${p==null?'no data':p+'% chance'}${n!=null?` (normal ${Math.round(n)}%)`:''}`);
+    const d=xDelta(f); if(d) L.push(`${d>0?'Up':'Down'} ${Math.abs(d)} since the last update`);
+    L.push('Click for the model breakdown');
   } else if(TAB==='scenario'){
     const s=SC_RES&&SC_RES.sig[f];
     L.push(`${cname(f)}, ${stOf(f)} · ${s?`Signal ${s} ${SIGNALS[s].w}`:'No signal'}`);
@@ -666,6 +711,7 @@ map.addEventListener('pointerdown',e=>{
   if(TAB==='scenario'){ painting=true; setPaint(f); e.preventDefault(); return; }
   if(TAB==='live' && LIVE_SIG[f]){ showSegFor(f); }
   if(TAB==='guidance'){ gCounty=f; renderGuideCounty(); }
+  if(TAB==='xmas'){ xCounty=f; renderXmasCounty(); }
 });
 window.addEventListener('pointerup',()=>{ if(painting){ painting=false; runScenario(); saveDraft(); } });
 map.addEventListener('pointermove',e=>{
@@ -948,16 +994,87 @@ $('scSave').addEventListener('click',()=>{ const l=loadList(); const p=scVals();
 $('scNew').addEventListener('click',()=>{ loadScenario({p:{name:'Practice'},SC:{snow:{},ice:{}}}); saveDraft(); });
 $('scClear').addEventListener('click',()=>{ SC={snow:{},ice:{}}; runScenario(); paintAll(); saveDraft(); });
 
+/* ================= white christmas ================= */
+let XMAS=null, XCLIMO=null, xView='chance', xCounty=null;
+const X_BINS=[5,10,20,35,50,70,90], X_COL=['#12304f','#1d4f80','#2f6fb0','#4f93d1','#7fb6e6','#b5d6f2','#ffffff'];
+const XD_BINS=[[-999,-40],[-40,-20],[-20,-5],[-5,5],[5,20],[20,40],[40,999]];
+const XD_COL=['#d9a441','#b0813e','#8a6a3c','#2a2a2a','#2c6aa8','#5a9bd8','#a9d2f5'];
+const XD_LAB=['40+ below','20 to 40 below','5 to 20 below','near normal','5 to 20 above','20 to 40 above','40+ above'];
+const X_VIEWS=[['chance','Chance'],['normal','Normal'],['anom','Versus normal']];
+const X_UPD=[2,8,14,20];   // UTC hours the workflow starts (minute 41)
+function xChance(f){ const r=XMAS&&XMAS.p[f]; return r? r[0] : null; }
+function xNorm(f){ return XCLIMO&&XCLIMO[f]!=null? XCLIMO[f] : null; }
+function xDelta(f){ const p=xChance(f), q=XMAS&&XMAS.prev&&XMAS.prev[f]; return (p!=null&&q!=null)? p-q : 0; }
+function xCol(v){ if(v==null||v<5) return 'var(--scope-fill)'; let i=0; X_BINS.forEach((b,k)=>{ if(v>=b) i=k; }); return X_COL[i]; }
+function xFill(f){
+  if(xView==='normal') return xCol(xNorm(f));
+  const p=xChance(f); if(p==null) return 'var(--scope-fill)';
+  if(xView==='anom'){ const n=xNorm(f); if(n==null||(p<5&&n<5)) return 'var(--scope-fill)'; const d=p-n; const i=XD_BINS.findIndex(b=>d>=b[0]&&d<b[1]); return XD_COL[i<0?3:i]; }
+  return xCol(p);
+}
+function xRunLabel(iso){ if(!iso) return 'not out yet'; const d=new Date(iso.replace(/T(\d\d)Z$/,'T$1:00:00Z')); return `${String(d.getUTCHours()).padStart(2,'0')}Z ${d.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}`; }
+function xNextUpdate(){ const n=new Date();
+  const c=[]; for(let day=0;day<2;day++) X_UPD.forEach(h=>c.push(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+day,h,41)));
+  return new Date(c.find(t=>t>n.getTime()+5*60e3)+15*60e3); }
+$('xViews').innerHTML=X_VIEWS.map(([k,l])=>`<button type="button" class="chipbtn" data-x="${k}">${l}</button>`).join('');
+$('xViews').addEventListener('click',e=>{ const b=e.target.closest('.chipbtn'); if(!b) return; xView=b.dataset.x; renderXmasLegend(); paintAll(); });
+function renderXmasLegend(){
+  document.querySelectorAll('#xViews .chipbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===xView));
+  $('xLegend').innerHTML= xView==='anom'
+    ? '<span>Forecast chance minus normal, in points:</span>'+XD_LAB.map((l,i)=>`<span class="gk"><i style="background:${XD_COL[i]}"></i>${l}</span>`).join('')
+    : `<span>${xView==='normal'?'Normal chance (1991 to 2020)':'Chance of 1 in on the ground'}:</span><span class="gk"><i style="background:var(--scope-fill)"></i>under 5%</span>`+X_BINS.map((b,i)=>`<span class="gk"><i style="background:${X_COL[i]}"></i>${X_BINS[i+1]? b+' to '+X_BINS[i+1]+'%' : b+'%+'}</span>`).join('');
+}
+function renderXmas(){
+  renderXmasLegend();
+  if(!XMAS){ $('xStatus').textContent=XMAS===false? 'Could not load the outlook. Reload to retry.' : 'Loading the latest outlook'; return; }
+  const issued=new Date(XMAS.issued.replace('Z',':00Z'));
+  const ens=XMAS.systems.filter(s=>s.k!=='ops'&&s.run), ops=(XMAS.systems.find(s=>s.k==='ops')||{}).runs||[];
+  $('xStatus').innerHTML=`Updated <b>${fmtT(issued)}</b> from ${XMAS.members} members in ${ens.length} ensembles and ${ops.filter(o=>o.run).length} operational runs.`;
+  let c50=0,p50=0,above=0; for(const f in XMAS.p){ const v=XMAS.p[f][0], n=xNorm(f); if(v>=50){ c50++; p50+=(GRID&&GRID[f]&&GRID[f].pop)||0; } if(n!=null&&v-n>=5) above++; }
+  $('xC50').textContent=c50.toLocaleString('en-US'); $('xC50S').textContent=`of ${Object.keys(XMAS.p).length.toLocaleString('en-US')}`;
+  $('xP50').textContent=fmtPop(p50); $('xAbove').textContent=above.toLocaleString('en-US');
+  $('xMem').textContent=XMAS.members; $('xMemS').textContent=`${ens.length+1} systems`;
+  $('xNext').textContent=xNextUpdate().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'});
+  $('xRuns').innerHTML=XMAS.systems.filter(s=>s.k!=='ops').map(s=>`<div><span>${s.n}${s.members?` · ${s.members}`:''}</span><span>${xRunLabel(s.run)}</span></div>`).join('')
+    + ops.map(o=>`<div><span>${o.n}</span><span>${xRunLabel(o.run)}</span></div>`).join('');
+  if(!xCounty) xCounty='40143';
+  renderXmasCounty();
+}
+function renderXmasCounty(){
+  const f=xCounty, r=XMAS&&XMAS.p[f]; if(!f||!GRID) return;
+  $('xName').textContent=`${cname(f)}, ${stOf(f)}`;
+  if(!r){ $('xCounty').innerHTML='<div class="empty">No outlook for this county.</div>'; return; }
+  const n=xNorm(f), d=xDelta(f), cols=XMAS.cols;
+  const sys=XMAS.systems.map((s,i)=>({s,v:r[cols.indexOf(s.k)]}));
+  const bits=r[cols.indexOf('opsbits')], ops=(XMAS.systems.find(s=>s.k==='ops')||{}).runs||[];
+  const opTxt=ops.map((o,i)=>`${o.n} ${o.run? ((bits>>i)&1? 'yes':'no') : 'not out yet'}`).join(' · ');
+  $('xCounty').innerHTML=`<div class="xhead sunken"><div><span class="eyebrow">Chance</span><b>${r[0]}%</b></div><div><span class="eyebrow">Normal</span><b>${n==null?'-':Math.round(n)+'%'}</b></div><div><span class="eyebrow">Since last update</span><b>${d? (d>0?'+':'')+d : '0'}</b></div></div>`
+    + sys.map(({s,v})=>v<0||v==null? `<div class="xbar na"><span>${s.n}</span><span class="xt"></span><span class="xv">-</span></div>`
+        : `<div class="xbar"><span>${s.k==='ops'?'Operational':s.n}</span><span class="xt"><i style="width:${v}%"></i></span><span class="xv">${v}%</span></div>`).join('')
+    + `<div class="hint">Operational runs: ${opTxt}.</div>`;
+}
+async function loadXmas(){
+  try{
+    const [a,b]=await Promise.all([fetch('auto/xmas.json?t='+Date.now(),{cache:'no-store'}), XCLIMO? null : fetch('auto/xmas_climo.json')]);
+    if(!a.ok) throw 0; const d=await a.json(); if(b&&b.ok) XCLIMO=await b.json();
+    const valid=new Date(d.valid.replace(/T(\d\d)Z$/,'T$1:00:00Z'));
+    if(Date.now()>valid.getTime()+36*36e5){ XMAS=null; $('xmasTab').hidden=true; if(TAB==='xmas') setTab('live'); return; }
+    XMAS=d; $('xmasTab').hidden=false;
+    if(TAB==='xmas'){ renderXmas(); paintAll(); }
+  }catch(e){ if(!XMAS){ $('xmasTab').hidden=true; if(TAB==='xmas') setTab('live'); } }
+}
+
 /* ================= tabs ================= */
 function setTab(t){
-  TAB=['live','guidance','scenario','handbook'].includes(t)? t:'live';
+  TAB=['live','guidance','scenario','handbook','xmas'].includes(t)? t:'live';
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));
   document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.id!=='tab-'+TAB);
-  const slot={live:'slotLive',guidance:'slotGuide',scenario:'slotScen'}[TAB];
+  const slot={live:'slotLive',guidance:'slotGuide',scenario:'slotScen',xmas:'slotXmas'}[TAB];
   if(slot) $(slot).appendChild($('mapSec'));
   if(TAB==='live'){ $('slotTextLive').appendChild($('textSec')); if(LIVE) renderLive(); else { SEGS=[]; TEXT_SRC='live'; renderSegSel(); } }
   if(TAB==='scenario'){ $('slotTextScen').appendChild($('textSec')); TEXT_SRC='scenario'; runScenario(); if(!SC_RES||!SC_RES.storm.counties.length){ SEGS=[]; renderSegSel(); } }
   if(TAB==='guidance'){ renderGuide(); calcGuide(); }
+  if(TAB==='xmas') renderXmas();
   map.classList.toggle('paint',TAB==='scenario'); tip.hidden=true;
   try{ localStorage.setItem('wsc-tab',TAB); }catch(e){}
   if(GEO) paintAll();
@@ -985,6 +1102,7 @@ async function boot(){
   let v0='US'; try{ v0=localStorage.getItem('wsc-view-us')||'US'; }catch(e){}
   setView(v0); setTab(TAB);
   if(!gCounty){ gCounty='40143'; renderGuideCounty(); }
+  loadXmas(); setInterval(loadXmas,15*60*1000);
   const db=window.claude&&window.claude.use? await window.claude.use('db') : null;
   if(!db){
     const load=async()=>{ try{ const r=await fetch('auto/latest.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0;

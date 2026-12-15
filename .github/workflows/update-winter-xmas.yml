@@ -1,0 +1,53 @@
+name: Update White Christmas outlook
+on:
+  schedule:
+    - cron: '41 2,8,14,20 * * *'   # every 6 h, after each new ensemble cycle lands
+    - cron: '11 3,9,15,21 * * *'   # backup 30 min later; a no-op when the runs have not changed
+  workflow_dispatch:
+concurrency: { group: winter-xmas, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: In season?
+        id: season
+        run: |
+          # active from Dec 9 (when GEFS first reaches Christmas morning) until midday Dec 25 UTC
+          MD=$(date -u +%m%d%H)
+          if [ "$MD" \> "120900" ] && [ "$MD" \< "122518" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "on=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.season.outputs.on == 'true'
+        uses: actions/checkout@v4
+      - if: steps.season.outputs.on == 'true'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.season.outputs.on == 'true'
+        run: pip install pygrib numpy requests
+      - name: Build outlook
+        if: steps.season.outputs.on == 'true'
+        id: build
+        working-directory: winter/auto
+        run: |
+          for i in 1 2; do
+            python wsc_xmas.py wsc_grid.json xmas.json > new.json && break
+            echo "retrying in 120s"; sleep 120
+          done
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          d = json.load(open('new.json'))
+          print('changed=' + ('false' if d.get('unchanged') else 'true'))
+          PY
+          mv new.json xmas.json
+      - name: Commit
+        if: steps.season.outputs.on == 'true' && steps.build.outputs.changed == 'true'
+        run: |
+          git config user.name "winter-bot"; git config user.email "actions@users.noreply.github.com"
+          git add winter/auto/xmas.json
+          git diff --cached --quiet && exit 0
+          git commit -m "White Christmas outlook update"
+          for i in 1 2 3 4 5; do
+            git push && break
+            git fetch origin main && git rebase origin/main || { git rebase --abort; exit 1; }
+            sleep 10
+          done
