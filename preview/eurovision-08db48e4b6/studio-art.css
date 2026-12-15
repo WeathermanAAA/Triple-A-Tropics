@@ -1,0 +1,149 @@
+/* Rietveld V2 scenery. These loops share the native theme keyframes but
+   stay mounted independently of the temporary jury and award layers. */
+.ts-stage .ts-backdrop:has(.ts-v2-art)::after { content:none }
+.ts-stage :is(.ts-v2-art,.ts-heart-field,.ts-lv-field,.ts-lv-map,.ts-lv-plane,
+              .ts-mv-map,.ts-bv-country,.ts-link-bv2 canvas) {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
+.ts-stage .ts-sky-lv2 { background:#030059 }
+.ts-stage .ts-fans {
+  position:absolute;
+  width:100%;
+  height:100%;
+  left:0;
+  top:0;
+  object-fit:cover;
+  animation:lv2-drift 28s ease-in-out infinite alternate;
+}
+.ts-stage .ts-pulse {
+  position:absolute;
+  width:25%;
+  aspect-ratio:345/458;
+  left:81.8%;
+  top:53.5%;
+  animation:lv2-heart-drift 24s ease-in-out infinite alternate;
+}
+.ts-stage .ts-sky-mv2 {
+  background:radial-gradient(ellipse 60% 63% at 47% 48%,#242853,transparent),#1c2144;
+}
+.ts-stage .ts-sky-mv2::before {
+  content:"";
+  position:absolute;
+  inset:-40% 0;
+  background:linear-gradient(171deg,transparent 19%,#fa0058 33% 44%,#8ba5b8 57%,transparent 81%);
+  mask-image:linear-gradient(90deg,#0009,#000 43% 61%,#0008);
+  animation:mv2-ambient-band 6.673s linear infinite;
+  opacity:.12;
+}
+.ts-stage.ts-public .ts-sky-mv2 {
+  background:radial-gradient(ellipse 72% 79%,#2925b9 15%,#20219f 62%,#1a1b74);
+}
+.ts-stage.ts-public .ts-sky-mv2::before {
+  animation-name:mv2-public-band;
+  background:linear-gradient(166deg,transparent 24%,#781381 41% 48%,#475499 61%,transparent 77%);
+}
+.ts-stage .ts-sky-bv2 {
+  background:radial-gradient(ellipse 23% 53% at 18% -2%,#470ca6,transparent),
+    radial-gradient(ellipse 25% 61% at 68% -5%,#550bc6,transparent),
+    radial-gradient(ellipse 30% 57% at -6% 48%,#5e1bc8,transparent),
+    radial-gradient(ellipse 40% 56% at 80% 83%,#642453,transparent),
+    linear-gradient(145deg,#291343 0%,#210e39 52%,#35103e);
+}
+.ts-stage .ts-sky-bv2::before {
+  content:"";
+  position:absolute;
+  inset:15% 11%;
+  transform:scale(2);
+  background:radial-gradient(ellipse 22% 34% at 16% 14%,#4863b6ac,transparent),
+    radial-gradient(ellipse 30% 45% at 85% 85%,#8d344e,transparent),
+    radial-gradient(ellipse 20% 29% at 75% 49%,#7e35598a,transparent),
+    radial-gradient(ellipse 23% 28% at 95% 23%,#5c18cd,transparent);
+  animation:bv2-light 14s ease-in-out infinite alternate;
+}
+.ts-stage .ts-heart-field svg { display:block;width:100%;height:100%;fill:#dc8df811 }
+.ts-stage.ts-public .ts-heart-field svg { fill:#eda1ff25 }
+.ts-stage .ts-heart-field path {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:ts-heart-beat 4.8s ease-in-out infinite;
+}
+@keyframes ts-heart-beat {
+  0%,100% { transform:scale(.19) }
+  38% { transform:scale(1) }
+  65% { transform:scale(.42) }
+  78% { transform:scale(.57) }
+}
+.ts-stage .ts-v2-art.ts-still::before,
+.ts-stage .ts-v2-art.ts-still :is(img,path) { animation:none }
+@media (prefers-reduced-motion:reduce) {
+  .ts-stage .ts-v2-art::before,.ts-stage .ts-v2-art :is(img,path) { animation:none }
+}
+
+/* Only the camera area has theme-specific coordinates. The scoreboard
+   below it never changes dimensions during the opening or handoff. */
+.ts-stage .ts-intro.ts-link {
+  display:block;
+  color:white;
+  background:transparent;
+  isolation:isolate;
+}
+.ts-stage .ts-lv-map { background:#01000e }
+.ts-stage .lv2-country-plate { z-index:1;padding:inherit }
+.ts-stage .ts-lv-plane { transform-origin:0 0 }
+.ts-stage .ts-lv-coast { display:block;width:100%;height:100% }
+.ts-stage .ts-lv-pin {
+  position:absolute;
+  width:.86cqw;
+  height:.86cqw;
+  background:#faff0b;
+  border-radius:50%;
+  translate:-50% -50%;
+}
+.ts-stage .ts-mv-map {
+  color:white;
+  text-transform:uppercase;
+  font-family:Malmo24,Arial,sans-serif;
+}
+.ts-stage .ts-bv-country {
+  --bv2-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 105' preserveAspectRatio='none'%3E%3Cpath d='M45 21C31 0 0 13 0 46C0 84 39 89 46 105C51 87 100 66 100 30C100 11 90 0 78 0C62 0 51 12 45 21Z'/%3E%3C/svg%3E");
+}
+.ts-stage .ts-link-bv2 .bv2-curtain { z-index:3 }
+.ts-stage .ts-bv-caption {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  inset:28% 0;
+  padding-top:2.15cqw;
+  white-space:nowrap;
+  text-shadow:0 .16cqw .24cqw #000c,.05cqw 0 #100c1b;
+  z-index:1;
+}
+.ts-stage .ts-bv-name {
+  font:italic 400 16cqw/.96 "Times New Roman",Times,"Liberation Serif",serif;
+  letter-spacing:-.018em;
+  transform:skewX(-7deg);
+}
+.ts-stage .ts-bv-name[data-descenders="true"] { margin-bottom:.125em }
+.ts-stage .ts-bv-city {
+  font:900 2.6cqw/1 BaselSans,Arial,sans-serif;
+  text-transform:uppercase;
+  align-self:flex-end;
+  max-width:80%;
+  margin:-.1cqw 17.5% 0 0;
+}
+@container studio-stage (aspect-ratio < 1) {
+  .ts-stage .ts-link :is(.ts-mv-map,.ts-lv-plane) { top:50%;height:56.25cqw;translate:0 -50% }
+  .ts-stage .ts-intro.ts-link-mv2 {
+    background:radial-gradient(ellipse at 90% 0%,#343562,transparent 50%),linear-gradient(#141633,#1e2135 28% 72%,#111532);
+  }
+  .ts-stage .ts-bv-country .bv2-emblem { width:68%;height:71.4cqw }
+  .ts-stage .ts-link-lv2 .lv2-country-title { top:47% }
+  .ts-stage .ts-pulse { width:62%;left:64%;top:62% }
+}

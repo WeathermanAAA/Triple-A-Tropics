@@ -5,9 +5,11 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 [data-theme="2025-v2"] .broadcast{
   --bv2-sans:BaselSans,Arial,sans-serif;
   --bv2-serif:"Times New Roman",Times,"Liberation Serif",serif;
-  --bv2-bar:linear-gradient(#7520ad,#66189d 31%,#501388 82%,#581898);
-  --bv2-blue:linear-gradient(#498ebe,#264e89);
-  --bv2-cap:linear-gradient(#ece7f4 0%,#e3ddef 23%,#d0c8e2 80%,#c1b5d7);
+  /* Sampled along the unlettered edge of the 60-line jury plate.
+     The live row, incoming mask and travelling duplicate share one bevel. */
+  --bv2-bar:linear-gradient(#45177e,#6722a0 3%,#6f1eab 7%,#691ca4 14%,#621a9e 25%,#591690 50%,#511388 76%,#58189f 96%,#5a199a);
+  --bv2-blue:linear-gradient(#4998bb,#4991b6 7%,#4381ad 27%,#3c71a4 53%,#37689e 76%,#3f76ae 96%,#4a6eb3);
+  --bv2-cap:linear-gradient(#5b498a,#e9e4f0 3%,#e5dfec 7%,#e0d9eb 14%,#d4cce5 25%,#d0c7e0 50%,#cec6e0 76%,#c1b7d8 96%,#bcb0dd);
   background:#262037;color:white;isolation:isolate;font-family:var(--bv2-sans);
 }
 [data-theme="2025-v2"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.on-air,.row-shine,.row-flag),
@@ -49,7 +51,7 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
 [data-theme="2025-v2"] #bv2Twelve{
   display:flex;align-items:center;justify-content:center;position:absolute;z-index:10;
   inset:-5% 17.805755% auto auto;width:8.633094%;height:110%;color:white;
-  font:900 1.5625cqw/1 var(--bv2-sans);letter-spacing:-.03em;background:#509fe0;
+  font:900 1.5625cqw/1 var(--bv2-sans);letter-spacing:-.03em;background:var(--bv2-point,#4c9fe5);
   box-shadow:0 0 .32cqw #11204947;
 }
 [data-theme="2025-v2"] .broadcast .score-row.public-active .award-tile{width:13.67%}
@@ -85,6 +87,9 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   white-space:nowrap;text-shadow:0 .16cqw .24cqw #000c,.05cqw 0 #100c1b;
 }
 #bv2Country{font:italic 400 16cqw/.96 var(--bv2-serif);letter-spacing:-.018em;transform:skewX(-7deg)}
+/* Preserve the source Switzerland baseline. Extra clearance for italic
+   tails keeps e.g. Norway's y out of the capital-city caption. */
+#bv2Country[data-descenders="true"]{margin-bottom:.125em}
 #bv2From{font:900 2.6cqw/1 var(--bv2-sans);text-transform:uppercase;align-self:flex-end;max-width:80%;margin:-.1cqw 17.5% 0 0}
 [data-theme="2025-v2"] :is([data-bv2-view="intro"],[data-bv2-view="compact"]) #bv2List{
   display:block;position:absolute;z-index:4;left:19.375%;top:32.407407%;width:60.416667%;height:35.185185%;
@@ -187,6 +192,7 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   text-shadow:0 .07cqw .25cqw #06041a,0 .22cqw .65cqw #06041a;
 }
 #bv2Winner{bottom:19.05%;font:italic 400 var(--bv2-name-size,7.6cqw)/1 var(--bv2-serif);transform:skewX(-7deg);padding:0 .24em;margin-left:-.24em}
+#bv2Winner[data-descenders="true"]{margin-bottom:.13em}
 #bv2Caption{top:81%;font:900 var(--bv2-caption-size,2.06cqw)/1 var(--bv2-sans);letter-spacing:.01em;text-transform:uppercase}
 [data-theme="2025-v2"] .broadcast .winner-banner{
   inset:auto 20.104167% 1.55% 19.479167%;height:5.9%;padding:0 1cqw;z-index:8;

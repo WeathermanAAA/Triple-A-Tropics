@@ -4,14 +4,19 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   // RTP/EBU final, Ukraine and Azerbaijan ballots, 10450–10519s, 25fps.
-  // Graphic durations fitted to decoded frames; dialogue holds compressed.
-  const timing=Object.freeze({intro:480,rise:480,tileRead:160,listIn:520,listStagger:120,countStagger:40,
+  // 10449.48–10449.96: the ten rises slowly at first and crosses 124px
+  // in its fastest frame. 10516.20–10516.80: Albania's complete bar crosses
+  // 516px. Match its symmetric travel within the simulator's 560ms rank cue.
+  const timing=Object.freeze({intro:480,rise:480,riseEase:'cubic-bezier(.641,.115,0,1)',tileRead:160,listIn:520,listStagger:120,countStagger:40,
     count:400,fill:360,listRead:960,out:440,hostOut:280,hostDelay:200,boardDelay:80,boardIn:640,boardStagger:40,
     badgeIn:200,badgeStagger:40,read:720,flight:560,twelveFill:320,twelveCountDelay:800,twelveCount:560,twelveRead:240,flightEase:'cubic-bezier(.896,.009,.137,.932)',twelveFillEase:'cubic-bezier(.276,.041,.051,.977)',
-    move:560,hold:600,retire:440,easing:'cubic-bezier(.25,.1,.25,1)',moveEase:'cubic-bezier(.42,0,.25,1)'});
+    move:560,hold:600,retire:440,easing:'cubic-bezier(.25,.1,.25,1)',moveEase:'cubic-bezier(.495,0,.502,1)'});
   const publicTiming=Object.freeze({badgeIn:160,read:1000,wash:640,count:560,move:560,hold:400,retire:160});
-  function riseFrames(x,y=300){return [
-    {opacity:0,transform:`translate3d(${x}%,${y}%,0)`,offset:0},
+  // 1026px across the tray, ten 100px boxes and nine equal seams.
+  // The four right-hand rows are already 516px from the tray origin.
+  function trayOffset(i){return (i+1)*926/9-(i>=5?516:0);}
+  function riseFrames(x,y=300,fromTray=false){return [
+    {opacity:fromTray?1:0,transform:`translate3d(${x}%,${y}%,0)`,offset:0},
     {opacity:1,offset:.16},
     {opacity:1,transform:`translate3d(${x}%,0,0)`,offset:1}
   ];}
@@ -26,7 +31,7 @@
   // Monotone Hermite interpolation matches every measured frame while
   // joining velocities continuously between the 25fps reference samples.
   function smoothTrack(frames,values){
-    const d=values.slice(1).map((value,i)=>value-values[i]);
+    const d=values.slice(1).map((value,i)=>value-values[i]),curves=[];
     const m=values.map((_,i)=>i===0?0:i===values.length-1?0:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
     for(let i=0;i<d.length;i++){
       if(!d[i]){m[i]=m[i+1]=0;continue;}
@@ -35,8 +40,10 @@
     }
     for(let i=0;i<d.length;i++){
       const y1=d[i]?m[i]/d[i]/3:0,y2=d[i]?1-m[i+1]/d[i]/3:1;
+      curves.push([y1,y2]);
       frames[i].easing=`cubic-bezier(.333333,${y1.toFixed(6)},.666667,${y2.toFixed(6)})`;
     }
+    return curves;
   }
   // First ten-point box: 10450.04–10450.56, sampled every 40ms.
   // Keep the moving box, mint wipe and extending bar on the same clock.
@@ -55,6 +62,45 @@
     for(const key of Object.keys(frames))smoothTrack(frames[key],values[key]);
     return frames;
   }
+  // RTP Sweden, 12790.72–12791.36. The amount is wiped off in place.
+  // The leading edge then runs ahead of the powder-blue plate and folds
+  // into a thin line. All horizontal coordinates are on a 510px strip.
+  function sweepFrames(travel){
+    const left=[0,5,12,22,34,48,66,109,196,381,435,461,481,494,502,507,510];
+    const right=[100,100,100,100,100,100,126,223,352,419,455,477,494,502,507,510,510];
+    const delta=[0,0,0,0,0,0,136,114,86,65,43,27,17,9,4,1,0];
+    const frames={tile:[],fill:[],flag:[],trail:[],number:[]};
+    // Mobile uses a fixed-width inlet, so the travelling body must reach
+    // the same endpoint without resizing its text or changing its origin.
+    const ratio=travel/510;
+    const n=v=>Number(v.toFixed(6));
+    const tail=[],ink=[];
+    for(let i=0;i<left.length;i++){
+      const offset=i/(left.length-1),x=left[i]*ratio;
+      const edge=100+(right[i]-100)*(travel-100)/410;
+      const width=Math.max(0,edge-x)/100;
+      frames.tile.push({offset,transform:`translate3d(${n(x)}%,0,0) scaleX(${n(width)})`});
+      frames.fill.push({offset,transform:`scaleX(${n(left[i]/510)})`});
+      frames.flag.push({offset,transform:i===left.length-1?'none':`translate3d(${n(delta[i]*ratio/56*100)}%,0,0)`,opacity:i<7?0:i===7?.76:1});
+      ink.push(Math.min(100,x*1.56));
+      frames.number.push({offset,clipPath:`inset(0 0 0 ${n(ink[i])}%)`,opacity:i<6?1:0});
+      tail.push(-100+left[i]/510*100/.3);
+      frames.trail.push({offset,transform:`translate3d(${n(tail[i])}%,0,0)`,opacity:Math.min(1,i/4,(16-i)/4)});
+    }
+    smoothTrack(frames.tile,left);
+    smoothTrack(frames.fill,left);
+    smoothTrack(frames.flag,delta);
+    smoothTrack(frames.number,ink);
+    const curves=smoothTrack(frames.trail,tail);
+    // Shared particle emission reads the same continuous curve as WAAPI.
+    frames.anchor=time=>{
+      const progress=Math.max(0,Math.min(16,time/publicTiming.wash*16));
+      const i=Math.min(15,Math.floor(progress)),u=progress-i;
+      const v=curves[i],y=3*(1-u)**2*u*v[0]+3*(1-u)*u*u*v[1]+u**3;
+      return [tail[i]+(tail[i+1]-tail[i])*y,0];
+    };
+    return frames;
+  }
   function badgeFrames(){return [{transform:clippedTransform(-100,'y')},{transform:'translate3d(0,0,0)'}];}
   function rowFrames(track,from,to,mobile){
     // Complete horizontal bars cross directly between columns, without
@@ -68,5 +114,5 @@
     {transform:`translate3d(${(start.left-end.left)/end.width*100}%,${(start.top-end.top)/end.height*100}%,0) scale(${start.width/end.width},${start.height/end.height})`},
     {transform:'translate3d(0,0,0) scale(1,1)'}
   ];}
-  return Object.freeze({timing,publicTiming,clippedTransform,riseFrames,listFrames,badgeFrames,rowFrames,flightFrames});
+  return Object.freeze({timing,publicTiming,clippedTransform,trayOffset,riseFrames,listFrames,sweepFrames,badgeFrames,rowFrames,flightFrames});
 });

@@ -92,15 +92,56 @@
     return {canvas,start,dot,resize,release,cover};
   }
 
-  function ripples(sheet,t,colour,maximum,mix){
+  // Rietveld, 25 V2, frames 1428–1628. Measure the width of the dark
+  // hearts every eight frames in the compact shot, on an 11 × 6 lattice.
+  // One digit per control point, 2.25 source pixels per step. Interpolate
+  // behind the type and cross-fade the last four samples into the beginning.
+  const pulseKeys=[
+    'opifekb8gec qpigggddjjc ruligecdikg rphhgcabddd nh6ei768b9a lg7bddaaecc',
+    'jkgfed88fea kmhgea8ahjc qungc98agkj qsjd8668aae ml6a3456518 mj9bdcb985c',
+    'acdfb357cfa 9eefb436dhc lrngb768chl qumea7678ah jo789866519 kmcbccca85c',
+    '2aaf92459e9 2adfb4337dc fmnhc9778dl qvnfdb978bi jq7abda663b jpcb8adaecc',
+    '2b6ea4659e7 1adgc5336ac elnhd97669j rwogdba75ah kracace626c koca25baeg8',
+    '1a58dad9af9 29ceeb976ac hnmhdb9758h swpgca9627g oocd78b405b mmb801889d3',
+    '0862hgiedie 29bagffb8cd lnlgecb857f stngb87527f nhcd6472049 lhc604a8650',
+    '3783jklgeli 5889hiiebff llifeeda56c nllfb98626e g8cc6482047 hcd508g9430',
+    '567akmlgemj 467aijjgcfg iigeffec74a dfiecaa8978 8gdc9592445 fdf609id330',
+    '557flljfemk 347diiigdef ffffgfeda34 9bhfeba9ce3 akedd692652 hdh518he230',
+    '558gjigeekl 337dggggcce ddeefedcb32 9bhfeb98bi3 bkede761572 kei427fa142',
+    '459effddegk 338ccdeea8d cbddccba821 9cgec9778h3 7dffd611283 oga547a5056',
+    '46addb9cedi 338b99ac97c aacca987411 9bgeb754255 ccdhc410187 oi7b9762179',
+    '34acb85bede 338a867aa88 97bb9777425 66deb744238 b7dje410069 mfbfd960178',
+    '327bb75eedb 5058866acb8 948a97678a9 64adc74424b b6cig610039 jcchic92044',
+    '526ab74kfeb 7038865cgfa 8369a98aeie 738deb766be a79ilf51038 badlnhd5011',
+    '9359c9hnghc 7128demjidc 816bgijijkg 738gmlhcbef 768kwpe4138 85cosqh9101',
+    'c57kkjlxkkf 815jlkjojce 618hmmlkkgf 408lpnkfdef 319twpn7128 929mxwkb201',
+    'e7ppllkswnh 97pljiintki 5fomlkklpfi 05onmlliece 02mponoi214 40asxxpc922',
+    'hqnjgglorui fljgefjmqsl dnggghjmpok 5ddggijknhd 2gfhgkkik45 26ioquqkc64',
+    'qpie9dihjlj qhecadhhjlj pjbcdfgijli la7cgggilld eaadihegrd8 ag7jlnkjgc8',
+    'olgdaga7fcb ojfeegechga omgghgeeggb kgchkfbdgfc ib8grc6bjfb gd4ehfcdigc',
+  ].map(key=>Array.from(key.replaceAll(' ',''),digit=>parseInt(digit,36)*2.25));
+  function pulseSamples(i,j){
+    const x=clamp(i/20)*10,y=clamp((j-1)/10)*5;
+    const left=Math.min(9,Math.floor(x)),top=Math.min(4,Math.floor(y));
+    const s=x-left,t=y-top,n=top*11+left;
+    return pulseKeys.map(k=>(1-t)*(k[n]*(1-s)+k[n+1]*s)+t*(k[n+11]*(1-s)+k[n+12]*s));
+  }
+  // A continuous derivative through the loop keeps the smallest hearts
+  // from blinking as a crest passes them, including on a 120 Hz screen.
+  function pulseSize(samples,frameNumber){
+    const n=samples.length,time=frameNumber/8,i=Math.floor(time),t=time-i,k=i%n;
+    const a=samples[(k+n-1)%n],b=samples[k],c=samples[(k+1)%n],d=samples[(k+2)%n];
+    return Math.max(0,b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))));
+  }
+  for(const p of slots)p.pulse=pulseSamples(p.i,p.j);
+  function ripples(sheet,time,colour,mix){
     sheet.start();
     if(!silhouette)return;
+    const phase=time/frame;
     for(const p of slots){
-      const wave=Math.sin(p.phase+t*1.31)+Math.sin(p.i*.25+p.j*.64-t*.92);
-      const k=clamp(.45+.27*wave+.095*Math.sin(p.i*3.8+p.j*2.6+t*2));
-      const size=maximum*(.11+.89*k);
+      const size=pulseSize(p.pulse,phase);
       if(mix<1)sheet.dot(p,size,'#1b1923',1-mix);
-      if(mix>0)sheet.dot(p,size,colour,mix);
+      if(mix>0)sheet.dot(p,size*.91,colour,mix);
     }
   }
 
@@ -121,14 +162,16 @@
           // Ease the contrast out of the compact field as the jury
           // lights come up. Avoid flipping every dark heart to lilac.
           const dim=view==='intro'||view==='compact';
-          if(state.dim===undefined){state.dim=dim;state.change=now-850;}
-          if(state.dim!==dim){
-            state.change=now;
-            state.dim=dim;
+          if(state.dim===undefined||state.reduced){
+            state.dim=dim;state.change=now-850;state.mix=dim?0:1;
           }
-          const mix=dim?0:smooth((now-state.change)/850);
+          if(state.dim!==dim){
+            state.change=now;state.dim=dim;state.from=state.mix;
+          }
+          const fade=smooth((now-state.change)/850);
+          const mix=state.mix=(state.from??state.mix)*(1-fade)+(dim?0:1)*fade;
           const colour=view==='overview'?'#eda1ff25':'#dc8df811';
-          ripples(sheet,now/1000,colour,69-6*mix,mix);
+          ripples(sheet,state.reduced?0:Math.max(0,now-(state.origin||0)),colour,mix);
         }
         if(!state.reduced&&typeof requestAnimationFrame==='function')
           state.timer=requestAnimationFrame(state.draw);
@@ -157,11 +200,16 @@
   }
 
   function themeColour(colours){
-    const primary=colours?.find(c=>/^#[0-9a-f]{6}$/i.test(c)&&Math.max(
-      parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16))>72&&
-      !/^#f{6}$/i.test(c))||'#7734e9';
-    const [r,g,b]=primary.slice(1).match(/../g).map(hex=>parseInt(hex,16));
-    return 'rgb('+Math.round(r*.74)+','+Math.round(g*.55)+','+Math.round(b*.76+10)+')';
+    // Switzerland at f1342 is a scarlet field, with white type against
+    // charcoal. Keep the hue of the field when the flag is pale. Prefer a
+    // deeper national stripe over muddying a yellow by cutting green.
+    const inks=(colours||[]).filter(c=>/^#[\da-f]{6}$/i.test(c))
+      .map(c=>c.slice(1).match(/../g).map(hex=>parseInt(hex,16)))
+      .filter(rgb=>Math.max(...rgb)-Math.min(...rgb)>36);
+    const luma=([r,g,b])=>.213*r+.715*g+.072*b;
+    const ink=inks.find(rgb=>luma(rgb)<172)||inks[0]||[119,52,233];
+    const gain=Math.min(.84,185/Math.max(...ink),125/luma(ink));
+    return 'rgb('+ink.map((v,i)=>Math.round(gain*v+[0,7,4][i])).join(',')+')';
   }
 
   function country(sheet,f,colour){
@@ -347,6 +395,9 @@
             country(sheet,f,colour);
           }else if(state.coveredBy===intro){
             state.coveredBy=null;
+            // Restore the phase under the opaque shutter. The background
+            // then free-runs during manual holds, like the broadcast loop.
+            state.origin=performance.now()-(pulseKeys.length*8+1409-1460)*frame;
             intro.style.opacity='0';
             if(f<1414)return cover.cover();
           }
@@ -421,5 +472,5 @@
     }finally{end(state,sheet);}
   }
 
-  return Object.freeze({sync,clear,transition,close,celebration,aperture,win});
+  return Object.freeze({sync,clear,transition,close,celebration,aperture,win,grid,themeColour,country,wipe,stencil,pulseSamples,pulseSize});
 });

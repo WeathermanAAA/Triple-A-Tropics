@@ -9,6 +9,7 @@
   // These are graphic cue timings; presenter dialogue is not simulated.
   const jury=Object.freeze({
     flight:ms(18),landing:ms(2),fill:ms(12),read:ms(21),
+    flightEase:'cubic-bezier(.585,0,.414,1)',fillEase:'cubic-bezier(.70,0,.22,1)',
     erase:ms(13),tail:ms(17),settle:ms(1),reopen:ms(13),hold:700,retire:400,
     easing:'cubic-bezier(.29,0,.47,1)'
   });

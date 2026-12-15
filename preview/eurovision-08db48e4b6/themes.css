@@ -218,10 +218,13 @@
 [data-theme="2014"] .inset-flag img{width:93%;height:72%;object-fit:fill}
 [data-theme="2014"] .inset-flag::after{inset:14% 3.5%}
 [data-theme="2014"] .inset-name{font-size:1.276cqw;font-weight:500;letter-spacing:.026cqw;color:#c7dff6;padding-left:1.8%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-[data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-background{mask-image:url('backgrounds/copenhagen-compact-mask.svg')}
-[data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-inset{display:block}
-[data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .broadcast-panel{background:transparent;box-shadow:none}
-[data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .scoreboard{opacity:0}
+/* A held inset only replaces the board while the two-column view is visible. */
+@media(min-width:651px){
+  [data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-background{mask-image:url('backgrounds/copenhagen-compact-mask.svg')}
+  [data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-inset{display:block}
+  [data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .broadcast-panel{background:transparent;box-shadow:none}
+  [data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .scoreboard{opacity:0}
+}
 
 .flying-tile.copenhagen-flying{font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;filter:drop-shadow(0 0 .11cqw #59dfffa6);background:none;overflow:visible;transform-origin:center;box-shadow:none;padding:0;display:block}
 .copenhagen-flying .crystal{position:absolute;inset:-150%;display:block;transform-origin:center;pointer-events:none}

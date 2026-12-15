@@ -73,6 +73,7 @@ window.ESCBaselV2=(()=>{
   function delegation(voter,city,combined,index,total,flag){
     const label=combined?'Votes':'Jury votes';
     $('bv2Country').textContent=voter.name;
+    $('bv2Country').dataset.descenders=String(/[gjpqy]/.test(voter.name));
     $('bv2Country').style.fontSize=fitText(voter.name,'italic 100px "Times New Roman"',16,82)+'cqw';
     $('bv2From').textContent=label+' from '+city;
     $('bv2Heading').textContent=label+' '+voter.name;
@@ -177,7 +178,7 @@ window.ESCBaselV2=(()=>{
   // Keep the ten below the jury heading through its last open frame
   // (f1626). Leave a full bar of horizontal space until the four
   // clears the five, even with all nine headed to the first column.
-  const splitY=retime(tracks[10],10,52),mergeX=retime(tracks.cross,26,65);
+  const splitY=retime(tracks[10],10,52),mergeX=retime(tracks.cross,26,65),earlyX=retime(tracks.cross,20,61);
   // Later juries can reverse the order within a bank. Identical x tracks
   // then hide a whole country behind another, sometimes for several frames.
   // Offer earlier departures first, then a short outward arc if necessary.
@@ -187,10 +188,16 @@ window.ESCBaselV2=(()=>{
     return t*t*(3-2*t);
   }
   const depart=tracks.straight.map((_,i)=>ramp(i/21));
-  const arc=depart.map((t,i)=>t*ramp((46-i)/17));
+  const arc=depart.map((t,i)=>t*ramp((52-i)/21));
   const pass=depart.map((_,i)=>ramp((i-32)/13)*ramp((65-i)/15));
   function transferPaths(moves){
     const group=moves.filter(m=>m.cross).length>1;
+    // If two rows start in one bank and finish side by side, open the
+    // horizontal split earlier. Both would otherwise reach the same line
+    // before the second bank has cleared the first one.
+    const paired=group&&moves.some(a=>a.cross&&moves.some(b=>!b.cross&&
+      b.start.column===a.start.column&&Math.abs(b.end.top-a.end.top)<a.end.height*.5));
+    const merge=paired?earlyX:mergeX;
     const paths=moves.map(move=>{
       const {start,end,points,cross}=move;
       const horizontal=group||!cross?tracks.straight:tracks.cross;
@@ -201,31 +208,59 @@ window.ESCBaselV2=(()=>{
       // Pass a third of a bar above and below it at the column crossing.
       const swap=cross&&moves.some(m=>m.cross&&m.start.column!==start.column);
       const y=vertical.map((t,i)=>end.top+(start.top-end.top)*t+(swap?sign*end.height/3*pass[i]:0));
-      const x=horizontal.map((t,i)=>end.left+(start.left-end.left-drift)*t+drift*mergeX[i]);
-      const options=[x,...[-128,-256,116,220].map(dx=>x.map((v,i)=>
+      const x=horizontal.map((t,i)=>end.left+(start.left-end.left-drift)*t+drift*merge[i]);
+      // Start with small offsets before trying the outer lanes. On the
+      // 1920-wide master, even the widest keep a 48px edge allowance.
+      const options=[x,...[-80,80,-154,154,-220,220,-288,288,-316,334].map(dx=>x.map((v,i)=>
         v+dx*end.width/556*(dx<0?horizontal[i]*depart[i]:arc[i])))];
       return {move,x,y,options};
     });
-    // Resolve close passes once, before playback. Keep the measured route
-    // unless another travelling bar would cover most of this one. Include
-    // crossings between samples, even when both frame edges look clear.
-    for(let round=0;round<3;round++)for(const p of paths){
-      const {width,height}=p.move.end;
-      let best=Infinity;
-      for(let k=0;k<p.options.length&&best>0;k++){
-        const candidate=p.options[k];
-        let cost=k*.001;
-        for(const q of paths)if(p!==q){
-          for(let i=1;i<p.y.length-1;i++){
-            const dy=p.y[i]-q.y[i],next=p.y[i+1]-q.y[i+1];
-            const h=dy*next<0?1:1-Math.abs(dy)/height;
-            if(h<=.78)continue;
-            const w=1-Math.abs(candidate[i]-q.x[i])/width;
-            cost+=Math.max(0,h*w-.78)**2;
-          }
-        }
-        if(cost<best){best=cost;p.x=candidate;}
+    // In the Swiss ballot, the compact list is already in rank order
+    // and Malta alone changes sides. Keep its measured pass over Austria.
+    if(!group&&moves.every((m,i)=>i===0||m.points<moves[i-1].points))return paths;
+    // Build a list of close passes once. Testing just the two ends of a
+    // video frame misses the point where two names actually share a line.
+    const limit=.64;
+    for(const path of paths)path.passes=[];
+    for(let a=0;a<paths.length;a++)for(let b=0;b<a;b++){
+      const p=paths[a],q=paths[b],height=p.move.end.height;
+      const samples=[];
+      for(let i=0;i<p.y.length-1;i++){
+        const dy=p.y[i]-q.y[i],next=p.y[i+1]-q.y[i+1];
+        const h=1-Math.abs(dy)/height;
+        if(h>limit)samples.push({i,h,t:0});
+        if(dy*next<0)samples.push({i,h:1,t:dy/(dy-next)});
       }
+      if(samples.length){
+        p.passes.push({other:q,samples});
+        q.passes.push({other:p,samples});
+      }
+    }
+    // Prefer the original path, then the smallest change that keeps the
+    // flag or cap visible. No collision maths or layout reads at playback.
+    for(let round=0;round<4;round++){
+      let changed=false;
+      for(const p of paths){
+        if(!p.passes.length)continue;
+        const {width}=p.move.end;
+        let best=Infinity,next=p.x;
+        for(let k=0;k<p.options.length&&best>0;k++){
+          const candidate=p.options[k];
+          let cost=k*.00025;
+          for(const {other,samples} of p.passes){
+            const x=other.x;
+            for(const {i,h,t} of samples){
+              const dx=(candidate[i]-x[i])*(1-t)+(candidate[i+1]-x[i+1])*t;
+              const excess=h*(1-Math.abs(dx)/width)-limit;
+              if(excess>0)cost+=excess*excess;
+            }
+            if(cost>=best)break;
+          }
+          if(cost<best){best=cost;next=candidate;}
+        }
+        if(p.x!==next){p.x=next;changed=true;}
+      }
+      if(!changed)break;
     }
     return paths;
   }
@@ -327,6 +362,7 @@ window.ESCBaselV2=(()=>{
   async function reaction(stage,clock,country,voter,flag,colours,retire,simple){
     const panel=$('bv2Reaction'),name=$('bv2Winner'),caption=$('bv2Caption'),heart=$('bv2Recipient');
     name.textContent=country.name;
+    name.dataset.descenders=String(/[gjpqy]/.test(country.name));
     name.style.setProperty('--bv2-name-size',fitText(country.name,'italic 100px "Times New Roman"',7.6,75)+'cqw');
     caption.textContent='12 points from '+voter.name;
     caption.style.setProperty('--bv2-caption-size',fitText(caption.textContent.toUpperCase(),sans,2.06,76)+'cqw');
@@ -370,5 +406,5 @@ window.ESCBaselV2=(()=>{
       if(current===revision)stage.dataset.bv2Reaction='false';
     }
   }
-  return {clear,labelFit,delegation,compact,board,overview,twelve,reaction,visible,frame};
+  return {clear,labelFit,delegation,compact,board,overview,twelve,reaction,visible,frame,transferPaths};
 })();

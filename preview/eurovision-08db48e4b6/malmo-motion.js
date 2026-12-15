@@ -38,6 +38,20 @@
   // before the main travel finishes, rather than shrinking on touchdown.
   const highPaths={"8":{"x":[-0.0,0.00236,0.01655,0.03546,0.07092,0.12057,0.19858,0.31206,0.45626,0.61702,0.74232,0.83452,0.89835,0.94326,0.96927,0.98582,0.99291,1.0,1.0,1.0],"y":[-0.0,0.00398,0.01992,0.03984,0.0757,0.12351,0.1992,0.31076,0.45418,0.61753,0.74104,0.83665,0.9004,0.94422,0.97211,0.98805,0.99602,1.0,1.0,1.0]},"10":{"x":[-0.0,-0.0,0.00543,0.02174,0.03804,0.07065,0.125,0.20109,0.30978,0.45109,0.61957,0.74457,0.83696,0.89674,0.94022,0.97283,0.9837,0.99457,1.0,1.0],"y":[-0.0,0.00394,0.00789,0.0217,0.04142,0.07298,0.12623,0.20316,0.30966,0.45562,0.61933,0.74556,0.83629,0.89941,0.9428,0.97041,0.98817,0.99606,1.0,1.0]},"12":{"x":[-0.0,0.00823,0.02469,0.04938,0.09053,0.15638,0.24691,0.37037,0.53909,0.68313,0.79012,0.86831,0.92181,0.95885,0.97942,0.99177,0.99588,1.0],"y":[-0.0,0.01136,0.02273,0.04545,0.09091,0.15341,0.24432,0.36932,0.53409,0.68182,0.78977,0.86932,0.92045,0.96023,0.98295,0.99432,0.99432,1.0]}};
   function flightDuration(start,end,stageWidth=1280,amount=8){return amount===12?680:760;}
+  // The whole bar lights underneath the approaching tile. SVT green-channel
+  // samples at 40 ms intervals, excluding the flag, ink and moving face.
+  // The 8, 10 and 12 start at clip times 50.84, 62.04 and 78.04 respectively.
+  const arrivalLight={
+    8:[24,24,24,24,24,24,24,33,37,49,62,76,89,103,109,117,117,117,117,117],
+    10:[19,19,19,19,19,19,19,20,26,34,46,60,74,87,101,107,115,115,115,115],
+    12:[25,25,25,25,25,25,31,38,45,58,70,83,95,105,115,118,118,118]
+  };
+  function arrivalFrames(amount){
+    const samples=arrivalLight[amount]||arrivalLight[8],base=samples[0],peak=samples[samples.length-1];
+    return Array.from({length:97},(_,i)=>({
+      offset:i/96,clipPath:'inset(0)',opacity:clamp((measuredProgress(samples,i/96)-base)/(peak-base))
+    }));
+  }
   function flightFrames(start,end,amount=8){
     const dx=(start.left-end.left)/end.width*100,dy=(start.top-end.top)/end.height*100,sx=start.width/end.width,sy=start.height/end.height;
     return Array.from({length:97},(_,i)=>{const t=i/96,path=highPaths[amount]||highPaths[8],x=measuredProgress(path.x,t),y=measuredProgress(path.y,t),size=smooth(t/.42);
@@ -50,9 +64,27 @@
       return {offset:t,transform:i===112?'translate3d(0%,0%,0) scale(1,1)':`translate3d(${dx*(1-x)}%,${dy*(1-y)}%,0) scale(${start.width/end.width+(1-start.width/end.width)*p},${start.height/end.height+(1-start.height/end.height)*p})`,opacity:1};
     });
   }
-  function plateGlintFrames(){return [{opacity:0,transform:'translateX(-110%)'},{offset:.2,opacity:.65,transform:'translateX(-60%)'},{offset:.8,opacity:.8,transform:'translateX(65%)'},{opacity:0,transform:'translateX(110%)'}];}
+  // Follow the diagonal reflection from the stationary chip onto the moving
+  // plate. In the 8 and 10 it crosses the ink just before launch. For the
+  // 12 the trailing edge has already reached the top right of the tray.
+  const glintTrack={
+    8:[84,81,76,71,66,60,54,48,41,34,28,21,15,8,0],
+    10:[82,78,73,68,63,57,51,44,37,30,23,17,11,5,0],
+    12:[25,20,14,8,2,0,0,0,0,0,0,0,0,0,0]
+  };
+  function glintFrames(amount,airborne){
+    const path=glintTrack[amount]||glintTrack[8];
+    const from=airborne?timing.anticipation:0,duration=airborne?timing.glint:timing.anticipation;
+    return Array.from({length:33},(_,i)=>{
+      const x=measuredProgress(path,(from+i/32*duration)/((path.length-1)*40));
+      return {offset:i/32,backgroundPosition:`${x}% ${100-x}%,center,center`};
+    });
+  }
+  function anticipationFrames(amount){return glintFrames(amount,false);}
+  function plateGlintFrames(amount){return glintFrames(amount,true);}
   function travelDuration(){return timing.rank;}
-  const rankProgress=[0,0,0,0,0,.027027,.081081,.162162,.27027,.432432,.648649,.783784,.891892,.945946,.972973,.972973,1];
+  // Interpolate the last subpixel of travel between rounded 25 fps samples.
+  const rankProgress=[0,0,0,0,0,.027027,.081081,.162162,.27027,.432432,.648649,.783784,.891892,.945946,.972973,.9926,1];
   function rankFrames(track,from,to,mobile=false){
     const old=track.transformAt(from,mobile),next=track.transformAt(to,mobile);
     const a=old.match(/-?[\d.]+/g).map(Number),b=next.match(/-?[\d.]+/g).map(Number);
@@ -66,9 +98,15 @@
   }
   const panelProfiles=[{"opacity":[0.0,0.0439,0.0741,0.1208,0.1803,0.2499,0.3271,0.4084,0.4985,0.5892,0.6751,0.7734,0.8313,0.8919,0.95,0.9915,1.0],"y":[-33.3333,-27.7778,-22.5694,-18.2292,-15.9722,-13.7153,-11.4583,-9.2014,-6.9444,-4.6875,-2.7778,-2.7778,-2.7778,-1.2153,0.0,0.0,0.0]},{"opacity":[0.0,0.0422,0.0815,0.1315,0.1984,0.2667,0.3419,0.4366,0.532,0.6182,0.6978,0.7743,0.8346,0.889,0.9381,0.9764,1.0],"y":[-33.3333,-22.2222,-20.8912,-18.6053,-16.3194,-14.0336,-11.7477,-9.4618,-7.1759,-5.5556,-5.3819,-3.0961,-0.8102,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.045,0.1057,0.1635,0.206,0.2718,0.3723,0.472,0.5597,0.6382,0.714,0.7773,0.844,0.9095,0.9613,0.9888,1.0],"y":[-33.3333,-22.2222,-21.2963,-18.9815,-16.6667,-14.3519,-12.037,-9.7222,-7.4074,-5.0926,-2.7778,-2.7778,-0.9259,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.054,0.1069,0.1657,0.2383,0.3223,0.4112,0.5104,0.6108,0.6871,0.7326,0.8149,0.8776,0.9208,0.9498,0.97,1.0],"y":[-33.3333,-22.2222,-21.7014,-19.3576,-17.0139,-14.6701,-12.3264,-9.9826,-7.6389,-5.5556,-5.5556,-3.3854,-1.0417,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.0587,0.1083,0.1758,0.268,0.3528,0.4491,0.5481,0.624,0.6858,0.7584,0.8317,0.8923,0.9361,0.9662,0.9878,1.0],"y":[-33.3333,-27.2569,-24.7685,-20.0231,-17.3611,-14.9884,-12.6157,-10.2431,-7.8704,-5.4977,-3.125,-2.7778,-2.7778,-1.5625,0.0,0.0,0.0]},{"opacity":[0.0,0.058,0.1124,0.192,0.2769,0.3752,0.473,0.5525,0.6218,0.6918,0.7415,0.8177,0.869,0.9055,0.9446,0.9752,1.0],"y":[-33.3333,-27.691,-25.2894,-20.7755,-17.7083,-15.3067,-12.9051,-10.5035,-8.1019,-5.7002,-3.2986,-2.7778,-2.7778,-1.6493,0.0,0.0,0.0]},{"opacity":[0.0,0.0669,0.13,0.209,0.2985,0.3813,0.4558,0.5451,0.63,0.6668,0.7643,0.82,0.8625,0.9061,0.9403,0.9636,1.0],"y":[-33.3333,-27.7778,-25.6944,-21.5278,-18.0556,-15.625,-13.1944,-10.7639,-8.3333,-5.9028,-3.4722,-2.7778,-2.7778,-1.7361,0.0,0.0,0.0]},{"opacity":[0.0,0.0704,0.1353,0.2164,0.3081,0.3982,0.4779,0.5612,0.6241,0.7086,0.7644,0.82,0.8641,0.9006,0.9452,0.9768,1.0],"y":[-33.3333,-27.7778,-26.0995,-22.2801,-18.4028,-15.9433,-13.4838,-11.0243,-8.5648,-6.1053,-3.6458,-2.7778,-2.7778,-1.8229,0.0,0.0,0.0]},{"opacity":[0.0,0.0641,0.1303,0.2137,0.2995,0.3807,0.4649,0.5491,0.6267,0.6804,0.7406,0.7935,0.8408,0.8909,0.9343,0.9605,1.0],"y":[-33.3333,-27.7778,-26.5046,-23.0324,-18.75,-16.2616,-13.7731,-11.2847,-8.7963,-6.3079,-5.5556,-4.1088,-2.7778,-1.9097,0.0,0.0,0.0]},{"opacity":[0.0,0.0505,0.1101,0.1908,0.2691,0.3504,0.4501,0.5355,0.5853,0.6587,0.7135,0.7708,0.8299,0.8662,0.9083,0.947,1.0],"y":[-33.3333,-30.5556,-28.8194,-23.7847,-19.0972,-16.5799,-14.0625,-11.5451,-9.0278,-6.5104,-5.5556,-4.2535,-1.7361,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.058,0.1225,0.1975,0.28,0.3698,0.468,0.5363,0.6157,0.6855,0.7445,0.801,0.8477,0.8858,0.9382,0.9801,1.0],"y":[-33.3333,-32.6389,-29.6296,-24.7685,-22.2222,-17.1296,-14.3519,-11.8056,-9.2593,-6.713,-5.5556,-4.3981,-2.7778,-2.0833,0.0,0.0,0.0]},{"opacity":[0.0,0.0432,0.0947,0.1717,0.2513,0.3462,0.4472,0.5367,0.6077,0.6794,0.7464,0.8042,0.8559,0.8875,0.9391,0.982,1.0],"y":[-33.3333,-27.7778,-27.7199,-25.1447,-20.1389,-17.2164,-14.6412,-12.066,-9.4907,-6.9155,-5.5556,-4.5428,-1.9676,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.042,0.1034,0.1713,0.26,0.3455,0.4286,0.5149,0.6,0.6768,0.743,0.7964,0.843,0.9079,0.97,0.984,1.0],"y":[-33.3333,-33.3333,-30.9028,-26.0417,-22.9167,-18.4028,-14.9306,-12.3264,-9.7222,-7.1181,-5.5556,-4.6875,-2.0833,0.0,0.0,0.0,0.0]}];
   function panelSchedule(slot){const i=Math.min(12,slot);return {delay:200+i*100/3,duration:520+i*20/3};}
+  // Dequantise the one-pixel stair steps in the recorded 36px-high strips.
+  // Preserve the first and final poses, measured opacity and per-row delay.
+  const panelMotion=panelProfiles.map(({y})=>y.map((v,i)=>{
+    if(i===0||i===y.length-1)return v;
+    return ((y[i-2]??y[0])+4*y[i-1]+6*v+4*y[i+1]+(y[i+2]??0))/16;
+  }));
   function panelRowFrames(track,index){
     const slot=Math.min(12,index%track.geometry.rowsPerColumn),profile=panelProfiles[slot],base=track.transformAt(index);
-    return Array.from({length:65},(_,i)=>({offset:i/64,opacity:measuredProgress(profile.opacity,i/64),transform:i===64?base:`${base} translateY(${measuredProgress(profile.y,i/64)}%)`}));
+    return Array.from({length:65},(_,i)=>({offset:i/64,opacity:measuredProgress(profile.opacity,i/64),transform:i===64?base:`${base} translateY(${measuredProgress(panelMotion[slot],i/64)}%)`}));
   }
   function panelFrames(){return {
     outgoing:Array.from({length:33},(_,i)=>({offset:i/32,opacity:measuredProgress([1,.901,.711,.499,.273,.067,0],i/32),transform:'none'})),
@@ -207,5 +245,5 @@
       }else{ctx.fillStyle=`hsl(${186+indexes[0]%44} 35% ${68+indexes[0]%29}%)`;ctx.fill();}
     }
   }
-  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,smallFlightFrames,plateGlintFrames,travelDuration,rankFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowEdge,totalOpacity,rowInkOpacity,rowMask,rowWipeFrames,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
+  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,arrivalFrames,smallFlightFrames,anticipationFrames,plateGlintFrames,travelDuration,rankFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowEdge,totalOpacity,rowInkOpacity,rowMask,rowWipeFrames,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
 });

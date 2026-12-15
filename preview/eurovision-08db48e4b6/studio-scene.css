@@ -1,0 +1,476 @@
+/* Shared geometry in the studio and on the live broadcast. The
+   surrounding page owns position and size. All visual rules are stage-local. */
+.ts-stage {
+  --ts-name-size:1.36cqw;
+  --ts-score-width:5.1cqw;
+  --ts-air-size:1.56cqw;
+  --ts-gutter:.66cqw;
+  --ts-shadow:color-mix(in srgb,var(--hi) var(--ts-glow),transparent);
+  --ts-light:color-mix(in srgb,var(--lo) var(--ts-glow),transparent);
+  --ts-wash:color-mix(in srgb,var(--ts-gradient) var(--ts-blend),transparent);
+  --ts-shape:inset(0);
+  container:studio-stage / size;
+  isolation:isolate;
+  overflow:hidden;
+  background:#011537;
+  font-family:var(--ts-font),Arial,sans-serif;
+  font-weight:700;
+  letter-spacing:normal;
+  text-align:left;
+  line-height:1;
+  color:var(--text);
+}
+.ts-stage[data-ts-panel="wide"] {
+  --ts-name-size:1.54cqw;
+  --ts-score-width:5.8cqw;
+  --ts-air-size:1.68cqw;
+  --ts-gutter:.88cqw;
+}
+.ts-stage[data-ts-shape="round"] { --ts-shape:inset(4% round 50%); }
+.ts-stage[data-ts-shape="diamond"] { --ts-shape:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+
+.ts-stage :is(.ts-backdrop,.ts-picture,.ts-art,.ts-dust,.ts-frame,.ts-intro,.ts-intro-art,.ts-ribbon,.ts-window,.ts-board,.row,.surface,.base,.wash,.air,.turn i,.badge,.depth i,.ts-panel-art) {
+  position:absolute;
+  inset:0;
+}
+.ts-stage .ts-art { width:100%;height:100%;display:block;object-fit:cover }
+.ts-stage .ts-backdrop { pointer-events:none;overflow:hidden }
+.ts-stage .ts-backdrop::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(165deg,#03052020,#03052045 64%,#03052012),
+    radial-gradient(ellipse 58% 38% at 18% -16%,var(--ts-light),transparent),
+    radial-gradient(ellipse 50% 44% at 83% 124%,var(--ts-shadow),transparent);
+}
+.ts-stage .ts-dust { opacity:var(--ts-particles);color:var(--lo) }
+.ts-stage .ts-grain {
+  position:absolute;
+  top:104%;
+  width:.17cqw;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 .44cqw .04cqw currentColor;
+  animation:ts-drift linear infinite;
+}
+.ts-stage .ts-grain:nth-child(3n) { color:#fff;width:.095cqw }
+.ts-stage .ts-grain:nth-child(5n) { color:var(--hi);width:.24cqw }
+@keyframes ts-drift {
+  0% { transform:translate3d(0,0,0);opacity:0 }
+  15%,74% { opacity:.92 }
+  44% { opacity:.35 }
+  100% { transform:translate3d(var(--drift),-110cqh,0);opacity:0 }
+}
+@media(prefers-reduced-motion:reduce) { .ts-stage .ts-grain { animation:none } }
+
+.ts-stage :is(.ts-field,.ts-footer) { position:absolute;left:var(--ts-inset);right:var(--ts-inset) }
+.ts-stage .ts-field { top:8%;height:72% }
+.ts-stage .ts-footer {
+  bottom:7%;
+  height:8.5%;
+  display:flex;
+  align-items:stretch;
+  gap:.4cqw;
+  font-variant-numeric:tabular-nums;
+}
+.ts-stage[data-ts-rail="top"] .ts-field { top:20% }
+.ts-stage[data-ts-rail="top"] .ts-footer { top:7%;bottom:auto }
+.ts-stage[data-ts-panel="left"] .ts-window { left:30% }
+.ts-stage[data-ts-panel="right"] .ts-window { right:30% }
+.ts-stage .ts-window { z-index:2 }
+.ts-stage .ts-window.ts-scroll { overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--lo) var(--bar) }
+.ts-stage .ts-board { height:100%;width:100% }
+.ts-stage .row { width:var(--w);height:var(--h);isolation:isolate;font-size:var(--ts-name-size) }
+.ts-stage .surface { display:flex;align-items:center;overflow:hidden;transform-origin:0 0 }
+.ts-stage .base {
+  background-color:var(--bar);
+  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%);
+  opacity:var(--ts-opacity);
+}
+.ts-stage .wash {
+  background:var(--hi);
+  transform-origin:right;
+  transform:scaleX(0);
+  box-shadow:0 0 1.15cqw var(--ts-shadow);
+}
+.ts-stage .depth { position:absolute;inset:-60% -20% -20%;z-index:-1 }
+.ts-stage .depth i { opacity:0;background:color-mix(in srgb,var(--hi) 55%,#141426) }
+.ts-stage .depth i+i { filter:brightness(.62) }
+.ts-stage .marked .base { background-color:var(--ts-awarded) }
+.ts-stage .marked .surface { color:var(--ts-awarded-ink) }
+.ts-stage .done .base { background-color:var(--done) }
+.ts-stage .done .surface { color:var(--marked) }
+.ts-stage .active { z-index:5 }
+.ts-stage .active .surface { overflow:visible }
+.ts-stage :is(.nm,.score,.box,.flag) { position:relative;z-index:1;flex-shrink:0 }
+.ts-stage .flag { height:100%;width:auto;aspect-ratio:1;display:block }
+.ts-stage.wide .flag { height:78%;aspect-ratio:5/3;margin-left:.36cqw }
+.ts-stage .nm,.ts-stage .ts-caption-name { display:flex;align-items:center;min-width:0;flex:1;letter-spacing:-.018em;overflow:hidden }
+.ts-stage .nm { height:100%;margin:0 .4cqw 0 var(--ts-gutter) }
+.ts-stage .ts-spelling { display:block;white-space:pre;transform-origin:left center }
+.ts-stage .ts-two-lines { font-size:1.07cqw;line-height:1.07 }
+.ts-stage .score {
+  height:100%;width:var(--ts-score-width);
+  font-size:1.06em;
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+  padding-right:var(--ts-gutter);
+  overflow:hidden;
+  display:grid;
+  align-items:center;
+  grid-template:100% / 100%;
+}
+.ts-stage .score>div { align-self:stretch;grid-area:1/1;display:grid;align-items:center }
+.ts-stage .score.ts-four { font-size:.94em;padding-right:.5cqw }
+.ts-stage .box,.ts-stage .ts-flight {
+  font-weight:780;
+  font-variant-numeric:tabular-nums;
+  font-size:var(--ts-air-size);
+}
+.ts-stage .box { height:100%;aspect-ratio:1;display:grid;place-items:center }
+.ts-stage.ts-public .box { width:5cqw;aspect-ratio:auto }
+.ts-stage.ts-public .box.ts-four { font-size:1.31cqw }
+.ts-stage :is(.batch,.marked) .box { color:var(--points);isolation:isolate }
+.ts-stage :is(.batch,.marked) .box::before {
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--lo);clip-path:var(--ts-shape);
+}
+.ts-stage .badge {
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  background:var(--ink);color:var(--hi);
+  clip-path:var(--ts-shape);
+}
+.ts-stage .ts-flight { position:absolute;pointer-events:none;z-index:6 }
+.ts-stage .air { width:100%;height:100%;transform-origin:0 0;perspective:50cqw }
+.ts-stage.arc .air { transform-origin:center }
+.ts-stage .turn { height:100%;width:100%;transform-style:preserve-3d }
+.ts-stage .turn i {
+  display:grid;
+  place-items:center;
+  background:var(--hi);color:var(--ink);
+  font-style:normal;
+  backface-visibility:hidden;
+  clip-path:var(--ts-shape);
+}
+.ts-stage .turn i+i { transform:rotateY(180deg) }
+.ts-stage[data-ts-shape="diamond"] :is(.box,.ts-flight) { font-size:1.16cqw }
+.ts-stage.ts-public[data-ts-shape="diamond"] .box { font-size:1.25cqw }
+.ts-stage.ts-public[data-ts-shape="diamond"] .box.ts-four { font-size:1.02cqw }
+.ts-stage.arc :is(.turn i,.chip.hot) {
+  border-radius:50%;
+  clip-path:none;
+  box-shadow:inset 0 0 .23cqw #fff9,0 0 .95cqw var(--ts-shadow);
+  background:linear-gradient(150deg,#fff8,transparent 46%,#0003),var(--hi);
+}
+
+/* Alternate finishes use the same inner slots and travel path. */
+.ts-stage[data-ts-bars="glass"] .base::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(172deg,#ffffff35 0%,#ffffff07 46%,transparent 47%),linear-gradient(#ffffff1c,transparent 55%,#0003);
+  box-shadow:inset 0 .075cqw #ffffff6b,inset 0 -.095cqw #0006;
+}
+.ts-stage[data-ts-bars="glass"] .flag { box-shadow:0 .1cqw .15cqw #0004 }
+.ts-stage[data-ts-bars="liverpool"] .nm {
+  text-transform:uppercase;
+  font-weight:800;
+  letter-spacing:-.035em;
+  font-size:.93em;
+}
+.ts-stage[data-ts-bars="liverpool"] .flag { height:100%;margin:0 }
+.ts-stage[data-ts-bars="liverpool"] .score {
+  text-align:center;
+  padding:0;
+  font-weight:800;
+  background:linear-gradient(120deg,transparent 5%,#ffffff35 6%,#ffffff18 100%);
+  box-shadow:inset .08cqw 0 #ffffff38;
+}
+
+/* The V2 settings keep their own silhouettes when used on another board.
+   Preserve an actual square in Malmö and a 78 × 64 window in Liverpool. */
+.ts-stage[data-ts-flags="lv2"] .flag {
+  height:100%;width:auto;aspect-ratio:78/64;object-fit:contain;margin:0;
+}
+.ts-stage :is(.ts-heart,.ts-gloss) {
+  position:relative;isolation:isolate;z-index:2;flex:none;aspect-ratio:1;
+}
+.ts-stage .ts-gloss {height:73.3333%;overflow:hidden}
+.ts-stage .ts-gloss .flag {width:100%;height:100%;object-fit:contain}
+.ts-stage .ts-gloss::after {
+  content:"";position:absolute;inset:0;z-index:2;
+  background:linear-gradient(132deg,transparent 18%,#fff5 22%,transparent 24%,transparent 47%,#fff2 52%,transparent 61%),
+    radial-gradient(ellipse 38% 36% at 68% 34%,#fff4,transparent);
+  box-shadow:inset .05cqw .05cqw .12cqw #fff3,inset 0 0 .18cqw #07093366;
+}
+.ts-stage[data-ts-flags="bv2"] .surface {overflow:visible}
+.ts-stage .ts-heart {
+  height:120%;
+  --ts-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 105' preserveAspectRatio='none'%3E%3Cpath d='M45 21C31 0 0 13 0 46C0 84 39 89 46 105C51 87 100 66 100 30C100 11 90 0 78 0C62 0 51 12 45 21Z'/%3E%3C/svg%3E");
+}
+.ts-stage .ts-heart::before,.ts-stage .ts-heart::after,.ts-stage .ts-heart .flag {
+  position:absolute;inset:10% auto auto 12%;width:79%;height:80%;object-fit:cover;
+  -webkit-mask:var(--ts-heart) center/100% 100% no-repeat;
+  mask:var(--ts-heart) center/100% 100% no-repeat;
+  transform:rotate(-3deg);
+}
+.ts-stage .ts-heart::before {content:"";inset:0;width:100%;height:100%;background:#201d2b;transform:none}
+.ts-stage .ts-heart::after {
+  content:"";z-index:2;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 105' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.83'/%3E%3Cstop offset='.62' stop-color='%23fff' stop-opacity='.36'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M26 80C-1 58 0 23 25 17Q33 14 40 22C14 12 0 52 26 80ZM54 18C69 -4 99 6 92 37C91 12 73 5 54 18Z'/%3E%3C/svg%3E") center/100% 100%,
+    radial-gradient(ellipse 49% 45% at 46% 46%,#f3d3e782,#ebcce052 38%,transparent 86%),
+    linear-gradient(125deg,#938bc533,transparent 42%,#e194be16);
+}
+.ts-stage .row:is([data-country="au"],[data-country="nz"],[data-country="us"],[data-country="pt"],
+  [data-country="es"],[data-country="rs"],[data-country="mt"],[data-country="si"]) .ts-heart .flag {object-position:18% 50%}
+
+/* Each V2 face starts at its own flag edge and carries all three pieces of
+   moving ink. V2 typography, plate design and flag styling are independent. */
+.ts-stage .ts-face {display:flex;position:relative;align-items:center;min-width:0;flex:1;height:100%}
+.ts-stage.ts-concept .surface {overflow:visible}
+.ts-stage.ts-concept .nm {text-transform:uppercase}
+.ts-stage.ts-concept .box {min-width:0}
+.ts-stage.ts-concept .score {padding-right:.93cqw}
+.ts-stage.ts-concept .badge {background:var(--hi);color:var(--ink)}
+.ts-stage[data-ts-font="lv2"] {--ts-name-size:1.76cqw;--ts-air-size:1.74cqw;font-feature-settings:"cv01" 1}
+.ts-stage[data-ts-font="lv2"] :is(.nm,.score,.box,.ts-flight) {letter-spacing:0;font-weight:700}
+.ts-stage[data-ts-font="mv2"] {--ts-name-size:1.52cqw;--ts-air-size:1.52cqw}
+.ts-stage[data-ts-font="mv2"] .nm {
+  font-family:ESC2011Adventor,Malmo24,sans-serif;font-weight:400;font-kerning:none;
+  letter-spacing:.061em;-webkit-text-stroke:.037em;
+}
+.ts-stage[data-ts-font="mv2"] :is(.score,.box,.ts-flight,.ts-rank-digit) {
+  font-weight:810;letter-spacing:.05em;font-variant-numeric:normal;
+}
+.ts-stage[data-ts-font="mv2"] .score:not(.ts-four) {font-size:1.14em}
+.ts-stage[data-ts-font="bv2"] {--ts-name-size:1.4cqw;--ts-air-size:1.45cqw;font-optical-sizing:none}
+.ts-stage[data-ts-font="bv2"] :is(.nm,.box,.ts-flight) {font-weight:900;letter-spacing:.014em}
+.ts-stage[data-ts-font="bv2"] .score {
+  font:italic 700 1.52em/1 "Times New Roman",Times,"Liberation Serif",serif;
+  letter-spacing:-.065em;font-variant-numeric:normal;
+}
+.ts-stage[data-ts-font="bv2"] .score.ts-four {font-size:1.25em}
+
+/* Liverpool's flag and blue plate have a 7px gap. In the ranked shot the
+   public amount is printed directly over the leading rank slot. */
+.ts-stage[data-ts-bars="lv2"] {--ts-rank:4.05cqw;--ts-gutter:1.1cqw}
+.ts-stage[data-ts-bars="lv2"] .ts-face {margin-left:.365cqw}
+.ts-stage.ts-accent-total .ts-face:not(:has(.ts-turn-wash)) .score {color:var(--lo)!important}
+.ts-stage[data-ts-bars="lv2"] .ts-rank-digit {
+  position:relative;display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden;
+  width:var(--ts-rank);height:100%;flex:none;z-index:1;
+  margin-right:calc(-1 * var(--ts-rank));left:.365cqw;
+}
+.ts-stage .ts-rank-digit>* {grid-area:1/1;display:grid;place-items:center;height:100%}
+.ts-stage .ts-rank-digit~.ts-face .nm {margin-left:calc(var(--ts-rank) + .66cqw)}
+.ts-stage[data-ts-bars="lv2"]:not(.ts-public) .box {aspect-ratio:78/64}
+.ts-stage[data-ts-bars="lv2"].ts-public .surface>.box {
+  width:var(--ts-rank);margin-right:calc(-1 * var(--ts-rank));left:.365cqw;z-index:3;
+}
+.ts-stage[data-ts-bars="lv2"].ts-public .badge {background:var(--lo);color:var(--points)}
+
+/* Malmö's 60 × 68 face projects four pixels on each side of the 60px
+   plate. The badge keeps the same centre for small awards and twelve. */
+.ts-stage[data-ts-bars="mv2"] {--ts-score-width:5.65cqw;--ts-gutter:1.12cqw}
+.ts-stage[data-ts-bars="mv2"] .base {
+  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%),
+    linear-gradient(#10064030,#ffffff41 3%,#d0cbff38 7%,#c6c2ff29 14%,#aaa3ff1f 25%,transparent 50%,#10006738 76%,#1306556e);
+  box-shadow:0 .08cqw .18cqw #0d123a38;
+}
+.ts-stage[data-ts-bars="mv2"] .box {height:113.3333%;aspect-ratio:60/68}
+.ts-stage[data-ts-bars="mv2"] :is(.badge,.batch .box::before,.marked .box::before) {
+  box-shadow:inset 0 .1cqw #fff1,inset 0 -.1cqw #1d062725;
+}
+/* Basel. The printed bar tucks halfway under the heart. The score cap
+   remains pale even as a colour wash moves behind it. */
+.ts-stage[data-ts-bars="bv2"] {--ts-gutter:1.04cqw}
+.ts-stage[data-ts-bars="bv2"] .ts-heart {margin-right:-1.72cqw}
+.ts-stage[data-ts-bars="bv2"] .ts-heart+.ts-face .nm {margin-left:3.02cqw}
+.ts-stage[data-ts-bars="bv2"] .base {
+  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%),
+    linear-gradient(#16034249,#db6bff19 3%,#d23fff30 7%,#c43cff27 14%,transparent 50%,#16034226 76%,#8a34e525 96%,#6e2cf01a);
+  box-shadow:0 .08cqw .22cqw #1b10384a;
+}
+.ts-stage[data-ts-bars="bv2"] .score {
+  background:linear-gradient(#5b498a,#e9e4f0 3%,#e5dfec 7%,#e0d9eb 14%,#d4cce5 25%,#d0c7e0 50%,#cec6e0 76%,#c1b7d8 96%,#bcb0dd);
+  color:#211c36!important;text-align:center;padding:0 .08em 0 0;
+}
+.ts-stage[data-ts-bars="bv2"] .box {height:110%;aspect-ratio:48/66;z-index:2}
+.ts-stage[data-ts-bars="bv2"] .wash {background-image:linear-gradient(#b0ecff36,#11174a55)}
+.ts-stage.ts-concept.ts-public .box {aspect-ratio:auto}
+
+/* Preserve each concept's 13-pitch rhythm, with space for the mixer's
+   top or bottom award rail. In portrait the rail and jury window stack. */
+@container studio-stage (aspect-ratio >= 1) {
+  .ts-stage.ts-concept .ts-field {top:5.2%;height:80.65%}
+  .ts-stage.ts-concept .ts-footer {height:7%;bottom:4.8%}
+  .ts-stage.ts-concept[data-ts-rail="top"] .ts-field {top:14.15%}
+  .ts-stage.ts-concept[data-ts-rail="top"] .ts-footer {top:4.8%;bottom:auto}
+  .ts-stage[data-ts-bars="lv2"][data-ts-panel="left"] .ts-window {left:26%}
+  .ts-stage[data-ts-bars="lv2"][data-ts-panel="right"] .ts-window {right:26%}
+  .ts-stage[data-ts-bars="lv2"] .ts-panel {width:24%}
+  .ts-stage[data-ts-bars="lv2"][data-ts-shape="diamond"].ts-public .box.ts-four {font-size:.9cqw}
+}
+
+/* A native flag is framed separately from the smaller, uniform scoreboard plates. */
+.ts-stage .ts-panel {
+  position:absolute;
+  right:0;top:0;width:27.65%;height:99.22%;
+  overflow:hidden;
+  isolation:isolate;
+  background:var(--bar);
+  display:grid;
+  grid-template-rows:minmax(0,1fr) 24% 10%;grid-template-columns:minmax(0,1fr);
+  justify-items:center;align-items:center;
+  box-shadow:0 0 1.5cqw var(--ts-light);
+}
+.ts-stage[data-ts-panel="left"] .ts-panel { left:0;right:auto }
+.ts-stage :is(.ts-panel-art,.ts-intro-art) {
+  z-index:-1;
+  background:
+    radial-gradient(ellipse at 80% 0%,var(--ts-wash),transparent 72%),
+    repeating-radial-gradient(ellipse 86% 55% at 28% 20%,transparent 0 5%,color-mix(in srgb,var(--lo) 8%,transparent) 5.08% 5.28%,transparent 5.4% 6%),
+    radial-gradient(ellipse at 5% 100%,var(--ts-light),transparent 58%);
+}
+.ts-stage .ts-panel-flag { grid-row:1;width:77%;height:65%;object-fit:contain;filter:drop-shadow(0 .38cqw .68cqw #0003) }
+.ts-stage .ts-panel-name {
+  grid-row:2;
+  align-self:end;
+  width:100%;padding:0 1.3cqw 1.4cqw;
+  font-size:2.04cqw;letter-spacing:-.035em;
+  line-height:1.08;
+  overflow-wrap:anywhere;text-wrap:balance;
+}
+.ts-stage .ts-panel-name.ts-long { font-size:1.52cqw }
+.ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-name {
+  grid-row:1/3;
+  align-self:center;
+  text-align:center;
+  font-size:3.4cqw;
+}
+.ts-stage .ts-panel-tag {
+  grid-row:3;
+  width:100%;height:100%;
+  display:flex;align-items:center;
+  background:var(--lo);color:var(--points);
+  font-size:1.18cqw;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+  padding:0 1.3cqw;
+}
+.ts-stage .ts-caption {
+  display:flex;align-items:center;flex:1;min-width:0;
+  background:var(--bar);gap:.82cqw;
+  font-size:1.48cqw;padding-left:.82cqw;
+}
+.ts-stage .ts-caption-flag { height:57%;width:auto;aspect-ratio:5/3 }
+.ts-stage .ts-phase,.ts-stage .ts-tally {
+  font-weight:700;letter-spacing:.035em;text-transform:uppercase;font-size:1.08cqw;white-space:nowrap;
+}
+.ts-stage .ts-tally { height:100%;display:grid;text-align:center }
+.ts-stage .ts-tally:only-child { flex:1 }
+.ts-stage .ts-tally>div { grid-area:1/1;display:flex;align-items:center;gap:.82cqw }
+.ts-stage .ts-reading {
+  background:var(--done);color:var(--marked);
+  display:grid;place-items:center;height:100%;padding:0 1.05cqw;
+}
+.ts-stage .ts-meter { flex:1;height:.32cqw;background:color-mix(in srgb,var(--text) 18%,transparent) }
+.ts-stage .ts-meter-fill { height:100%;background:var(--lo);box-shadow:0 0 .55cqw var(--ts-light) }
+.ts-stage[data-ts-progress="left"] .ts-reading { order:-1 }
+.ts-stage .ts-tally-after { opacity:0 }
+.ts-stage .ts-phase {
+  display:grid;place-items:center;
+  min-width:23%;
+  background:var(--lo);color:var(--points);
+  font-size:1.45cqw;
+}
+.ts-stage[data-ts-progress="left"] .ts-tally { order:-1 }
+.ts-stage[data-ts-progress="left"] .ts-caption { padding:0 .82cqw 0 0 }
+.ts-stage[data-ts-progress="right"] .ts-caption { order:1 }
+.ts-stage .chip {
+  display:grid;place-items:center;
+  height:100%;
+  aspect-ratio:1;
+  font-size:1.93cqw;font-weight:780;
+  background:var(--lo);color:var(--points);
+  clip-path:var(--ts-shape);
+}
+.ts-stage[data-ts-shape="diamond"] .chip { font-size:1.76cqw }
+.ts-stage .chip.hot { background:var(--hi);color:var(--ink) }
+.ts-stage .chip.used { opacity:.26 }
+.ts-stage.ts-winner .ts-caption-name { font-size:2.18cqw }
+.ts-stage.ts-winner .ts-tally { font-size:1.65cqw }
+
+/* Intro and curtain sit above the unmodified board and are animated by the shared clock. */
+.ts-stage .ts-ribbon { z-index:7;pointer-events:none }
+.ts-stage .ts-intro {
+  display:grid;grid-template-rows:49% 30% 1fr;grid-template-columns:minmax(0,1fr);
+  align-items:center;justify-items:center;
+  opacity:0;pointer-events:none;
+  z-index:8;background:var(--bar);overflow:hidden;
+}
+.ts-stage .ts-intro-flag { height:58%;width:40%;object-fit:contain;align-self:end;filter:drop-shadow(0 .68cqw 1.8cqw #0004) }
+.ts-stage .ts-intro-name { width:86%;text-align:center;font-size:6.5cqw;letter-spacing:-.04em;text-wrap:balance;line-height:1.02 }
+.ts-stage .ts-intro-count { align-self:start;color:var(--points);background:var(--lo);font-size:1.72cqw;letter-spacing:.07em;text-transform:uppercase;padding:.95cqw 1.6cqw }
+
+/* The board always has 13 pitches per column. On a tall screen give both
+   columns the full width and dock the jury panel above them. */
+@container studio-stage (aspect-ratio < 1) {
+  .ts-stage :is(.ts-frame,.ts-flight) {
+    --ts-name-size:2.8cqw;
+    --ts-score-width:7.9cqw;
+    --ts-air-size:3.1cqw;
+    --ts-gutter:1cqw;
+  }
+  .ts-stage .ts-field {top:4%;height:82%}
+  .ts-stage[data-ts-rail="top"] .ts-field {top:14%}
+  .ts-stage .ts-footer {bottom:4%;height:7%;align-items:center;gap:.25cqw}
+  .ts-stage[data-ts-rail="top"] .ts-footer {top:3%}
+  .ts-stage:is([data-ts-panel="left"],[data-ts-panel="right"]) .ts-window {top:18%;left:0;right:0}
+  .ts-stage .ts-panel {
+    width:100%;height:15.6%;grid-template-columns:28% minmax(0,1fr);
+    grid-template-rows:60% 40%;
+  }
+  .ts-stage[data-ts-panel="right"] .ts-panel {grid-template-columns:minmax(0,1fr) 28%}
+  .ts-stage .ts-panel-flag {grid-area:1/1/3/2;height:78%;width:90%}
+  .ts-stage[data-ts-panel="right"] .ts-panel-flag {grid-column:2}
+  .ts-stage .ts-panel-name {grid-row:1;font-size:4.3cqw;padding:0 1.7cqw;align-self:center}
+  .ts-stage .ts-panel-name.ts-long {font-size:2.65cqw}
+  .ts-stage .ts-panel-tag {grid-row:2;font-size:2.5cqw;padding:0 1.7cqw}
+  .ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-name {grid-column:1/3;font-size:5cqw}
+  .ts-stage .chip {height:5.15cqw;font-size:3cqw}
+  .ts-stage[data-ts-shape="diamond"] .chip {font-size:2.45cqw}
+  .ts-stage :is(.ts-caption,.ts-phase) {height:100%;font-size:2.5cqw}
+  .ts-stage .ts-caption-flag {height:40%}
+  .ts-stage .ts-tally {font-size:1.98cqw}
+  .ts-stage .ts-meter {height:.58cqw}
+  .ts-stage[data-ts-panel="wide"]:not(.ts-public,.ts-winner) .ts-caption {
+    display:grid;grid-template-rows:55% 45%;grid-template-columns:6cqw minmax(0,1fr);gap:0;
+  }
+  .ts-stage .ts-caption-flag {max-width:95%}
+  .ts-stage[data-ts-panel="wide"]:not(.ts-public,.ts-winner) .ts-caption-flag {height:auto;width:5cqw}
+  .ts-stage .ts-tally {grid-column:1/-1}
+  .ts-stage .ts-reading {flex:1}
+  .ts-stage .ts-meter+.ts-reading {flex:0}
+  .ts-stage .ts-two-lines {font-size:2.1cqw}
+  .ts-stage.ts-public .box {width:8.4cqw;font-size:2.8cqw}
+  .ts-stage.ts-public .box.ts-four {font-size:2.35cqw}
+  .ts-stage[data-ts-shape="diamond"] :is(.box,.ts-flight) {font-size:2.4cqw}
+  .ts-stage.ts-public[data-ts-shape="diamond"] .box {width:10cqw;font-size:2.3cqw}
+  .ts-stage.ts-public[data-ts-shape="diamond"] .box.ts-four {font-size:1.97cqw}
+  .ts-stage.ts-winner :is(.ts-caption-name,.ts-tally) {font-size:2.8cqw}
+  .ts-stage .ts-intro-flag {width:53%}
+  .ts-stage .ts-intro-name {font-size:8cqw}
+  .ts-stage .ts-intro-count {font-size:2.9cqw;padding:1.6cqw 2.2cqw}
+  .ts-stage.ts-concept .ts-frame {--ts-rank:7.8cqw}
+  .ts-stage.ts-concept .ts-tally {font-size:1.78cqw}
+  .ts-stage[data-ts-bars="bv2"] .ts-heart {margin-right:-3.44cqw}
+  .ts-stage[data-ts-bars="bv2"] .ts-heart+.ts-face .nm {margin-left:4.45cqw}
+  .ts-stage.ts-concept .score.ts-four {font-size:.83em}
+  .ts-stage[data-ts-font="bv2"] .score.ts-four {font-size:1.15em}
+  .ts-stage.ts-concept.ts-public .box.ts-four {font-size:2.06cqw}
+  .ts-stage.ts-concept.ts-public[data-ts-shape="diamond"] .box.ts-four {font-size:1.72cqw}
+  .ts-stage[data-ts-bars="lv2"].ts-public .box {font-size:2.38cqw}
+  .ts-stage[data-ts-bars="lv2"].ts-public[data-ts-shape="diamond"] .box {font-size:2.03cqw}
+}

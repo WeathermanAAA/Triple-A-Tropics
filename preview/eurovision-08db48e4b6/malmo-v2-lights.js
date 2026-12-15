@@ -52,20 +52,32 @@
   const width = 1920, height = 48;
   const active = new WeakMap();
 
-  // Keep camera velocity continuous through the measured widths. The
-  // initial and final holds have flat tangents.
-  const velocity = widths.map(([,w],i) => {
-    const prev=widths[i-1], next=widths[i+1];
-    if (!prev || !next || prev[1]===w || next[1]===w) return 0;
-    return (next[1]-prev[1])/(next[0]-prev[0]);
-  });
-  function pitchAt(at) {
-    if (at<=start) return widths[0][1];
-    if (at>=end) return widths.at(-1)[1];
-    const i=widths.findIndex(([t])=>t>=at);
-    const [a,w0]=widths[i-1], [b,w1]=widths[i], u=(at-a)/(b-a);
-    return mix(w0,w1,u*u*(3-2*u)) + (b-a)*u*(1-u)*((1-u)*velocity[i-1]-u*velocity[i]);
+  // The original colour stops used the SD decode matrix. The HD master
+  // is tagged BT.709. Re-express each BT.601 RGB sample once, before
+  // interpolating it, to retain the pale teal and blue-violet highlights.
+  const rec709=(r,g,b)=>[
+    1.086400*r-.072349*g-.014051*b,
+    .096546*r+.845052*g+.058402*b,
+    -.014106*r-.027694*g+1.041800*b
+  ];
+
+  // Keep camera velocity continuous through the measured widths, with
+  // flat tangents on the holds and at the reversal of the overview push.
+  function measuredPitch(keys) {
+    const velocity=keys.map(([,w],i)=>{
+      const prev=keys[i-1], next=keys[i+1];
+      if(!prev||!next||(w-prev[1])*(next[1]-w)<=0)return 0;
+      return (next[1]-prev[1])/(next[0]-prev[0]);
+    });
+    return at=>{
+      if(at<=keys[0][0])return keys[0][1];
+      if(at>=keys.at(-1)[0])return keys.at(-1)[1];
+      const i=keys.findIndex(([t])=>t>=at);
+      const [a,w0]=keys[i-1], [b,w1]=keys[i], u=(at-a)/(b-a);
+      return mix(w0,w1,u*u*(3-2*u)) + (b-a)*u*(1-u)*((1-u)*velocity[i-1]-u*velocity[i]);
+    };
   }
+  const pitchAt=measuredPitch(widths);
 
   // Lines are sharp across the frame and soft vertically. Interpolate the
   // measured stops once. Each tick then copies narrow scan lines, with no
@@ -87,6 +99,9 @@
           line[k]=line[k].map((value,c)=>value+weight*(backing[c]-bed[c]));
         }
       }
+    }
+    for(const [,lines] of anchors)for(const line of lines){
+      for(let k=0;k<line.length;k++)line[k]=rec709(...line[k]);
     }
     // One packed buffer instead of allocating 11,520 separate colour
     // triples while the board and its surfaces are being constructed.
@@ -127,14 +142,19 @@
     [413,0x232ba6],[421,0x2122aa],[430,0x2122aa]
   ];
   const overviewTimes = spectrum.map(([f])=>f);
-  const overviewColours = spectrum.flatMap(([,rgb])=>[rgb>>16,(rgb>>8)&255,rgb&255]);
+  const overviewColours = spectrum.flatMap(([,rgb])=>rec709(rgb>>16,(rgb>>8)&255,rgb&255));
   const afterglow = [40,40,155], falloff = [.58,.36,.36];
+  // Measured from the vertical band boundaries, especially f276–282.
+  // The fastest six frames account for nearly the entire outward push.
   const overviewWidths = [
-    [246,227],[251,232],[258,234],[265,232],[270,231],[276,235],
-    [279,250],[282,262],[284,262],[288,256],[294,245],[300,232],
+    [246,227],[251,232],[255,236.5],[258,235.1],[262,232.8],
+    [266,231.3],[270,230.4],[273,231.4],[275,233.6],[276,235.2],
+    [277,237.6],[278,242.4],[279,249.6],[280,256],[281,260],[282,261.6],
+    [283,261.6],[284,261.3],[288,256],[294,244.2],[300,232],
     [306,218.5],[312,205],[318,192],[324,180],[330,169.3],[336,160],
-    [342,152.7],[348,146.6],[354,141.7],[360,137.7],[364,136],[391,136]
+    [342,152.7],[348,146.5],[354,141.6],[360,137.7],[364,136],[391,136]
   ];
+  const overviewPitch=measuredPitch(overviewWidths);
   function paint(ctx, image, runs, strips, at, pitch) {
     const stops = strips ? times : overviewTimes;
     const zoom = Math.min(1,Math.max(0,(at-280)/62));
@@ -213,9 +233,7 @@
           const at=Math.min(391,246+ms/frame);
           if(previous===at)return;
           previous=at;
-          const i=Math.max(1,overviewWidths.findIndex(([f])=>f>=at));
-          const [a,lo]=overviewWidths[i-1],[b,hi]=overviewWidths[i];
-          paint(ctx,image,runs,null,at,mix(lo,hi,(at-a)/(b-a)));
+          paint(ctx,image,runs,null,at,overviewPitch(at));
         }
       })
     ];

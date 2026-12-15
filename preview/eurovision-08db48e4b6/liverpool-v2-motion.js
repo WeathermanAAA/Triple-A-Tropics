@@ -84,10 +84,11 @@
       return {offset:ms/duration,...paint(v)};
     });
   }
-  function flightScale(size,start,end,nativeStart,nativeEnd){
-    // Preserve both actual DOM endpoints, including fractional responsive
-    // dimensions. A forced final scale(1) creates a visible last-frame snap.
-    return end+(start-end)*(size-nativeEnd)/(nativeStart-nativeEnd);
+  function flightScale(size,start,nativeStart,nativeEnd,weight){
+    // Carry the measured swell relative to the dock, changing to the
+    // permanent tile's units as the ink resolves. Extrapolating the gap
+    // between DOM sizes also amplified subpixel rounding at the crest.
+    return size/nativeEnd*(1+weight*(start*nativeEnd/nativeStart-1));
   }
   // Only the dock and landing differ between ballots. Build the 120 Hz
   // carrier and independent ink envelopes once, before the first reveal.
@@ -99,9 +100,11 @@
     // and almost stop while shrinking. For flatter routes carry more of
     // the tracked rise into the run, retaining both measured endpoints.
     const flat=dx?Math.max(0,1-Math.abs(dy/dx)*586/763):0;
-    return carrier.map(({offset,run,rise,w,h})=>{
+    return carrier.map(({offset,run,rise,w,h},i)=>{
       const across=run+.63*flat*(rise-run);
-      return {offset,transform:`translate3d(${+(dx*across).toFixed(5)}px,${+(dy*rise).toFixed(5)}px,0) scale(${+flightScale(w,sx,1,116,78).toFixed(6)},${+flightScale(h,sy,1,86,64).toFixed(6)})`};
+      const weight=(inkHeights[i].height-34)/15;
+      const x=flightScale(w,sx,116,78,weight),y=flightScale(h,sy,86,64,weight);
+      return {offset,transform:`translate3d(${+(dx*across).toFixed(5)}px,${+(dy*rise).toFixed(5)}px,0) scale(${+x.toFixed(6)},${+y.toFixed(6)})`};
     });
   }
   function flightInk(sx,sy,plate=flight(0,0,sx,sy)){
@@ -197,6 +200,10 @@
   // Reconnect the partially occluded outer lobes on f605. Their centres
   // and tips lean independently as they recede behind the central pulse.
   const outerHearts={
+    // The black shell peeks out on the left at y322, then runs behind
+    // the gold lobe. Its right shoulder reaches higher. A scaled copy
+    // of the small centre leaves an extra crest above the left shoulder.
+    black:[[908,320],[869,301],[817,297],[774,309],[746,322],[710,364],[696,396],[684,456],[684,503],[696,575],[718,647],[751,717],[792,791],[855,863],[855,863],[900,837],[1000,761],[1084,670],[1123,611],[1160,530],[1176,467],[1179,385],[1163,323],[1149,300],[1114,263],[1095,256],[1046,250],[1019,256],[996,264],[938,296]],
     white:[[914,331],[892,304],[866,285],[830,280],[797,292],[761,323],[736,365],[717,416],[707,477],[710,533],[726,596],[747,644],[778,696],[815,745],[851,790],[851,790],[906,758],[966,714],[1028,651],[1075,584],[1103,513],[1117,446],[1114,389],[1097,337],[1060,303],[1019,290],[975,295],[935,314]],
     gold:[[912,325],[876,290],[840,276],[800,281],[770,300],[730,350],[701,414],[689,484],[697,564],[717,633],[754,703],[792,756],[848,828],[848,828],[917,782],[980,735],[1050,656],[1097,579],[1126,499],[1135,420],[1124,357],[1090,312],[1046,290],[1008,288],[966,294],[932,309]],
     red:[[909,322],[861,282],[822,274],[781,285],[743,320],[715,386],[700,460],[705,550],[724,638],[757,714],[804,797],[850,849],[850,849],[920,804],[990,749],[1051,681],[1102,610],[1134,543],[1159,459],[1163,390],[1148,329],[1123,286],[1084,261],[1049,253],[1010,257],[961,280]]
@@ -208,7 +215,7 @@
     // independent motion never opens a seam where two colours meet.
     const layers=[
       [1,796,359,434,459,472,'red'],[3,788,338,420,452,448,'white'],
-      [0,716,280,476,596,424,'gold'],[2,684,249,496,615,400,'black'],
+      [0,716,280,476,596,424,'gold'],[2,684,249,496,615,400,'black','black'],
       [1,703,257,456,592,368,2025,'red'],[0,692,277,440,550,321,2120,'gold'],
       [3,710,283,407,507,287,2145,'white'],[2,717,315,345,458,240,2151,19],
       [0,724,349,289,384,202,2168,22],[3,728,370,252,334,160,2173,23],
@@ -244,39 +251,61 @@
     {offset:1050/timing.country,transform:'scale(1)',opacity:1},
     {offset:1,transform:'scale(1)',opacity:1}
   ];}
-  // X control coordinates for 300px round-ended strokes. Y runs from
-  // -200 to 1280, reversed on the right. The curves are followed by start
-  // and end times in ms, then an optional horizontal lead-in in pixels.
+  // Distance from the edge to the rounded tip at each frame, Germany
+  // f587–604. The crest speeds up through the middle of the shot. At
+  // the two ends the centreline extends 200px off screen, radius 152.5.
+  function tip(first,...values){
+    const curve=edgeProfile(values.map(y=>(y+47.5)/1480));
+    return ms=>curve((ms*.03-(first-569))/(values.length-1));
+  }
+  function linearTip(start,end){return ms=>Math.min(1,(ms-start)/(end-start));}
+  // X control coordinates for round-ended strokes. Y runs from -200
+  // to 1280, reversed on the right. Followed by a tip path, horizontal
+  // lead-in, thickness, relative speed and an optional bend at the tip.
   // Centre lines fitted to the visible coloured edges every 135px
   // down f605. Shift each family at its own rate during the title hold.
   const leftStrokes=[
-    [2,110,154,100,80,897,1050],
-    [1,405,-225,-508,-470,886,1060,0,305,1.6],[3,474,-245,-536,-464,926,1080,0,305,1.9],
-    [1,597,-131,-413,-341,873,1070,0,305,1.35],[0,938,15,-193,-90,875,1110,0,305,1.28],
-    [2,819,367,21,103,803,1060,0,305,.78],[3,843,443,124,397,690,1025,0,305,.85],
-    [2,928,397,227,562,726,1038],[1,949,536,331,686,605,950,0,305,.83],
-    [0,923,739,391,1141,839,1050,0,305,.92],[1,1070,799,521,1421,849,1069],
-    [1,1176,922,694,1350,894,1090]
+    [1,-50,-80,-200,-520,linearTip(1110,1360),0,470,.3],
+    [1,405,-225,-508,-470,linearTip(1028,1200),0,305,1.1],
+    [3,474,-245,-536,-464,linearTip(1090,1210),0,305,1.3],
+    [1,597,-131,-413,-341,linearTip(978,1180),0,305,1.35],
+    [0,938,15,-193,-90,tip(597,-47.5,120,300,476,640,830,1030,1240,1432.5),0,305,1.28],
+    [2,819,367,21,103,linearTip(803,1060),0,305,.84],
+    [3,843,443,124,397,tip(590,-47.5,124,240,376,540,712,888,1060,1250,1432.5),-80,305,.85],
+    [2,928,397,227,562,tip(591,-47.5,100,268,452,644,820,976,1140,1294,1432.5),-56],
+    [1,949,536,331,686,tip(587,-47.5,80,184,316,476,652,832,1000,1160,1300,1432.5),-62,305,.83],
+    [0,923,739,391,1141,tip(593,-47.5,66,208,380,564,736,888,1004,1150,1296,1432.5),0,305,.92],
+    [1,1070,799,521,1421,linearTip(873,1105)],[1,1176,922,694,1350,linearTip(910,1110)]
   ];
   const rightStrokes=[
-    [2,1990,2050,1990,1550,899,1055,0,380],[1,1929,2141,1675,1162,874,1090,0,305,1.15],
-    [0,1850,1889,2043,374,736,1170,0,305,1.27],[3,1680,1900,1592,500,694,1085],
-    [2,1569,1717,1469,485,689,1008,145],[1,1272,1478,1432,540,656,993,166],
-    [0,1146,1310,1217,448,869,1160],[2,1120,1324,1172,289,598,953,325]
+    [1,2280,2160,2180,1920,linearTip(1110,1360),0,430,.4],
+    [2,1990,2050,1990,1550,linearTip(912,1095),0,380],
+    [1,1730,1995,1725,1162,linearTip(915,1120),0,305,1.15],
+    [0,1850,1889,2043,374,tip(592,-47.5,36,148,284,436,608,776,904,1052,1198,1330,1432.5),0,305,1.27],
+    [3,1680,1900,1592,500,tip(591,-47.5,78,224,368,536,708,872,1016,1168,1308,1432.5),60],
+    [2,1569,1717,1469,485,linearTip(689,1008),0,305,1,145],
+    [1,1272,1478,1432,540,linearTip(656,993),0,305,1,166],
+    [0,1134,1277,1209,480,linearTip(869,1160)],
+    [2,1120,1324,1172,289,linearTip(598,953),0,305,1,325]
   ];
+  // The two banks begin still. The upper right edge goes from x1352
+  // at f612 to x1240 at f631. The opposite bank opens out at the foot.
+  const bankDrift=edgeProfile([0,0,0,4,4,8,8,12,16,20,24,28,36,40,48,60,68,80,96,112,136,164,194,220,240]);
   function drawBands(ctx,palette,ms,strokes,direction,shift){
     ctx.lineCap='round';
-    for(const [index,a,b,c,d,start,finish,leadIn=0,width=305,rate=1] of strokes){
-      if(ms<=start)continue;
-      const p=Math.min(1,(ms-start)/(finish-start)),q=1-p;
+    const slide=1-countryGrowth((ms-706)*3.18),bend=1-countryGrowth((ms-648)*3.4);
+    const fan=direction===1?Math.max(0,shift)*.35:0;
+    for(const [index,a,b,c,d,advance,leadIn=0,width=305,rate=1,hook=0] of strokes){
+      const p=advance(ms),q=1-p;
+      if(p<=0)continue;
       // Subdivide the actual curve at the leading end, preserving its
       // tangent. A masked, already-complete field gives sliced-off tips.
-      const x0=direction===1?a:d+leadIn*(1-countryGrowth((ms-648)*3.4)),x1=direction===1?b:c;
-      const x2=direction===1?c:b,x3=direction===1?d:a;
+      const x0=direction===1?a-fan*.75:d+hook*bend,x1=direction===1?b-fan*.42:c;
+      const x2=direction===1?c-fan*.08:b,x3=direction===1?d+fan*.25:a;
       const y=direction===1?-200:1280,h=direction*1480*p;
       const lead=x0*q+x1*p,mid=lead*q+(x1*q+x2*p)*p;
       const tip=mid*q+(x1*q*q+2*x2*p*q+x3*p*p)*p;
-      const dx=shift*rate;
+      const dx=shift*rate+leadIn*slide;
       ctx.beginPath();ctx.moveTo(x0+dx,y);
       ctx.bezierCurveTo(lead+dx,y+h/3,mid+dx,y+h*2/3,tip+dx,y+h);
       ctx.strokeStyle=palette[index];ctx.lineWidth=width;ctx.stroke();
@@ -287,12 +316,12 @@
   // in the Germany reference only. Painting uses the active jury palette.
   const clearSamples=smoothSamples([
     [0,0,152.64,227.9,525.76,504.56,445.2,460.04],[2000,0,152.64,227.9,525.76,504.56,445.2,460.04],
-    [2067,0,153,228,478,485,443,478],[2100,0,153,228,440,458,511,694],
-    [2133,0,153,228,421,498,660,1015],[2167,0,209,264,473,763,1050,1448],
-    [2200,0,365,406,784,1168,1480,1876],[2233,0,550,572,1200,1610,1890,2210],
-    [2267,327,772,629,1645,1980,2260,2590],[2300,559,1014,640,2000,2300,2650,2920],
-    [2333,875,1260,640,2300,2660,2920,3230],[2367,1225,1508,640,2630,2910,3290,3560],
-    [2400,1586,1723,640,2880,3200,3550,3840],[2433,1930,1960,640,3090,3410,3790,4030],
+    [2067,0,153,228,478,485,443,478],[2100,0,153,228,440,458,500,706],
+    [2133,0,153,228,421,498,664,1054],[2167,0,209,228,492,763,1068,1478],
+    [2200,0,365,398,786,1168,1490,1914],[2233,0,550,554,1182,1610,1910,2260],
+    [2267,327,772,629,1632,1980,2260,2590],[2300,559,1014,640,1980,2300,2650,2920],
+    [2333,884,1274,640,2300,2660,2920,3230],[2367,1250,1540,640,2630,2910,3290,3560],
+    [2400,1620,1770,640,2880,3200,3550,3840],[2433,1970,1970,640,3090,3410,3790,4030],
     [2467,2340,2340,640,3280,3620,4020,4240],[2500,2760,2760,640,3410,3860,4190,4420],
     [3100,2760,2760,640,3410,3860,4190,4420]
   ],timing.country,([hole,core,edge,black,gold,white,red])=>({hole,core,edge,black,gold,white,red}));
@@ -308,6 +337,22 @@
       gold:value('gold'),white:value('white'),red:value('red')};
   }
   function countryClearScale(ms){return clearPose(ms).hole/19.2;}
+  // During the punch-in the far rings have different vanishing points.
+  // Fit their centres to the exposed rims, f629–639, instead of pinning
+  // every layer to the small heart. The outer pair lead by two frames.
+  function centres(xs,ys){return {x:edgeProfile(xs),y:edgeProfile(ys)};}
+  const zoom={
+    red:centres([1013,1013,1013,1010,998,965,931,904,875,845,830],
+                [588.5,588.5,596,624,668,709,774,858,891,912,934]),
+    white:centres([998,998,998,995,986,963,928,893,864,840,830],
+                  [564,564,570,585,633,678,723,796,850,876,895]),
+    gold:centres([954,954,954,951,944,921,893,861,838,830,830],
+                 [578,578,578,575,578,620,680,764,818,847,863]),
+    black:centres([932,932,932,925,921,916,898,872,844,830,830],
+                  [556.5,556.5,556.5,555,551,565,607,676,754,796,818]),
+    edge:centres([839.5,839.5,839.5,839.5,840,844,922,884,842,830,830],
+                 [533.5,533.5,533.5,533.5,534,542,565,606,610,610,610])
+  };
   function drawHeart(ctx){
     ctx.moveTo(74,18);ctx.bezierCurveTo(54,-8,27,-5,12,28);ctx.bezierCurveTo(-9,66,-2,117,19,155);
     ctx.bezierCurveTo(28,172,38,184,49,192);ctx.bezierCurveTo(94,165,127,125,140,83);
@@ -318,7 +363,12 @@
     ctx.moveTo(px,py);
     for(let i=0;i<ring.length;i++){
       const [x,y]=ring[i],next=ring[(i+1)%ring.length],ex=(x+next[0])/2,ey=(y+next[1])/2;
-      ctx.bezierCurveTo(px+(x-px)*2/3,py+(y-py)*2/3,ex+(x-ex)*2/3,ey+(y-ey)*2/3,ex,ey);
+      // Retain the hard notch and tip. Even a few pixels of rounding
+      // here become a conspicuous flat spot on the full-screen aperture.
+      const ux=px-x,uy=py-y,vx=ex-x,vy=ey-y;
+      if(ux*vx+uy*vy>-.45*Math.hypot(ux,uy)*Math.hypot(vx,vy)){
+        ctx.lineTo(x,y);ctx.lineTo(ex,ey);
+      }else ctx.bezierCurveTo(px+(x-px)*2/3,py+(y-py)*2/3,ex+(x-ex)*2/3,ey+(y-ey)*2/3,ex,ey);
       px=ex;py=ey;
     }
     ctx.closePath();
@@ -362,18 +412,19 @@
     // Before the first fan enters, only the central pulse needs clearing.
     // During the short title hold both outer fans are stationary. Repaint
     // just the breathing hearts over them. Seeking always has a full path.
-    if(ms>=1170&&ms<=1430&&prev>=1170&&prev<=1430){
+    if(ms>=1360&&ms<=1430&&prev>=1360&&prev<=1430){
       ctx.beginPath();ctx.rect(540,140,820,850);ctx.clip();
     }
-    if(ms>=1050){
-      // The opaque third national colour replaces the entire backing.
+    if(ms>=34000/30){
+      // Wait for the last left tip to reach the edge on f603. An
+      // earlier opaque backing flashes through the narrow opening.
       ctx.fillStyle=palette[2];ctx.fillRect(0,0,1920,1080);
     }else if(ms<=598&&prev>=0&&prev<=598)ctx.clearRect(540,140,820,850);
     else ctx.clearRect(0,0,1920,1080);
     if(ms>598&&ms<2333){
       // Keep the outside moving during the title hold. Opposing banks
       // glide past one another while the small central hearts breathe.
-      const drift=-68+68*countryGrowth(ms,615)+34*countryGrowth((ms-1430)*1.48)+168*countryGrowth((ms-1720)*1.57);
+      const drift=-68+68*countryGrowth(ms,615)+bankDrift((ms*.03-43)/24);
       drawBands(ctx,palette,ms,leftStrokes,1,drift);
       // The right-hand fan narrows to a fine point at the lower edge.
       // Let the rounded tips clear it first, then bring the inner edge in.
@@ -385,6 +436,7 @@
       ctx.restore();
     }
     const settleX=countryGrowth(ms-150),hold=countryGrowth(ms-955);
+    const core=layers[layers.length-1];
     for(const layer of layers){
       const age=ms-layer.delay;if(age<=0)continue;
       const phase=ms-layer.peak,depth=(layer.peak-300)/(11000/30);
@@ -398,15 +450,30 @@
       let x=layer.x+19*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.103,Math.max(0,.13*(.83-scale)));
       if(ms>2000){
         if(layer.exit){
-          const w=pose[layer.exit],pull=countryGrowth((ms-2100)*5.7);
+          const w=pose[layer.exit],centre=zoom[layer.exit];
           scale=w/layer.w;
-          x+=(830-x)*pull;
-          if(layer.exit==='edge')x+=52*countryGrowth((ms-2110)*10);
-          y+=(530+w/8-y)*countryGrowth((ms-2070)*8);
+          if(centre){
+            const t=(ms-2000)*.003;
+            x=centre.x(t);y=centre.y(t);
+          }else{
+            x+=(830-x)*countryGrowth((ms-2100)*5.7);
+            y+=(530+w/8-y)*countryGrowth((ms-2070)*8);
+          }
         }else{
           const close=countryGrowth((ms-layer.closeAt)*12);
           if(close===1)continue;
           scale*=1-close;x+=(830-x)*close;
+        }
+      }
+      // The last white and dark rims pass between the red edge and the
+      // aperture on f635. Grow them from *behind* the moving core, then
+      // let it overtake them before the transparent window opens.
+      if(layer===core&&Math.abs(ms-2200)<1000/30){
+        const crest=countryGrowth(1050-31.5*Math.abs(ms-2200));
+        for(const index of [3,2]){
+          const size=scale*(.7+.3*crest),dx=(index===3?62:42)*crest;
+          ctx.setTransform(sx*size,0,0,sy*size,(x+dx-layer.x*size)*sx,(y-6*crest-layer.y*size)*sy);
+          ctx.fillStyle=palette[index];fillHeart(ctx,layer.ring);
         }
       }
       if(layer.ring){
@@ -420,7 +487,7 @@
     if(pose.hole){
       // Open the map with one cached contour after all of the ribbons
       // instead of clipping every individual stroke to a giant moving path.
-      const scale=pose.hole/144,core=layers[layers.length-1];
+      const scale=pose.hole/144;
       ctx.setTransform(sx*scale,0,0,sy*scale,(830-core.x*scale)*sx,(530+pose.hole/8-core.y*scale)*sy);
       ctx.globalCompositeOperation='destination-out';
       ctx.fillStyle='#000';
@@ -434,22 +501,33 @@
     // screen edge even on a short delegation name.
     const offset=f=>(f-569)/93;
     const percent=x=>+(x/7.46).toFixed(5);
-    const plate=[
+    // Each edge changes speed independently. Preserve the sampled
+    // coordinates at 30 Hz while easing the subframes and the reversals.
+    // Do not allocate hundreds of duplicate poses during the long hold.
+    function masks(samples,frame){
+      const keys=smoothSamples(samples.map(([f,...xy])=>[(f-569)*1000/30,...xy]),
+        timing.country,xy=>({xy}));
+      return keys.flatMap(({offset,xy},i)=>{
+        if(i&&i+1<keys.length&&xy.every((x,k)=>
+          Math.abs(x-keys[i-1].xy[k])<1e-6&&Math.abs(x-keys[i+1].xy[k])<1e-6))return [];
+        return [{offset,...frame(...xy)}];
+      });
+    }
+    const plate=masks([
       [569,0,0],[605,0,0],[606,0,18],[607,0,92],[608,30,215],[609,104,376],
       [610,181,537],[611,222,656],[612,227,732],[613,207,775],[614,180,800],
       [615,158,824],[616,140,840],[617,128,854],[618,122,860],[619,118,864],
       [645,118,864],[646,123,859],[647,138,844],[648,162,820],[649,181,772],
       [650,170,676],[651,116,520],[652,35,325],[653,-52,159],[654,-127,50],
       [655,-180,-180],[662,-180,-180]
-    ].map(([f,l,r])=>({
-      offset:offset(f),
+    ],(l,r)=>({
       transform:l<118?'translate3d('+((l-118)/19.2)+'cqw,0,0)':'translate3d('+percent(l-118)+'%,0,0)',
       clipPath:'inset(0 '+(100-percent(r-l))+'% 0 0)'
     }));
-    const face=[[569,0,0],[612,0,0],[613,0,143],[614,0,227],[615,0,363],
+    const face=masks([[569,0,0],[612,0,0],[613,0,143],[614,0,227],[615,0,363],
       [616,0,508],[617,0,634],[618,0,746],[648,0,746],[649,148,746],
-      [650,312,746],[651,480,746],[652,591,746],[653,746,746],[662,746,746]]
-      .map(([f,l,r])=>({offset:offset(f),clipPath:'inset(0 '+percent(746-r)+'% 0 '+percent(l)+'%)'}));
+      [650,312,746],[651,480,746],[652,591,746],[653,746,746],[662,746,746]],
+      (l,r)=>({clipPath:'inset(0 '+percent(746-r)+'% 0 '+percent(l)+'%)'}));
     // The black pass lifts from the left. The white pass stays still,
     // retracting from the right only once the map is fully exposed.
     const title=[[569,746],[647,746],[648,746],[657,746],[658,590],
@@ -476,7 +554,10 @@
       const trail=edges[Math.max(0,i-1)];
       upper.push({...cadence[i],clipPath:`inset(0 0 ${100-top(y)}% 0)`});
       lower.push({...cadence[i],clipPath:`inset(${Math.max(0,trail-610)/3.75}% 0 0)`});
-      blue.push({...cadence[i],clipPath:`inset(${top(y)}% 0 ${100-top(trail)}% 0)`});
+      // Cover fractional clip pixels without changing the 25px resting
+      // gap. The lip disappears with the blue edge on its final tick.
+      const lip=Math.min(1,(trail-y)/2);
+      blue.push({...cadence[i],clipPath:`inset(${top(y-lip)}% 0 ${100-top(trail+lip)}% 0)`});
     });
     return {upper,lower,blue};
   }
@@ -527,11 +608,11 @@
   function boardFrames(right=false,layer=0){
     return right?sheetFrames(rightSweeps[layer]):ribbonFrames();
   }
+  const boardColours=['#083af3','#faff0b','#e70083','#030059','#083af3'];
   function entryLayers(colours,right=false){
-    // The compact list uses the voter's palette. Returning board faces
-    // have a subdued blue/yellow/pink/navy wave behind the white type.
-    const sheets=colours?[colours[1],'#fff',colours[0],colours[2],'var(--v2-blue)']:
-      ['#040f89','#4c4c42','#460065','var(--v2-navy)','#040f89'];
+    // The compact list uses the voter's palette. Both board entrances
+    // share the same pure colours, but differ in their overall opacity.
+    const sheets=colours?[colours[1],'#fff',colours[0],colours[2],boardColours[4]]:boardColours;
     return sheets.map((colour,i)=>{
       const flipped=right&&!colours;
       return {colour,delay:(flipped?rightOffsets[i]:i*2)*1000/30,
@@ -546,7 +627,7 @@
   function edgeProfile(values){
     const m=tangents(values.map((value,i)=>[i,value]),1);
     return t=>{
-      if(t<=0)return 0;
+      if(t<=0)return values[0];
       if(t>=1)return values[values.length-1];
       const time=t*(values.length-1),i=Math.floor(time),p=time-i;
       const span=values[i+1]-values[i];
@@ -554,8 +635,6 @@
     };
   }
   const leftEdge=edgeProfile(leftSweep),listEdge=edgeProfile(listSweep),rightEdges=rightSweeps.map(edgeProfile);
-  const plateColours={'var(--v2-navy)':'#030059','var(--v2-blue)':'#083af3'};
-  const overviewColours=['#083af3','#faff0b','#e70083','#030059','#083af3'];
   // Exact edge of .lv2-entry-sheet, expressed in 636 × 64 coordinates.
   const edgeX=[0,1.9716,5.9784,9.9852,13.992,19.9704,24.9948];
   function paintEntry(surface,clock,{colours,cue,lead=0,overview=false}={}){
@@ -567,7 +646,6 @@
     const duration=Math.max(...layers.map(layer=>layer.delay+layer.duration));
     layers.forEach((layer,i)=>{
       layer.edge=colours?listEdge:right?rightEdges[i]:leftEdge;
-      layer.colour=overview?overviewColours[i]:plateColours[layer.colour]||layer.colour;
     });
     let ctx,last=0;
     const draw=elapsed=>{
@@ -600,7 +678,11 @@
         ctx.lineTo(0,64);ctx.closePath();ctx.fill();
       }
     };
-    return clock.animate(canvas,[{opacity:1},{opacity:1}],{
+    // The five passes form one translucent graphic (Georgia f930–949).
+    // The final blue must show the identical moving backdrop beneath it
+    // as --v2-plate when this canvas is removed. List and recap are solid.
+    const opacity=overview||colours?1:.3;
+    return clock.animate(canvas,[{opacity},{opacity}],{
       delay:cue?.face??lead,duration,easing:'linear',commitStyles:false,onFrame:draw
     });
   }

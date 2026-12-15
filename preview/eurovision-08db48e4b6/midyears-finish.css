@@ -1,0 +1,232 @@
+/* Desktop and mobile finish for the 2014–2016 feeds. Playback owns each reveal. */
+
+/* Copenhagen. DR's 431×53 glass slats have separately lit, 78px total
+   cells. The inset carries the same centre reflection without that cell. */
+[data-theme="2014"] .broadcast {
+  --cph-glass:linear-gradient(90deg,#07194744,#27498e55 46%,#27498e4a 60%,#0316415e),
+    linear-gradient(#305397,#152967);
+  --cph-rim:inset 0 .075cqw #a5daff45,inset 0 -.047cqw #0009385c;
+  --cph-tile:radial-gradient(ellipse 120% 60% at 10% 0,#2e679e55,transparent 90%),
+    linear-gradient(#204496,#102c75 55%,#031857);
+  --cph-tile-rim:inset 0 .135cqw .052cqw -.055cqw #5af4ffd9,inset 0 -.08cqw #249dd791,
+    inset .047cqw 0 #7290dc55,inset 0 0 .16cqw #3c97dd4d;
+}
+[data-theme="2014"] .row-body {
+  background:linear-gradient(#041237 4%,#09173e 46%,#162651 88%,#101d43) right/18.1% 100% no-repeat,
+    linear-gradient(#0c1d44,#02062c 96%,#020526);
+  box-shadow:inset 0 .055cqw #6d8bb529;
+}
+[data-theme="2014"] .flag-slot {background:linear-gradient(120deg,#0c1b3a,#0a1732)}
+[data-theme="2014"] .score-row :is(.country-name,.score-total),
+[data-theme="2014"] .inset-name {color:#d0e1f6}
+[data-theme="2014"] .score-row :is(.country-name,.score-total) {
+  font-variant-numeric:lining-nums proportional-nums;
+}
+[data-theme="2014"] .score-row .award-fill,
+[data-theme="2014"] .score-row:is(.twelve,.public-active) .award-fill,
+[data-theme="2014"] .score-row.public-done .row-body {
+  background:linear-gradient(#3158bd,#0b207b) right/18.1% 100% no-repeat,var(--cph-glass);
+  box-shadow:var(--cph-rim);
+}
+[data-theme="2014"] .inset-row {background:var(--cph-glass);box-shadow:var(--cph-rim)}
+[data-theme="2014"] .score-row .award-tile,
+[data-theme="2014"] .inset-badge,
+[data-theme="2014"] .crystal-window {
+  background:var(--cph-tile);box-shadow:var(--cph-tile-rim);border:0;
+}
+[data-theme="2014"] :is(.score-row .award-tile,.inset-badge,.crystal-number,.point-chip) {
+  font-variant-numeric:lining-nums proportional-nums;
+  color:#78daff;text-shadow:0 0 .2cqw #0b95e4ad;
+}
+[data-theme="2014"] .point-chip,
+[data-theme="2014"] .point-chip:last-child {
+  background:radial-gradient(ellipse 100% 76% at 80% 110%,#2256afcf,transparent),
+    linear-gradient(145deg,#203d85,#0b1b59 65%,#142f66);
+  border-color:#6f9ccb86;
+  box-shadow:inset 0 .07cqw .05cqw #cbe4ff61,inset 0 -.07cqw .08cqw #70e9ff88;
+  color:#7ddefe;
+}
+[data-theme="2014"] .crystal-window {
+  background:radial-gradient(ellipse at 18% 95%,#8cfffbaa,transparent 26%),
+    radial-gradient(ellipse at 105% 12%,#44edff9d,transparent 31%),
+    linear-gradient(125deg,#204496d4,#102c7580 59%,#031857bc);
+}
+[data-theme="2014"] .crystal-number {color:#7cefff}
+[data-theme="2014"] .crystal-flare {
+  background:linear-gradient(145deg,#76fff2e6,#5ffefe 46%,#59ecffcb 63%,#448bfb55);
+}
+[data-theme="2014"] .vienna-rank-echo {pointer-events:none}
+@media(min-width:651px) {
+  /* Keep the inset image and facet mask coincident at fractional zoom. */
+  [data-theme="2014"] .inset-flag img {width:3.54cqw;height:2.03cqw}
+  [data-theme="2014"] .inset-flag::after {
+    inset:50% auto auto 50%;transform:translate(-50%,-50%);width:3.54cqw;height:2.03cqw;
+  }
+  [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .flag-slot {width:16.24%}
+  [data-theme="2014"] .broadcast:not(.roster-scroll) .flag-slot .flag-image {width:3.125cqw;height:1.875cqw}
+  [data-theme="2014"] .broadcast.roster-scroll .flag-slot :is(.flag-image,img) {width:36px;height:21.6px}
+  [data-theme="2014"] .broadcast.roster-scroll .flag-slot::after {top:calc(50% - 10.8px);width:36px;height:21.6px}
+  [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .award-tile[data-point-digits="3"] {font-size:1.42cqw;letter-spacing:-.04em}
+  [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .award-tile[data-point-digits="4"] {font-size:1.1cqw;letter-spacing:-.035em}
+  [data-theme="2014"] .broadcast.roster-scroll .score-row .award-tile[data-point-digits="4"] {font-size:13px}
+}
+@media(max-width:650px) {
+  [data-theme="2014"] .score-row .award-tile[data-point-digits="4"] {font-size:13px}
+}
+
+/* Vienna. A passing line keeps its own coordinates when taken over by the
+   main column. Keep the ring on the actual flag artwork, never its wrapper. */
+[data-theme="2015"] .broadcast-small {
+  left:3.80117%;right:2.92398%;height:28.27869%;bottom:.63934%;
+}
+[data-theme="2015"] .broadcast-small-row {width:47.9%;height:22.48435%}
+[data-theme="2015"] .broadcast-small-flag {left:29%;transform:translateX(-50%)}
+[data-theme="2015"] .broadcast-small-total {justify-content:flex-end}
+[data-theme="2015"] .broadcast-small-flag img {display:block;width:100%;height:100%}
+[data-theme="2015"] .score-row .row-flag {object-fit:contain;box-shadow:none;border-radius:0}
+[data-theme="2015"] :is(.broadcast-small-total,.score-row .row-body .score-total) {
+  font-weight:620;font-variant-numeric:lining-nums tabular-nums;
+  color:#e4e4f4;text-shadow:0 .04cqw .07cqw #080b1d80;
+}
+[data-theme="2015"] :is(.broadcast-small-name,.score-row .row-body .country-name) {
+  color:#f8f8ff;text-shadow:0 .04cqw .08cqw #07041680;
+}
+[data-theme="2015"] .score-row .award-fill {background:linear-gradient(90deg,#a8b3c8,#999ab2)}
+[data-theme="2015"] .score-row.public-done .row-body {background:linear-gradient(90deg,#a8b3c851,#999ab257)}
+[data-theme="2015"] .score-row .award-tile,
+[data-theme="2015"] .broadcast-small-badge,
+[data-theme="2015"] .flying-tile.vienna-flying {
+  background:#fffefc;color:#171725;font-weight:735;line-height:1;
+  font-variant-numeric:lining-nums proportional-nums;
+}
+[data-theme="2015"] .flying-tile.vienna-flying {
+  display:grid;grid-template-columns:1fr;place-items:center;border-radius:50%;
+  box-shadow:0 0 .22cqw #fff4bcab,0 0 .59cqw .065cqw #ffca5569;
+}
+[data-theme="2015"] .point-chip,
+[data-theme="2015"] .point-chip:last-child {
+  background:#fffefc;border-radius:50%;font:735 1.4cqw/1 ESC2009Source,Arial,sans-serif;color:#171725;
+}
+[data-theme="2015"] .point-chip.vienna-next {
+  filter:none;box-shadow:0 0 .24cqw #fffbd6b3,0 0 .68cqw .11cqw #ffbf58ad;
+}
+[data-theme="2015"] .score-row.vienna-focus .flag-slot {filter:none}
+[data-theme="2015"] .score-row.vienna-focus .award-tile {
+  box-shadow:0 0 .25cqw #ffe891d6,0 0 .68cqw .11cqw #ffbd587d;
+}
+[data-theme="2015"] .country-card {
+  background:linear-gradient(165deg,#0b1424,#0c0a19 56%,#171029);
+}
+[data-theme="2015"] .country-card:not(.has-photo)::before {
+  display:block;content:"";position:absolute;inset:0;pointer-events:none;
+  background:url('backgrounds/vienna-2015-europe.jpg') 65% bottom/auto 55% no-repeat;
+  opacity:.78;mask-image:linear-gradient(transparent 48%,#000 79%);
+}
+[data-theme="2015"] .country-card .main-flag img {filter:drop-shadow(0 .12cqw .43cqw #06061980)}
+@media(min-width:651px){
+  [data-theme="2015"] .points-tray {left:12%;top:82.92%;gap:.5cqw}
+  [data-theme="2015"] .broadcast:not(.roster-scroll) .score-row .row-body .score-total[data-digits="4"] {
+    font-size:1.1cqw;letter-spacing:-.05em;
+  }
+  [data-theme="2015"] .country-caption {
+    font-family:KyivGotham,ESC2014Gotham,LisbonMontserrat,Montserrat,Arial,sans-serif;
+    font-weight:700;letter-spacing:.013cqw;
+  }
+  [data-theme="2015"] .broadcast-progress {letter-spacing:.017cqw;color:#f7f2eb}
+}
+@media(max-width:650px) {
+  [data-theme="2015"] .score-row .row-body .score-total[data-digits="4"] {font-size:11px}
+}
+
+/* Stockholm. SVT, Austria jury 00:20, 00:49–51. A faint vertical falloff
+   sits over the horizontal turquoise-to-slate and magenta colour ramps. */
+[data-theme="2016"] .broadcast {
+  --sto-shading:linear-gradient(180deg,#ccefff36,#b5ebff11 12%,transparent 30%,#010c3a30 100%);
+  --sto-award:var(--sto-shading),linear-gradient(90deg,#26a897 15%,#398592 55%,#395782);
+  --sto-twelve:linear-gradient(#d408bd30,transparent 42%,#32003838),linear-gradient(90deg,#a10096 20%,#7c0081);
+  --sto-mint:linear-gradient(#8eece6,#6ee1d0 28%,#59d6c4);
+  --sto-pink:linear-gradient(#d600bd,#c200b0 50%,#b00097);
+  --sto-total-shadow:0 .04cqw .095cqw #020927ac;
+  --sto-point-shadow:0 .095cqw .15cqw #02162990;
+}
+[data-theme="2016"] .score-row .row-body {
+  background:linear-gradient(95deg,#0a192bed,#0d1c30ea);
+  box-shadow:inset 0 .04cqw #7c9cca20,inset 0 -.05cqw #010a1c55;
+}
+[data-theme="2016"] .score-row .flag-slot,
+[data-theme="2016"] .score-row.public-done .flag-slot {background:none}
+[data-theme="2016"] .score-row .flag-slot .flag-image {
+  box-shadow:0 .04cqw .11cqw .045cqw #010714db;object-fit:fill;
+}
+[data-theme="2016"] .broadcast-small-row,
+[data-theme="2016"] .score-row .award-fill,
+[data-theme="2016"] .score-row.public-done .row-body {
+  background:var(--sto-award);box-shadow:inset 0 .063cqw #b9f8ff38,inset 0 -.063cqw #081c3870;
+}
+[data-theme="2016"] .score-row:is(.twelve,.public-active) .award-fill {background:var(--sto-twelve)}
+[data-theme="2016"] :is(.broadcast-small-name,.broadcast-small-total,.country-name,.score-total) {
+  text-shadow:var(--sto-total-shadow);
+}
+[data-theme="2016"] .broadcast-small-badge,
+[data-theme="2016"] .score-row .award-tile,
+[data-theme="2016"] .point-chip {
+  background:var(--sto-mint);box-shadow:inset 0 .065cqw #dcfffd88,inset 0 -.055cqw #12598180;
+  text-shadow:var(--sto-point-shadow);font-weight:500;line-height:1;
+}
+[data-theme="2016"] .score-row:is(.twelve,.public-active) .award-tile,
+[data-theme="2016"] .flying-tile,
+[data-theme="2016"] .point-chip:last-child {
+  background:var(--sto-pink);color:#fffbff;box-shadow:inset 0 .064cqw #fc9cef66,inset 0 -.055cqw #77006899;
+  font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;text-shadow:var(--sto-point-shadow);font-weight:500;
+}
+[data-theme="2016"] .point-chip.used {opacity:.43}
+[data-theme="2016"] .point-chip:last-child.used {opacity:.18}
+/* The light occupies ~68px on a 407px bar. The original 6% moving carrier
+   anchors the trailing canvas. An optical skirt widens only the drawn beam. */
+[data-theme="2016"] .row-shine {background:none;box-shadow:none}
+[data-theme="2016"] .row-shine::after {
+  content:"";position:absolute;inset:0 -104% 0 -80%;pointer-events:none;
+  background:linear-gradient(90deg,#fffffe00,#fffdffce 12%,#fff 28%,#f9ffff 72%,#fff 88%,#f7fcff00);
+}
+[data-theme="2016"] .score-row .score-total[data-digits="4"] {letter-spacing:-.05em}
+[data-theme="2016"] .score-row .award-tile[data-point-digits="3"] {font-size:1.62cqw;letter-spacing:-.035em}
+[data-theme="2016"] .score-row .award-tile[data-point-digits="4"] {font-size:1.26cqw;letter-spacing:-.05em}
+@media(min-width:651px) {
+  [data-theme="2016"] .broadcast-content {top:10%;bottom:auto;height:72.222222%}
+  [data-theme="2016"] .broadcast:not(.roster-scroll) .score-row :is(.row-body,.flag-slot,.row-shine) {
+    top:0;bottom:auto;height:94.75%;align-self:flex-start;
+  }
+  [data-theme="2016"] .on-air {height:98.59%}
+  [data-theme="2016"] .broadcast.roster-scroll .flag-slot .flag-image {width:34px;height:18.133333px}
+  [data-theme="2016"] .broadcast.roster-scroll .award-tile[data-point-digits="3"] {font-size:18px}
+  [data-theme="2016"] .broadcast.roster-scroll .award-tile[data-point-digits="4"] {font-size:14px}
+  [data-theme="2016"] .row-body .score-total {width:16%;font-weight:500}
+  [data-theme="2016"] .score-row .row-body .country-name {right:16%}
+  [data-theme="2016"] .broadcast-bottom {bottom:10.74074%}
+  [data-theme="2016"] .point-chip {height:2.5cqw;font-size:1.88cqw}
+  [data-theme="2016"] .broadcast-progress {font-weight:500}
+  [data-theme="2016"] .progress-track {height:.22cqw;background:#061830}
+  [data-theme="2016"] .progress-track i {background:#9af6e7;box-shadow:0 0 .095cqw #bcfff188}
+  /* The two compact lists are narrower and further apart than the complete
+     board, with each point number centred on the same 76px tile. */
+  [data-theme="2016"] .broadcast-inset {left:10.520833%;top:10%;width:44.21875%;height:73.796296%}
+  [data-theme="2016"] .stockholm-hosts {height:59.222083%}
+  [data-theme="2016"] .broadcast-small {height:37.641155%}
+  [data-theme="2016"] .broadcast-small-row {height:15.666667%;width:45.70082%}
+  [data-theme="2016"] .broadcast-small-row:nth-child(n+6) {margin-left:2.18139%}
+  [data-theme="2016"] .broadcast-small-badge {width:19.587629%}
+  [data-theme="2016"] .broadcast-small-name {left:21.65%;right:15%}
+  [data-theme="2016"] .broadcast-small-total {width:14%;font-weight:500}
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-card {
+    height:90.9%;
+  }
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-caption {
+    top:93%;bottom:0;display:grid;align-items:center;min-height:0;font-size:1.3cqw;
+    background:#0a2035ba;text-shadow:var(--sto-total-shadow);
+  }
+}
+@media(max-width:650px) {
+  [data-theme="2016"] .score-row .award-tile[data-point-digits="3"] {font-size:18px}
+  [data-theme="2016"] .score-row .award-tile[data-point-digits="4"] {font-size:14px}
+  [data-theme="2016"] .score-row .row-body .score-total[data-digits="4"] {font-size:13px}
+}

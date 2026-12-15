@@ -342,27 +342,30 @@
     play(core,radius.filter(([f])=>f<=last).map(([f,r])=>[f,{transform:'scale('+r/29+')'}]));
   }
 
-  // Keep a flag colour, darkening pale golds and greens for the white type.
+  // Keep the flag hue through the end of the light pass. Very light
+  // colours need a deeper value behind the white lettering.
   function captionColour(palette) {
     const tones=palette.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).map(hex=>{
       const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16));
       return {hex,luma:.213*r+.715*g+.072*b};
     });
-    const ink=tones.find(t=>t.luma>23 && t.luma<155) || tones.find(t=>t.luma<220);
+    const ink=tones.find(t=>t.luma>23 && t.luma<155) || tones.find(t=>t.luma>23 && t.luma<220) || tones[0];
     if (!ink) return '#4328b6';
-    const fraction=Math.min(.9,100/Math.max(1,ink.luma));
-    return 'color-mix(in srgb,'+ink.hex+' '+(100*fraction)+'%,#30215e)';
+    const fraction=Math.min(.92,98/Math.max(1,ink.luma));
+    return 'color-mix(in srgb,'+ink.hex+' '+(100*fraction)+'%,#171624)';
   }
 
-  async function open(voter, clock, geo, colours, flagSrc, voters) {
-    clear();
-    const root = document.getElementById('mv2Map');
-    const sheet=pending?.id===voter.id&&pending.voters===voters?pending:sheets(voter,geo,voters);
-    pending=null;
+  // Studio records these same keyframes onto its own timeline. Its detached
+  // scene must never clear a live map or consume a preloaded jury.
+  async function open(voter, clock, geo, colours, flagSrc, voters, target) {
+    if (!target) clear();
+    const root = target || document.getElementById('mv2Map');
+    const sheet=!target&&pending?.id===voter.id&&pending.voters===voters?pending:sheets(voter,geo,voters);
+    if (!target) pending=null;
     if(!root||!sheet)return true;
     const {camera}=sheet;
     const face = child(root,'map-face'), heading = child(root,'map-heading');
-    active = root;
+    if (!target) active = root;
     const tasks = [];
     const play=(node,keys)=>tasks.push(track(clock,node,keys));
 
@@ -388,7 +391,7 @@
     // immediate start insert the wide view first, then rasterize the close
     // view separately before the zoom. Never attach to a cancelled turn.
     function mount(region,paths) {
-      if(active!==root||root.children[0]!==face)return;
+      if((target ? root.isConnected===false : active!==root)||root.children[0]!==face)return;
       build(sheet,region,paths);
       if(region===wide){
         widePlate.append(sheet.wide);glow.append(sheet.glow);
@@ -398,7 +401,6 @@
     if(sheet.detail){
       mount(wide);mount(detail);
     }else preload().then(paths=>{
-      if(active!==root||root.children[0]!==face)return;
       mount(wide,paths);
       if(typeof Path2D==='function')setTimeout(()=>mount(detail,paths),0);
       else mount(detail,paths);
@@ -423,7 +425,7 @@
     flag.src = flagSrc;
     flag.alt = '';
     const city = child(title,'map-city');
-    const accent = voter.id==='dk' ? '#bc2544' : captionColour(colours);
+    const accent = voter.id==='dk' ? '#bd2544' : captionColour(colours);
     const curtain=lightPass(heading,play,1059.5,9,accent);
     lightPass(city,play,1113.5,7,accent);
     lettering(heading,voter.name,play,false);
@@ -451,7 +453,7 @@
       // playback clock should abort the ballot's score handoff.
       return !result.includes(false);
     } finally {
-      if (root.children[0] === face) clear();
+      if (!target && root.children[0] === face) clear();
     }
   }
   return Object.freeze({open,panels,clear,prepare,preload,cityName,plane,cameraTrack});

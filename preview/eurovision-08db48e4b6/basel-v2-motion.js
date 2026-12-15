@@ -99,7 +99,13 @@
   }
   const scriptIn = iris(520,60), scriptOut = iris(520,60,260,30,true);
   const cap = iris(100,60), badge = iris(48,66,97,33);
-  const flag = iris(72,72,37,33), publicBadge = iris(76,66,76,33);
+  const flag = iris(72,72,37,33), publicBadge = iris(76,66,125,33);
+  // f1503–1514. The point tile is cut by the left rim of a heart
+  // centred 49 px inside the score cap. Preserve the same anchor and
+  // fractional travel on the wider (76 vs 48 px) public face.
+  const badgeEdge = [[0,96],[1,100],[2,104],[3,108],[4,116],[5,122],
+    [6,132],[7,146],[8,164],[9,184],[10,207],[11,230]];
+  const publicEdge = badgeEdge.map(([at,size])=>[at,96+(size-96)*76/48]);
 
   // Left edges sampled from the two banks where they split apart.
   // The overview peels in opposite directions. In the compact reveal
@@ -207,15 +213,15 @@
       // Three nested hearts pass across the cap. The bright award
       // follows the left curve of a *larger* heart centred on the total.
       const blue = layer(body,'end-blue'), shadow = layer(body,'end-shadow');
-      play(blue,total,[[68,0],[71,18],[73,35],[74,47],[75,70],[76,100],[78,205]],cap);
+      play(blue,total,[[68,0],[70,10],[71,18],[72,27],[73,38],[74,52],
+        [75,76],[76,121],[77,164],[78,205]],cap);
       play(shadow,total,[[78,0],[81,5],[84,12],[87,24],[89,35],[91,53],
         [93,87],[94,112],[95,150],[97,225]],cap);
       play(score,total,[[89,0],[93,7],[96,16],[99,29],[101,43],[103,67],
         [104,87],[105,115],[106,145],[108,225]],cap);
       play(digits(),total,[[99,0],[101,.025],[102,.12],[103,.26],[104,.58],[105,.91],[106,1]],
         scale=>({transform:'scaleX('+scale+')'}));
-      if (compact) play(tile,total,[[103,96],[104,102],[106,112],[108,123],
-        [110,148],[111,166],[112,188],[113,212],[114,230]],badge);
+      if (compact) play(tile,total+103,badgeEdge,badge);
       play(row.querySelector('.flag-slot'),lettering,[[104,0],[107,3],[109,5],[111,11],[112,15],
         [113,29],[114,43],[115,48],[117,53],[120,57],[123,62],[127,70],[131,84],[133,135]],flag);
     });
@@ -225,29 +231,36 @@
   // The tile follows a straight line. Reproject the distance fraction onto
   // the actual recipient's path and retain the emphatic central speed-up.
   const flight = [
-    [0,1411,48],[4,1406,51],[8,1397,56],[12,1381,64],[16,1356,72],[20,1320,79],
-    [22,1295,81],[24,1263,82],[26,1222,84],[28,1168,85],[29,1135,86],[30,1093,86],
-    [31,1039,84],[32,971,84],[33,886,83],[34,797,82],[35,728,80],[36,678,77],
-    [37,641,74],[38,612,73],[39,591,70],[40,575,66],[41,562,64],[43,543,58],
-    [45,531,54],[48,521,48]
+    [0,1411,48],[4,1406,50.5],[8,1397,56],[12,1381,63],[16,1356,72],[20,1320,79],
+    [22,1295,81],[24,1263,82.5],[26,1222,84],[28,1168,85.5],[29,1135,85.5],[30,1093,85],
+    [31,1039,83.5],[32,971,82.5],[33,886,81.5],[34,797,80],[35,728,79],[36,678,76],
+    [37,641,74],[38,612,71],[39,591,68],[40,575,66],[41,562,64],[42,551,60],
+    [43,543,57],[44,536,54.5],[45,531,52.5],[46,527,50.5],[47,524,49],[48,521,48]
   ];
   // Match velocity on either side of each measured frame. Translation
   // and enlargement have different turning points, so interpolate them
   // independently and keep the native compositor in charge of both.
-  function smooth(column) {
-    const slope = flight.slice(1).map((sample,i)=>
-      (sample[column]-flight[i][column])/(sample[0]-flight[i][0]));
-    const tangent = flight.map((_,i)=>{
+  function smooth(samples,column=1) {
+    const slope = samples.slice(1).map((sample,i)=>
+      (sample[column]-samples[i][column])/(sample[0]-samples[i][0]));
+    const tangent = samples.map((_,i)=>{
       const a=slope[i-1], b=slope[i];
       return a*b>0 ? 2*a*b/(a+b) : 0;
     });
-    return flight.map((sample,i)=>{
+    return samples.map((sample,i)=>{
       const v=slope[i], start=tangent[i]/(3*v), end=1-tangent[i+1]/(3*v);
       return [sample[0],sample[column],v ?
         'cubic-bezier(.333333,'+start+',.666667,'+end+')' : 'linear'];
     });
   }
-  const route = smooth(1), size = smooth(2);
+  const route = smooth(flight), size = smooth(flight,2);
+  // Top edge of the 166/178 ink in the 60 px slot, relative to its
+  // resting baseline. The last visible old stroke is at f2150 and
+  // the new numeral first peeks above the lower lip at f2155.
+  const rollOut = smooth([[22,0],[23,-1],[24,-2],[25,-4],[26,-6],
+    [27,-12],[28,-42],[29,-55],[30,-61]]);
+  const rollIn = smooth([[0,61],[3,46],[5,37],[6,31],[8,19],[10,9],
+    [12,4],[14,1],[16,0],[17,0]]);
 
   function fly(row, source, layer, play) {
     const stage = document.getElementById('broadcast');
@@ -272,6 +285,31 @@
     return {badge,landing};
   }
 
+  // f2122 is the start of the cue. The edge crosses x510, 352, 194 on
+  // f2124–2126, almost linearly through the middle. The light pools stay
+  // fixed on the bar. Only the broad shadow follows the passing badge.
+  const sweep = smooth([[0,420],[1,420],[2,386],[3,228],[4,70],[5,0]]);
+  function illuminate(body,delay,layer,styles,play) {
+    const wash = layer(body,'wash');
+    play(wash,delay,sweep,(x,easing)=>({clipPath:'inset(0 0 0 '+pct(x*100/420)+')',easing}));
+    const shadow = layer(wash,'cast');
+    play(shadow,delay,[[16,100,0],[18,65,.36],[21,18,.88],[24,0,1],
+      [28,0,.94],[34,0,.68],[40,6,.33],[48,26,0]],(x,opacity)=>({
+      transform:'translateX('+x+'%)',opacity
+    }));
+    // Coordinates in the 420 × 60 body, relative to the wash cue.
+    for (const [x,y,peak,level] of [[362,-3,6,.75],[111,-2,13,.82],
+      [47,0,35,.69],[246,14,35,.88],[85,59,42,.94]]) {
+      const pool = layer(wash,'flare');
+      styles(pool,{left:pct(x*100/420),top:pct(y*100/60)});
+      play(pool,delay,[[Math.max(0,peak-9),0],[peak,level],[peak+12,0]],
+        opacity=>({opacity,easing:'ease-in-out'}));
+    }
+    // The persistent blue face and centre-line lights are already in
+    // place underneath when the last pool leaves the lower edge.
+    play(wash,delay,[[42,1],[56,0]],opacity=>({opacity}));
+  }
+
   function award(row, clock, commit, jury, source) {
     return scene(row,clock,async ({body,tile,layer,styles,play,digits})=>{
       const originalVisibility = source?.style.visibility || '';
@@ -282,33 +320,20 @@
         // The bar changes well before the tile lands, but the total
         // updates only when the old digits have completely left the box.
         styles(row.querySelector('.country-name'),{zIndex:'1'});
-        const wash = layer(body,'wash');
-        const flare = layer(wash,'flare');
         const delay = jury ? 18 : 0;
-        // Let a single light follow the blue edge. Keep the launch and
-        // landing beats, without a white flash on either side of the roll.
-        play(wash,delay,[[0,0],[11,1]],k=>({
-          transformOrigin:'100% 50%',transform:'scaleX('+k+')',easing:'cubic-bezier(.33,0,.26,1)'
-        }));
-        play(flare,delay,[[0,100,0],[11,78,.42],[23,58,.55],
-          [36,32,.44],[46,9,.21],[56,-20,0]], (x,opacity)=>({
-          transform:'translate3d('+x+'%,0,0)',opacity
-        }));
-        play(wash,delay,[[36,1],[56,0]],opacity=>({opacity}));
-        const roll = dy=>({transform:'translateY('+pct(dy*100/60)+')'});
+        illuminate(body,delay,layer,styles,play);
+        const roll = (dy,easing)=>({transform:'translateY('+pct(dy*100/60)+')',easing});
         const old = digits();
-        const departure = play(old,delay,[[22,0],[30,-61]],dy=>({
-          ...roll(dy),easing:'cubic-bezier(.48,0,.73,.56)'
-        }));
-        if (!(await (journey?.landing || departure))) return false;
+        const departure = play(old,delay,rollOut,roll);
+        // Both endpoints are at f2152. Keep the opaque tile in front
+        // until the ink clears even if their native finish events split.
+        if (!(await departure) || (journey && !(await journey.landing))) return false;
         if (commit() === false) return false;
         committed = true;
         old.remove();
         if (journey) journey.badge.remove();
-        else play(tile,0,[[0,0],[2,17],[5,78],[8,141],[10,260]],publicBadge);
-        await play(digits(),0,[[0,61],[17,0]],dy=>({
-          ...roll(dy),easing:'cubic-bezier(.23,.45,.38,1)'
-        }));
+        else play(tile,0,publicEdge,publicBadge);
+        await play(digits(),0,rollIn,roll);
       } finally {
         if (!committed && source) source.style.visibility = originalVisibility;
       }

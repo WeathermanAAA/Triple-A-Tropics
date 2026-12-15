@@ -5,10 +5,12 @@
 /* Never override native tracks just because a resize event fired.
    Only the opposite layout needs a fallback until the next layout pass. */
 @media(max-width:650px){
+  #baselRanks[data-track="desktop"] .basel-rank-slot,
   #scoreboard[data-track="desktop"] .score-row{transform:var(--alternate-pose)!important}
-  #scoreboard[data-track="desktop"] :is(.lv2-rank-echo,.mv2-rank-echo,.bv2-rank-echo,.lv2-empty-slot){display:none}
+  #scoreboard[data-track="desktop"] :is([class*="rank-echo"],.lv2-empty-slot){display:none}
 }
 @media(min-width:651px){
+  #baselRanks[data-track="phone"] .basel-rank-slot,
   #scoreboard[data-track="phone"] .score-row{transform:var(--alternate-pose)!important}
 }
 @media(max-width:650px){

@@ -2,24 +2,32 @@
 @font-face{font-family:TelAvivGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500}
 @font-face{font-family:TelAvivGotham;src:local('Gotham-Book'),local('Gotham Book');font-weight:400}
 .telaviv-background,.telaviv-host-window{display:none}
-[data-theme="2019"] .broadcast{font-family:TelAvivGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;background:#08172f url('backgrounds/telaviv-2019-broadcast.jpg') center/100% 100% no-repeat;color:#fff}
+[data-theme="2019"] .broadcast{
+ /* KAN Portugal / Azerbaijan. Keep the blue and cream ramps continuous
+    across the inset, travelling face, landing plate and its retirement. */
+ --ta-badge:#0b90f4;
+ --ta-batch:linear-gradient(90deg,#0c3875 19.75%,#0e63ba 46.5%,#0a87f5 79%);
+ --ta-paid:linear-gradient(90deg,#11376a,#0d4d91 42%,#0c61b0 83%);
+ --ta-gold:linear-gradient(90deg,#f7f3c8,#fffef2 48%,#fff9df);
+ --ta-cream:linear-gradient(90deg,#fffde2 16%,#f8edbe 37%,#f4edc5 73%,#fffdf3);
+ font-family:TelAvivGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;background:#08172f url('backgrounds/telaviv-2019-broadcast.jpg') center/100% 100% no-repeat;color:#fff}
 [data-theme="2019"] .telaviv-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 [data-theme="2019"] :is(.sky-lines,.broadcast-top,.entry-card,.detail-card,.caption-flag,.row-shine){display:none}
 [data-theme="2019"] .broadcast[data-phase] .broadcast-panel{left:4.0625%;top:5.925926%;right:auto;bottom:auto;width:91.875%;height:88.148148%;border:0;border-radius:0;background:radial-gradient(ellipse at 45% 4%,#38b6eb73,transparent 60%),radial-gradient(ellipse at 16% 100%,#0d83c34a,transparent 65%),linear-gradient(100deg,#156e9b80,#124b7875);box-shadow:inset 0 .09cqw #9ddaff66,inset 0 -.09cqw #9ddaff66}
 [data-theme="2019"] .broadcast .broadcast-content,[data-theme="2019"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{inset:0;display:block}
 [data-theme="2019"] .broadcast .scoreboard{position:absolute;left:6.25%;top:10.925926%;width:50.520833%;height:71.018519%;overflow:clip;overflow-clip-margin:10px;background:none}
 [data-theme="2019"] .score-row{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
-[data-theme="2019"] .row-body{background:#091b36d1;border:0;border-radius:0;box-shadow:inset 0 -.052083cqw #71a4c61c}
+[data-theme="2019"] .row-body{background:#091937bf;border:0;border-radius:0;box-shadow:inset 0 -.052083cqw #71a4c61c}
 [data-theme="2019"] .flag-slot{width:19.747899%;height:100%;background:transparent;box-shadow:none;overflow:visible}
 [data-theme="2019"] .flag-slot .flag-image{width:4.166667cqw;height:2.395833cqw;object-fit:fill;max-height:none;border:0;border-radius:0;box-shadow:0 0 .08cqw #00112788}
 [data-theme="2019"] .row-body .country-name{left:22.689076%;right:19%;padding-left:.4%;font-size:1.354167cqw;font-weight:500;line-height:1;letter-spacing:0;transform:none;color:#fff;overflow:hidden;text-overflow:ellipsis}
 [data-theme="2019"] .row-body .score-total{right:0;width:20%;padding-right:4.6%;font-size:1.354167cqw;font-weight:500;line-height:1;color:#fff}
-[data-theme="2019"] .award-tile{inset:0;width:100%;height:100%;background:#0097ef;color:white;box-shadow:none;transition:none;border:0;border-radius:0;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:3}
-[data-theme="2019"] .award-fill{background:linear-gradient(90deg,#07569150,#008fff 78%);box-shadow:none;transform-origin:0 50%}
-[data-theme="2019"] .score-row.twelve .award-fill{background:linear-gradient(90deg,#fffde0,#f4edbb);box-shadow:0 0 .42cqw #fff4bb80}
-[data-theme="2019"] .score-row.twelve .award-tile{background:#ffffdf;color:#08172f;box-shadow:0 0 .7cqw #fff4bbaa}
+[data-theme="2019"] .award-tile{inset:0;width:100%;height:100%;background:var(--ta-badge);color:white;box-shadow:none;transition:none;border:0;border-radius:0;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:3}
+[data-theme="2019"] .award-fill{background:var(--ta-batch);box-shadow:none;transform-origin:0 50%}
+[data-theme="2019"] .score-row.twelve .award-fill{background:var(--ta-cream);box-shadow:0 0 .42cqw #fff4bb80}
+[data-theme="2019"] .score-row.twelve .award-tile{background:var(--ta-gold);color:#08172f;box-shadow:0 0 .7cqw #fff4bbaa}
 [data-theme="2019"] .score-row.twelve :is(.country-name,.score-total){color:#0a1930}
-[data-theme="2019"] .score-row.public-done .row-body{background:linear-gradient(90deg,#10528de6,#126fb8e6)}
+[data-theme="2019"] .score-row.public-done .row-body{background:var(--ta-paid)}
 [data-theme="2019"] .score-row.public-done .flag-slot{background:transparent}
 [data-theme="2019"] .broadcast .on-air{display:block;position:absolute;left:57.604167%;top:10.740741%;width:35.625%;height:70.740741%;z-index:2}
 [data-theme="2019"] .country-card{position:absolute;inset:0 0 auto;height:92.408377%;border:0;border-radius:0;padding:0;background:#102d4a;overflow:hidden}
@@ -28,37 +36,37 @@
 [data-theme="2019"] .main-flag img{width:100%;height:100%;object-fit:contain}
 [data-theme="2019"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
 [data-theme="2019"] .points-tray{position:absolute;left:6.25%;top:86.111111%;width:50.520833%;height:5.185185%;display:flex;flex-direction:row-reverse;gap:.416667cqw}
-[data-theme="2019"] .point-chip{flex:1;position:relative;width:auto;height:100%;border:0;border-radius:0;background:#0097ef;color:#fff;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;opacity:1}
-[data-theme="2019"] .point-chip:last-child{background:#ffffdf;color:#071426;box-shadow:0 0 .9cqw #fff4aeaa}
+[data-theme="2019"] .point-chip{flex:1;position:relative;width:auto;height:100%;border:0;border-radius:0;background:var(--ta-badge);color:#fff;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;opacity:1}
+[data-theme="2019"] .point-chip:last-child{background:var(--ta-gold);color:#071426;box-shadow:0 0 .9cqw #fff4aeaa}
 [data-theme="2019"] .point-chip.used{background:transparent;color:#029be3;box-shadow:inset 0 -.52cqw #1989bd80;opacity:.6}
 [data-theme="2019"] .broadcast .broadcast-progress{position:absolute;left:57.604167%;top:86.111111%;width:35.625%;font-size:1.354167cqw;font-weight:500;line-height:1.3;font-variant-caps:small-caps;font-synthesis:small-caps;text-transform:none;text-align:center;color:#fff}
 [data-theme="2019"] .progress-track{display:block;height:.625cqw;margin-top:.65cqw;background:#18639870;border:0;border-radius:0;overflow:hidden}
-[data-theme="2019"] .progress-track i{background:#0097ef}
+[data-theme="2019"] .progress-track i{background:var(--ta-badge)}
 [data-theme="2019"] .broadcast-inset{position:absolute;left:6.25%;top:10.740741%;width:49.895833%;height:71.018519%;z-index:5;pointer-events:none}
 [data-theme="2019"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
 [data-theme="2019"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
 [data-theme="2019"] .telaviv-host-window{display:block;position:absolute;left:0;top:0;width:100%;height:60.495437%;overflow:hidden}
 [data-theme="2019"] .telaviv-host-window video{display:block;width:100%;height:100%;object-fit:fill}
 [data-theme="2019"] .broadcast-small{position:absolute;left:0;top:61.016949%;width:100%;height:38.983051%}
-[data-theme="2019"] .broadcast-small-row{position:absolute;width:49%;height:18.666667%;background:linear-gradient(90deg,#07569150,#008fff 78%);color:#fff;overflow:visible}
-[data-theme="2019"] .broadcast-small-badge{position:absolute;inset:0 auto 0 0;display:flex;align-items:center;justify-content:center;width:19%;height:100%;background:#0097ef;color:#fff;font-size:1.875cqw;font-weight:500;line-height:1}
-[data-theme="2019"] .broadcast-small-name{justify-content:flex-start;text-align:left;position:absolute;left:22.7%;right:13%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;font-size:1.354167cqw;font-weight:500;line-height:1;overflow:hidden}
+[data-theme="2019"] .broadcast-small-row{position:absolute;width:49%;height:18.666667%;background:var(--ta-batch);color:#fff;overflow:visible}
+[data-theme="2019"] .broadcast-small-badge{position:absolute;inset:0 auto 0 0;display:flex;align-items:center;justify-content:center;width:19%;height:100%;background:var(--ta-badge);color:#fff;font-size:1.875cqw;font-weight:500;line-height:1}
+[data-theme="2019"] .broadcast-small-name{justify-content:flex-start;text-align:left;position:absolute;left:22.7%;right:19%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;font-size:1.354167cqw;font-weight:500;line-height:1;overflow:hidden}
 [data-theme="2019"] .broadcast-small-total{position:absolute;right:4.6%;top:0;bottom:0;display:flex;align-items:center;font-size:1.354167cqw;font-weight:500}
 [data-theme="2019"] .broadcast-small-flag{display:none}
 [data-theme="2019"] :is(.lisbon-mask,.lisbon-surface){display:block;position:absolute;inset:0;backface-visibility:hidden}
 [data-theme="2019"] .lisbon-mask{overflow:hidden}
 [data-theme="2019"] .telaviv-trail{position:absolute;inset:0 auto 0 -20%;width:20%;pointer-events:none;background:radial-gradient(ellipse at 92% 50%,#d8ffffb3 0, #61dfff70 4%,#119ff533 18%,transparent 60%);filter:none;z-index:4;opacity:0}
-[data-theme="2019"] .flying-tile{display:flex;align-items:center;justify-content:center;background:#ffffdf;color:#071426;box-shadow:0 0 .7cqw #fff4aeaa;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:20;border:0;border-radius:0;transform-origin:center}
+[data-theme="2019"] .flying-tile{display:flex;align-items:center;justify-content:center;background:var(--ta-gold);color:#071426;box-shadow:0 0 .7cqw #fff4aeaa;font:500 1.875cqw/1 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;z-index:20;border:0;border-radius:0;transform-origin:center}
 /* Opaque gold carries its own ink during retirement; the white base ink stays mounted. */
 [data-theme="2019"] .score-row.twelve .lisbon-twelve-wash{background:transparent;overflow:visible;transform:none;z-index:2}
-[data-theme="2019"] .lisbon-twelve-wash>.lisbon-mask{background:#f8f2cb}
+[data-theme="2019"] .lisbon-twelve-wash>.lisbon-mask{background:var(--ta-cream)}
 [data-theme="2019"] .lisbon-twelve-name,[data-theme="2019"] .lisbon-twelve-total{position:absolute;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;font-size:1.354167cqw;font-weight:500;line-height:1;color:#0a1930}
 [data-theme="2019"] .lisbon-twelve-name{left:22.689076%;right:19%;padding-left:.4%;overflow:hidden}
 [data-theme="2019"] .lisbon-twelve-total{right:0;width:20%;padding-right:4.6%;justify-content:flex-end}
 [data-theme="2019"] .score-row:is(.lisbon-twelve-reveal,.lisbon-retiring) :is(.country-name,.score-total){color:white}
 [data-theme="2019"] .broadcast[data-phase="public"] .on-air,[data-theme="2019"] .broadcast[data-phase="final"] .on-air{display:none}
 [data-theme="2019"] .broadcast[data-phase="public"] .telaviv-public-hosts{display:block;position:absolute;left:57.083333%;top:15.925926%;width:34.583333%;height:67.222222%;object-fit:fill}
-[data-theme="2019"] .broadcast[data-phase="public"] .award-tile{background:#ffffdf;color:#071426;box-shadow:0 0 .4cqw #fff4ae66}
+[data-theme="2019"] .broadcast[data-phase="public"] .award-tile{background:var(--ta-gold);color:#071426;box-shadow:0 0 .4cqw #fff4ae66}
 [data-theme="2019"] .award-tile[data-point-digits="3"]{font-size:1.55cqw}
 [data-theme="2019"] .award-tile[data-point-digits="4"]{font-size:1.25cqw}
 [data-theme="2019"] .broadcast[data-phase="final"] .scoreboard{left:24.739583%}
@@ -72,10 +80,10 @@
 [data-theme="2019"] .broadcast[data-phase="public"] .broadcast-progress{left:8.4375%;top:85.5%;width:48.125%;font-size:1.05cqw}
 [data-theme="2019"] .broadcast[data-phase="public"] .progress-track{display:none}
 [data-theme="2019"] .broadcast[data-phase="public"] .flag-image{width:3.958333cqw;height:2.291667cqw}
-[data-theme="2019"] .score-row.public-active .row-body{background:linear-gradient(90deg,#0e76c5,#008fff)}
-[data-theme="2019"] .broadcast[data-phase="public"] .award-fill{background:linear-gradient(90deg,#10528d,#126fb8)}
-[data-theme="2019"] .telaviv-public-sweep{position:absolute;left:0;top:0;width:19.747899%;height:100%;z-index:7;pointer-events:none;transform-origin:left center;background:linear-gradient(90deg,#eefbffb8,#f6eeb8eb 12%,#f5ecb6eb 90%,#fffceaba);box-shadow:0 0 .3cqw #fff6b999}
-[data-theme="2019"] .telaviv-gold>.lisbon-mask{background:linear-gradient(90deg,#fffde0,#f4edbb);overflow:hidden;box-shadow:0 0 .5cqw #fff4bb80}
+[data-theme="2019"] .score-row.public-active .row-body{background:#0c83e8}
+[data-theme="2019"] .broadcast[data-phase="public"] .award-fill{background:var(--ta-paid)}
+[data-theme="2019"] .telaviv-public-sweep{position:absolute;left:0;top:0;width:19.747899%;height:100%;z-index:7;pointer-events:none;transform-origin:left center;background:linear-gradient(90deg,#cdf5ffef 0 10%,#f7f1c7f5 13%,#f5edbe 98%);box-shadow:.44cqw 0 .25cqw #edd69847}
+[data-theme="2019"] .telaviv-gold>.lisbon-mask{background:var(--ta-cream);overflow:hidden;box-shadow:0 0 .5cqw #fff4bb80}
 [data-theme="2019"] .telaviv-gold-front{position:absolute;right:-1%;top:-12%;width:22%;height:124%;pointer-events:none;background:linear-gradient(90deg,transparent,#fffefa9c 28%,#fffef2f5 70%,#fffce28c 91%,transparent);filter:blur(.22cqw)}
 [data-theme="2019"] .telaviv-gold .lisbon-surface{z-index:1}
 [data-theme="2019"] .row-body .score-total[data-digits="4"]{font-size:1.2cqw}
@@ -110,7 +118,7 @@
 }
 
 [data-theme="2019"] .broadcast-small-row{background:transparent}
-[data-theme="2019"] .broadcast-small-row>.lisbon-mask>.lisbon-surface{background:linear-gradient(90deg,#07569150,#008fff 78%)}
+[data-theme="2019"] .broadcast-small-row>.lisbon-mask>.lisbon-surface{background:var(--ta-batch)}
 
 /* Independent drifting grains inside the reconstructed glass panel, always
    running with the ambient backdrop, including between manual cues. */
@@ -124,7 +132,7 @@
    compressed into a flat sliver. The parent carries the measured flight. */
 [data-theme="2019"] .telaviv-flying{background:transparent;box-shadow:none;overflow:visible}
 [data-theme="2019"] .telaviv-flight-turn{position:absolute;inset:0;transform-style:preserve-3d}
-[data-theme="2019"] .telaviv-flight-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#ffffdf;color:#071426;backface-visibility:hidden;box-shadow:0 0 .55cqw #fff4ae99}
+[data-theme="2019"] .telaviv-flight-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ta-gold);color:#071426;backface-visibility:hidden;box-shadow:0 0 .55cqw #fff4ae99}
 [data-theme="2019"] .telaviv-flight-back{transform:rotateY(180deg)}
 
 /* Unawarded rows recede behind the twelve-point result before it moves.
@@ -137,3 +145,45 @@
 [data-theme="2019"] .telaviv-gold-sparks{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:9}
 [data-theme="2019"] .telaviv-gold-bloom{position:absolute;top:-95%;width:14%;height:290%;opacity:0;transform:translate3d(-50%,0,0);background:radial-gradient(ellipse,#fffef2d9 0,#fff9d480 22%,#fff2bd38 44%,transparent 72%);filter:blur(.22cqw)}
 [data-theme="2019"] .point-chip:last-child.used{background:transparent;color:#24b4ed;box-shadow:inset 0 -.42cqw #fffdce;opacity:1}
+
+/* Keep the public amount, moving cream plane and trailing blue face on
+   separate levels. The flag is uncovered by the plate's trailing edge. */
+[data-theme="2019"] .score-row.public-active .row-body {isolation:isolate;overflow:hidden}
+[data-theme="2019"] .score-row.public-active .award-tile {
+  z-index:3;background:radial-gradient(ellipse at 75% 50%,#fffef5,#f4efcb 75%,#f2e9b9);
+  color:#14294c;font-weight:550;
+}
+[data-theme="2019"] .telaviv-tally-spark {
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse,#a4ffffde 5%,#4cddffae 40%,transparent 76%);
+}
+[data-theme="2019"] .score-row :is(.country-name,.score-total),
+[data-theme="2019"] :is(.broadcast-small-name,.broadcast-small-total,.lisbon-twelve-name,.lisbon-twelve-total) {
+  font-weight:535;letter-spacing:.004em;font-variant-numeric:lining-nums;
+}
+[data-theme="2019"] .score-row .flag-slot .flag-image {box-shadow:0 .035cqw .09cqw #000c24b3}
+[data-theme="2019"] .score-row.twelve .flag-slot .award-tile,
+[data-theme="2019"] .telaviv-flight-face,
+[data-theme="2019"] .point-chip:last-child:not(.used) {
+  background:var(--ta-gold);color:#070f20;font-weight:610;
+  box-shadow:inset .05cqw 0 .18cqw #ffffff9c,0 0 .15cqw #ffe59cbd,0 0 .61cqw #fff2b68a;
+}
+[data-theme="2019"] .score-row.twelve .row-body .award-fill:not(.lisbon-twelve-wash),
+[data-theme="2019"] .telaviv-gold>.lisbon-mask {
+  box-shadow:inset 0 0 .14cqw #fffbdc,0 0 .17cqw .07cqw #ffeea08c,0 0 .58cqw .11cqw #ffe8ac54;
+}
+[data-theme="2019"] .country-caption {letter-spacing:.004em;background-color:#1066a744}
+[data-theme="2019"] .point-chip.used:not(:last-child) {
+ color:#1788cb;box-shadow:inset 0 -.43cqw #168bc875;opacity:.84;
+}
+[data-theme="2019"] .broadcast[data-phase="public"] .score-row .score-total {padding-right:3.9%}
+@media(min-width:651px){
+  [data-theme="2019"] .broadcast[data-phase="public"]:not(.roster-scroll) .country-name {font-size:1.30208cqw}
+  [data-theme="2019"] .broadcast.roster-scroll :is(.telaviv-public-sweep,.flag-slot) {width:48px}
+  [data-theme="2019"] .broadcast.roster-scroll .flag-slot .flag-image {width:40px;height:23px}
+  [data-theme="2019"] .broadcast.roster-scroll .row-body .country-name,
+  [data-theme="2019"] .broadcast.roster-scroll .lisbon-twelve-name {left:50px;right:55px;padding-left:4px;font-size:14px}
+  [data-theme="2019"] .broadcast.roster-scroll .lisbon-twelve-total {width:55px;padding-right:8px;font-size:14px}
+  [data-theme="2019"] .broadcast.roster-scroll .award-tile[data-point-digits="3"] {font-size:18px}
+  [data-theme="2019"] .broadcast.roster-scroll .award-tile[data-point-digits="4"] {font-size:14px}
+}

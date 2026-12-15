@@ -1,7 +1,10 @@
 /* Rotterdam 2021 — measured against the NPO/EBU Israel jury ballot. */
 @font-face{font-family:RotterdamGotham;src:local('Gotham-Medium'),local('Gotham Medium');font-weight:500 600}
+/* Montserrat's caps are wider than local Gotham. Match the same 24px ink
+   height at 1080p without stretching text or changing the 60px plate. */
+@font-face{font-family:RotterdamPortable;src:url('fonts/Montserrat-Lisbon.ttf') format('truetype');font-weight:500 600;font-variation-settings:"wght" 625;size-adjust:95%;font-display:swap}
 .rotterdam-background,.rotterdam-host-window,.rotterdam-reaction{display:none}
-[data-theme="2021"] .broadcast{--rt-navy:#080628;--rt-white:#f3f0ff;--rt-pink:#de62c7;background:var(--rt-navy);font-family:RotterdamGotham,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:white}
+[data-theme="2021"] .broadcast{--rt-navy:#080628;--rt-white:#f3f0ff;--rt-pink:#e364c8;background:var(--rt-navy);font-family:RotterdamGotham,RotterdamPortable,LisbonMontserrat,Arial,sans-serif;font-synthesis:none;color:white}
 [data-theme="2021"] .rotterdam-background{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 [data-theme="2021"] .rotterdam-background img{width:100%;height:100%;display:block;position:absolute;inset:0}
 [data-theme="2021"] .rotterdam-background .rotterdam-bg-still{display:none}
@@ -18,13 +21,13 @@
 [data-theme="2021"] .row-body{background:var(--rt-white);border:0;border-radius:0;box-shadow:none;overflow:hidden}
 [data-theme="2021"] .flag-slot{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;background:none;box-shadow:none;overflow:hidden;z-index:2}
 [data-theme="2021"] .flag-slot .flag-image{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;border:0;border-radius:0;box-shadow:none}
-[data-theme="2021"] .row-body .country-name{left:15%;right:16%;padding:0;font-size:1.666667cqw;font-weight:500;line-height:1;letter-spacing:0;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#080809}
+[data-theme="2021"] .row-body .country-name{left:15%;right:16%;padding:0;font-size:1.5625cqw;font-weight:500;line-height:1;letter-spacing:0;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#080809}
 [data-theme="2021"] .score-row:is(.awarded,.twelve,.public-active) .country-name{right:29%}
-[data-theme="2021"] .row-body .score-total{position:absolute;inset:0 0 0 auto;width:15.833333%;padding:0 1.5%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1;letter-spacing:0;color:#080809;overflow:visible;font-variant-numeric:tabular-nums;background:none;clip-path:none;contain:layout style}
-[data-theme="2021"] .score-total[data-digits="4"]{font-size:1.38cqw}
-[data-theme="2021"] .award-tile,[data-theme="2021"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;height:100%;padding:0;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;box-shadow:none;border:0;border-radius:0;font:500 1.666667cqw/1 RotterdamGotham,LisbonMontserrat,Arial,sans-serif;z-index:3;transition:none;transform-origin:right center;backface-visibility:hidden}
-[data-theme="2021"] .award-tile[data-point-digits="3"]{font-size:1.38cqw}
-[data-theme="2021"] .award-tile[data-point-digits="4"]{font-size:1.1cqw}
+[data-theme="2021"] .row-body .score-total{position:absolute;inset:0 0 0 auto;width:15.833333%;padding:0 1.5%;display:flex;align-items:center;justify-content:center;font-size:1.5625cqw;font-weight:500;line-height:1;letter-spacing:0;color:#080809;overflow:visible;font-variant-numeric:tabular-nums;background:none;clip-path:none;contain:layout style}
+[data-theme="2021"] .row-body .score-total[data-digits="4"]{font-size:1.38cqw}
+[data-theme="2021"] .award-tile,[data-theme="2021"] .score-row:is(.twelve,.public-active) .award-tile{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;height:100%;padding:0;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;box-shadow:none;border:0;border-radius:0;font:500 1.5625cqw/1 RotterdamGotham,RotterdamPortable,LisbonMontserrat,Arial,sans-serif;z-index:3;transition:none;transform-origin:right center;backface-visibility:hidden}
+[data-theme="2021"] .score-row .award-tile[data-point-digits="3"]{font-size:1.38cqw}
+[data-theme="2021"] .score-row .award-tile[data-point-digits="4"]{font-size:1.1cqw}
 [data-theme="2021"] .award-fill{display:none}
 [data-theme="2021"] .rotterdam-depth{position:absolute;inset:0;z-index:0;pointer-events:none}
 [data-theme="2021"] .rotterdam-depth>span{position:absolute;inset:-60% -20% -20%;background-color:var(--rt-country-a);clip-path:inset(100%);will-change:clip-path;transform:translateZ(0)}
@@ -41,12 +44,12 @@
 [data-theme="2021"] .country-card{position:absolute;inset:0 0 auto;height:88.432836%;padding:0;background:var(--rt-navy);border:0;border-radius:0;overflow:hidden;z-index:2}
 [data-theme="2021"] .country-card:before{display:none}
 [data-theme="2021"] .country-card .entry-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-[data-theme="2021"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.567164%;display:flex;align-items:flex-start;justify-content:flex-start;background:var(--rt-navy);font-size:1.666667cqw;font-weight:500;line-height:1;text-transform:none;padding:.8cqw 1cqw;margin:0;color:#fff;z-index:2}
+[data-theme="2021"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:11.567164%;display:flex;align-items:flex-start;justify-content:flex-start;background:var(--rt-navy);font-size:1.5625cqw;font-weight:500;line-height:1;text-transform:none;padding:.8cqw 1cqw;margin:0;color:#fff;z-index:2}
 [data-theme="2021"] .main-flag{width:75%;height:auto;aspect-ratio:5/3;margin:auto;box-shadow:none}
 [data-theme="2021"] .main-flag img{width:100%;height:100%;object-fit:contain}
 [data-theme="2021"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
 [data-theme="2021"] .points-tray{position:absolute;left:63.333333%;top:84.722222%;width:30.208333%;height:5.555556%;display:flex;flex-direction:row-reverse;gap:0}
-[data-theme="2021"] .point-chip{flex:1;position:relative;width:auto;height:100%;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font:500 1.666667cqw/1 RotterdamGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:none;border:0;border-radius:0;opacity:1;transition:none}
+[data-theme="2021"] .point-chip{flex:1;position:relative;width:auto;height:100%;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font:500 1.5625cqw/1 RotterdamGotham,RotterdamPortable,LisbonMontserrat,Arial,sans-serif;box-shadow:none;border:0;border-radius:0;opacity:1;transition:none}
 [data-theme="2021"] .point-chip.used{background:#670077;color:#ba7fbc;opacity:1}
 [data-theme="2021"] .broadcast .broadcast-progress{position:absolute;left:64.333333%;top:81.296296%;width:28%;font-size:1.041667cqw;font-weight:500;line-height:1.2;text-transform:none;text-align:left;color:white}
 [data-theme="2021"] .broadcast-inset{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;z-index:5;pointer-events:none}
@@ -59,9 +62,9 @@
 [data-theme="2021"] .rotterdam-list-card{position:absolute;inset:0;background:var(--rt-white);transform-origin:left top;will-change:transform}
 [data-theme="2021"] .broadcast-small-flag{position:absolute;inset:0 auto 0 0;width:12.5%;height:100%;display:block}
 [data-theme="2021"] .broadcast-small-flag img{width:100%;height:100%;object-fit:contain}
-[data-theme="2021"] .broadcast-small-name{position:absolute;left:15%;right:29%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:1.666667cqw;font-weight:500;line-height:1;text-overflow:ellipsis}
-[data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:2}
-[data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.666667cqw;font-weight:500;line-height:1;z-index:3}
+[data-theme="2021"] .broadcast-small-name{position:absolute;left:15%;right:29%;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:1.5625cqw;font-weight:500;line-height:1;text-overflow:ellipsis}
+[data-theme="2021"] .broadcast-small-total{position:absolute;inset:0 0 0 auto;width:15.833333%;display:flex;align-items:center;justify-content:center;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:2}
+[data-theme="2021"] .broadcast-small-badge{position:absolute;inset:0 15.833333% 0 auto;width:12.5%;display:flex;align-items:center;justify-content:center;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font-size:1.5625cqw;font-weight:500;line-height:1;z-index:3}
 /* The lower reaction covers the existing picture/caption/tray; it never
    resizes the spokesperson. z-index:auto lets it cover the separate tray. */
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction{display:block;position:absolute;left:0;right:0;top:58.457711%;height:49.253731%;overflow:hidden;background:var(--rt-navy);z-index:6;pointer-events:none}
@@ -88,9 +91,9 @@
  [data-theme="2021"] .score-row:is(.awarded,.twelve,.public-active) .country-name{right:80px}
  [data-theme="2021"] .row-body .score-total{width:44px;font-size:14px;padding:0 4px}
  [data-theme="2021"] .award-tile,[data-theme="2021"] .score-row:is(.twelve,.public-active) .award-tile{right:44px;width:34px;font-size:17px}
- [data-theme="2021"] .award-tile[data-point-digits="3"]{font-size:15px}
- [data-theme="2021"] .award-tile[data-point-digits="4"]{font-size:12px}
- [data-theme="2021"] .score-total[data-digits="4"]{font-size:12px}
+ [data-theme="2021"] .score-row .award-tile[data-point-digits="3"]{font-size:15px}
+ [data-theme="2021"] .score-row .award-tile[data-point-digits="4"]{font-size:12px}
+ [data-theme="2021"] .row-body .score-total[data-digits="4"]{font-size:12px}
  [data-theme="2021"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:12px}
  [data-theme="2021"] .country-card{height:85%}
  [data-theme="2021"] .country-caption{height:15%;font-size:17px;padding:8px}

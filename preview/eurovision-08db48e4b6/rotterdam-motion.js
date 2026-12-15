@@ -16,9 +16,17 @@
     [160,40,341,1.433333],[240,32,360,1.366667],[320,22,381,1.3],
     [400,14,403,1.233333],[480,8,429,1.166667],[560,4,456,1.116667],
     [640,1,474,1.066667],[720,0,480,1.016667],[800,0,480,1]];
-  function barFrames(){return poseSamples(entryTrack,800).map(([ms,y,w])=>({offset:ms/800,opacity:1,clipPath:`inset(0 ${100-w/480*100}% 0 0)`,easing:'linear'}));}
-  function entryFaceFrames(){return poseSamples(entryTrack,800).map(([ms,y,w,s])=>({offset:ms/800,transform:`translate3d(0,${y/60*100}%,0) scaleX(${s})`,easing:'linear'}));}
-  function entryBadgeFrames(){return poseSamples([[0,226.666667,0,1],[400,226.666667,0,1],[480,180,0,1],[560,100,0,1],[640,28,0,1],[720,0,0,1],[800,0,0,1]],800).map(([ms,x])=>({offset:ms/800,transform:`translate3d(${x}%,0,0)`,opacity:1,easing:'linear'}));}
+  // The mask and the printed face share one sampled trajectory. WAAPI
+  // copies these read-only keyframes into independent timelines, so opening
+  // a board no longer constructs several thousand objects before frame one.
+  const shared=frames=>Object.freeze(frames.map(Object.freeze));
+  const entry=poseSamples(entryTrack,timing.boardIn);
+  const maskFrames=shared(entry.map(([ms,y,w])=>({offset:ms/timing.boardIn,opacity:1,clipPath:`inset(0 ${100-w/480*100}% 0 0)`,easing:'linear'})));
+  const faceFrames=shared(entry.map(([ms,y,w,s])=>({offset:ms/timing.boardIn,transform:`translate3d(0,${y/60*100}%,0) scaleX(${s})`,easing:'linear'})));
+  const tileFrames=shared(poseSamples([[0,226.666667,0,1],[400,226.666667,0,1],[480,180,0,1],[560,100,0,1],[640,28,0,1],[720,0,0,1],[800,0,0,1]],timing.boardIn).map(([ms,x])=>({offset:ms/timing.boardIn,transform:`translate3d(${x}%,0,0)`,opacity:1,easing:'linear'})));
+  function barFrames(){return maskFrames;}
+  function entryFaceFrames(){return faceFrames;}
+  function entryBadgeFrames(){return tileFrames;}
   function entryTotalFrames(){return [{offset:0,opacity:0},{offset:.64,opacity:0},{offset:.8,opacity:1},{offset:1,opacity:1}];}
   // Israel/Switzerland,110.44–111.24: overshoot then a flat16px lift.
   // The row does not remain enlarged or in perspective after the award.
@@ -39,7 +47,7 @@
       return [ms,...[0,1,2].map(c=>(2*u**3-3*u*u+1)*a[c+1]+(u**3-2*u*u+u)*h*slopes[c][i]+(-2*u**3+3*u*u)*b[c+1]+(u**3-u*u)*h*slopes[c][i+1])];
     });
   }
-  function liftFrames(mobile=false){return poseSamples(liftTrack,800).map(([ms,x,y,s])=>({offset:ms/800,transform:mobile?pose(0,y/8,1):pose(x,y,s),easing:'linear'}));}
+  function liftFrames(mobile=false,reach=1){return poseSamples(liftTrack,800).map(([ms,x,y,s])=>({offset:ms/800,transform:mobile?pose(0,y/8,1):pose(x*reach,y,1+(s-1)*reach),easing:'linear'}));}
   // The arrival has a second, smaller forward impulse before the plate docks.
   // Source 112.88–113.44, sampled every40ms; it is not a straight return.
   const settleTrack=[[0,-16,-16,1],[40,-16,-16,1],[80,-19,-18,1.005],
@@ -47,9 +55,12 @@
     [240,-43,-24,1.04],[280,-60,-30,1.06],[320,-70,-33,1.075],
     [360,-60,-29,1.065],[400,-45,-22,1.05],[440,-15,-7,1.015],
     [480,-4,-1,1],[520,0,0,1],[560,0,0,1]];
-  function settleFrames(mobile=false){return poseSamples(settleTrack,560).map(([ms,x,y,s])=>({offset:ms/560,transform:mobile?pose(0,y/8,1):pose(x,y,s),easing:'linear'}));}
-  function depthFrames(out=false,face='silhouette'){
+  function settleFrames(mobile=false,reach=1){return poseSamples(settleTrack,560).map(([ms,x,y,s])=>({offset:ms/560,transform:mobile?pose(0,y/8,1):pose(x*reach,y,1+(s-1)*reach),easing:'linear'}));}
+  function depthFrames(out=false,face='silhouette',reach=1){
     const shape=(x,y,s)=>{
+      // In narrow custom margins, keep both side faces attached to the lift.
+      x*=reach;
+      s=1+(s-1)*reach;
       const right=x+480*s,bottom=y+60*s;
       const vertices=face==='bottom'?[[x,bottom],[right,bottom],[480,60],[0,60]]:
         face==='right'?[[right,y],[480,0],[480,60],[right,bottom]]:
@@ -103,20 +114,28 @@
     [1240,370],[1320,280],[1400,210],[1480,170],[1560,110],[1640,50],[1720,4],[1760,-40]];
   const samples=track=>poseSamples(track.map(([ms,y])=>[ms,y,0,1]),1760).map(p=>p[1]);
   const fronts=samples(bandFront),backs=samples(bandBack),pinkFronts=samples(pinkFront),pinkBacks=samples(pinkBack);
+  const bandFrames=new Map();
   function backdropFrames(part,edge=false){
+    const key=part+(edge?'-edge':'');
+    if(bandFrames.has(key))return bandFrames.get(key);
     const pink=part==='pink',slope={left:.27,centre:-.6,right:-1.05,pink:-.85}[part];
     const xAt=y=>part==='left'?1797-.47*y:part==='centre'?992.48+.52*y:part==='right'?625+.98*y:642+.94*y;
-    return Array.from({length:89},(_,n)=>{
+    const frames=shared(Array.from({length:89},(_,n)=>{
       const i=n*2;
       const sample=Math.max(0,Math.min(176,i+(part==='centre'?-16:part==='right'?6:0)));
       const front=pink?pinkFronts[i]:fronts[sample],back=pink?pinkBacks[i]:backs[Math.max(0,Math.min(176,i+(part==='centre'?-12:0)))];
       const cut=y=>[-1000,3000].map(x=>[x,y+slope*(x-xAt(y))]);
       // A narrow shaded leading face passes with the colour. It does not
       // darken the whole national stripe or fade an entire screen rectangle.
-      const a=cut(front),b=cut(edge?front+(pink?-24:24):back);
+      // A raised rim only exists once the band is open. At a held start
+      // the old fixed offset left a detached dark dash near the hinge.
+      const rim=Math.min(24,Math.abs(front-back));
+      const a=cut(front),b=cut(edge?front+(pink?-rim:rim):back);
       return {offset:i/176,clipPath:polygon([a[0],a[1],b[1],b[0]]),
         opacity:i===0||i===176?0:1,easing:'linear'};
-    });
+    }));
+    bandFrames.set(key,frames);
+    return frames;
   }
   // Upper fold edges measured at y=4 (then projected to y=0). The matrix
   // hinges the entire navy/blue fold around its vanishing point, so its

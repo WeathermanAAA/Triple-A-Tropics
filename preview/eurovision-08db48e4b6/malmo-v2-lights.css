@@ -26,7 +26,7 @@
   content: "";
   position: absolute;
   inset: -15% 0;
-  background: radial-gradient(ellipse 44% 45% at 50% 50%,#ac007b,#64006e99 52%,transparent);
+  background: radial-gradient(ellipse 44% 45% at 50% 50%,#ac147b,#64006e99 52%,transparent);
 }
 
 /* Hold indigo beneath the receding columns, then let the slower

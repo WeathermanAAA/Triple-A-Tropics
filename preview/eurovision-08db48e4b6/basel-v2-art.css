@@ -91,7 +91,7 @@
 }
 [data-theme="2025-v2"] :is(.score-row .flag-slot>.flag-image,.bv2-heart>img,.bv2-emblem>img):is(
   [data-country="au"],[data-country="nz"],[data-country="us"],[data-country="pt"],
-  [data-country="es"],[data-country="rs"],[data-country="mt"],[data-country="si"]
+  [data-country="es"],[data-country="rs"],[data-country="si"]
 ){object-position:18% 50%}
 [data-theme="2025-v2"] .bv2-emblem>img[data-country="ch"]{background:red;object-fit:contain}
 [data-theme="2025-v2"] .bv2-emblem{

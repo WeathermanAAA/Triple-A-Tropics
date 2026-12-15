@@ -27,16 +27,41 @@
       {transform:at(6/7),offset:7/9,easing:easeOut},
       {transform:end,offset:1}];
   }
+  function displaced(from,to,oldIndex,newIndex){
+    const direction=to<from?1:-1;
+    const affected=to<from?oldIndex>=to&&oldIndex<from:oldIndex>from&&oldIndex<=to;
+    return affected&&newIndex===oldIndex+direction;
+  }
+  function waveDelay(from,to,oldIndex){
+    // In the five-row sample each neighbour follows 40ms after the last.
+    // Longer custom-roster moves use the same 160ms spread and 600ms glide.
+    return (Math.abs(from-oldIndex)-1)*Math.min(40,160/Math.max(1,Math.abs(to-from)-1));
+  }
+  function wrapFrames(track,from,to,oldIndex,newIndex,mobile){
+    const {rowsPerColumn:n}=track.geometry;
+    if(mobile||!displaced(from,to,oldIndex,newIndex)||Math.floor(oldIndex/n)===Math.floor(newIndex/n))return null;
+    // These contiguous slats roll through both edges together. A single
+    // element jumping columns halfway through exposes a half-height gap.
+    const down=newIndex>oldIndex,delay=waveDelay(from,to,oldIndex);
+    const path=track.buildTileFrames(oldIndex,newIndex,false);
+    const edgeFrames=(start,end,entering)=>{
+      const frame=(ms,p,easing)=>{
+        const hidden=(entering?1-p:p)*100;
+        const clipPath=entering===down?`inset(${hidden}% 0 0 0)`:`inset(0 0 ${hidden}% 0)`;
+        return {transform:p===0?start:p===1?end:interpolate(start,end,p),
+          clipPath,offset:ms/timing.neighborMove,easing};
+      };
+      return [frame(0,0,'linear'),frame(delay,0,easeIn),frame(delay+160,2/11,'linear'),
+        frame(delay+440,9/11,easeOut),frame(delay+600,1,'linear'),frame(timing.neighborMove,1,'linear')];
+    };
+    return {outgoing:edgeFrames(path[0].transform,path[1].transform,false),
+      incoming:edgeFrames(path.at(-2).transform,path.at(-1).transform,true)};
+  }
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){
     // The awarded plate crosses diagonally. A displaced neighbour at the
     // column boundary exits below the board and enters above the next column.
-    const distance=Math.abs(to-from),direction=to<from?1:-1;
-    const affected=to<from?oldIndex>=to&&oldIndex<from:oldIndex>from&&oldIndex<=to;
-    if(!distance||!affected||newIndex!==oldIndex+direction)return rowFrames(track,oldIndex,newIndex,mobile);
-    const passed=Math.abs(from-oldIndex)-1;
-    // The observed five-row wave starts every 40ms. Compress only the wave
-    // spacing for longer custom-roster moves; each neighbour still gets 600ms.
-    const delay=passed*Math.min(40,160/Math.max(1,distance-1));
+    if(!displaced(from,to,oldIndex,newIndex))return rowFrames(track,oldIndex,newIndex,mobile);
+    const delay=waveDelay(from,to,oldIndex);
     const offset=t=>(delay+t)/timing.neighborMove;
     const start=track.transformAt(oldIndex,mobile),end=track.transformAt(newIndex,mobile);
     const crossing=!mobile&&Math.floor(oldIndex/track.geometry.rowsPerColumn)!==Math.floor(newIndex/track.geometry.rowsPerColumn);
@@ -50,5 +75,5 @@
       {transform:end,offset:offset(600)},
       {transform:end,offset:1}];
   }
-  return Object.freeze({timing,rowFrames,neighborFrames});
+  return Object.freeze({timing,rowFrames,neighborFrames,wrapFrames});
 });

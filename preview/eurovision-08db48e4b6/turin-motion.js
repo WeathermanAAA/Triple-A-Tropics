@@ -16,13 +16,24 @@
   // Even-odd aperture reveals the actual next jury, without a duplicate UI or
   // raster screenshot. Every vertex interpolates on the shared native clock.
   function apertureFrames(){
-    return [[0,0],[.2,330],[.44,525],[.72,800],[1,1180]].map(([offset,r])=>{
+    const radii=[[0,0],[.2,330],[.44,525],[.72,800],[1,1180]];
+    // Keep the measured ring positions. Share the tangent on each side of
+    // a sample so the opening never lurches at the edge of the title disc.
+    const speeds=[1650,1100,890,1150,1400];
+    return radii.map(([offset,r],index)=>{
       const pts=['0% 0%','100% 0%','100% 100%','0% 100%','0% 0%'];
       for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(`${(50+Math.cos(a)*r/19.2).toFixed(4)}% ${(50+Math.sin(a)*r/10.8).toFixed(4)}%`);}
-      return {offset,clipPath:`polygon(evenodd,${pts.join(',')})`};
+      const next=radii[index+1],scale=next?(next[0]-offset)/(3*(next[1]-r)):0;
+      const easing=next?`cubic-bezier(.333333,${speeds[index]*scale},.666667,${1-speeds[index+1]*scale})`:'linear';
+      return {offset,clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
     });
   }
-  function badgeFrames(){return [{offset:0,transform:'translate3d(220%,0,0)',opacity:1},{offset:.3,transform:'translate3d(140%,0,0)',opacity:1},{offset:.86,transform:'translate3d(0,0,0)',opacity:1},{offset:1,transform:'translate3d(0,0,0)',opacity:1}];}
+  function badgeFrames(){return [
+    {offset:0,transform:'translate3d(220%,0,0)',opacity:1,easing:'cubic-bezier(.33,.33,.66,.68125)'},
+    {offset:.3,transform:'translate3d(140%,0,0)',opacity:1,easing:'cubic-bezier(.37,.37,.81,1)'},
+    {offset:.86,transform:'translate3d(0,0,0)',opacity:1},
+    {offset:1,transform:'translate3d(0,0,0)',opacity:1}
+  ];}
   function rankFrames(track,from,to,mobile=false){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
     const values=t=>t.match(/[-\d.]+(?=%)/g).map(Number),a=values(start),b=values(end);
@@ -61,12 +72,12 @@
   const waveTints=new WeakMap();
   function countryField(colours){return `linear-gradient(110deg,${colours.map((c,i)=>`${c} ${Math.round(i/(colours.length-1)*100)}%`).join(',')})`;}
   function colourField(ctx,w,h,colours){
-    const key=[w,h,...colours].join('|'),cached=waveTints.get(ctx);
-    if(cached?.key===key)return cached.gradient;
+    const cached=waveTints.get(ctx);
+    if(cached?.w===w&&cached.h===h&&cached.colours===colours)return cached.gradient;
     const gradient=ctx.createLinearGradient(0,0,w*.45,h);
     const palette=[...colours,...colours.slice().reverse()];
     palette.forEach((colour,i)=>gradient.addColorStop(i/(palette.length-1),colour));
-    waveTints.set(ctx,{key,gradient});return gradient;
+    waveTints.set(ctx,{w,h,colours,gradient});return gradient;
   }
   // The 30fps recording repeats native 25fps images. Blend unique SOURCE
   // images on an even clock; do not invent a travelling shape or translate
@@ -75,17 +86,23 @@
     entry:Object.freeze(Array.from({length:49},(_,i)=>i).filter(i=>![5,11,12,17,23,29,35,41,47].includes(i))),
     award:Object.freeze(Array.from({length:49},(_,i)=>i).filter(i=>![1,7,13,19,25,31,37,43].includes(i)))
   });
+  // The full board can have two columns of simultaneous wire extracts.
+  // Sample the prepared pair directly without allocating arrays per row.
+  function waveCell(ctx,texture,frames,i,alpha,scale,w,h){
+    const frame=frames?.[i];
+    ctx.globalAlpha=alpha;
+    if(frame)ctx.drawImage(frame,0,0,482*scale,80*scale,0,0,w,h);
+    else ctx.drawImage(texture,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale,0,0,w,h);
+  }
   function drawWave(ctx,p,w,h,texture,tint){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
     const scale=waveScale(texture);if(p<=0||p>=1||!scale)return;
     const sequence=tint?sourceFrames.entry:sourceFrames.award;
     const f=p*(sequence.length-1),at=Math.floor(f),a=sequence[at],b=sequence[Math.min(sequence.length-1,at+1)],mix=f-at;
     ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalCompositeOperation='lighter';
-    for(const [i,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){
-      ctx.globalAlpha=alpha;const frame=preparedWaves.get(texture)?.frames?.[i];
-      if(frame)ctx.drawImage(frame,0,0,482*scale,80*scale,0,0,w,h);
-      else ctx.drawImage(texture,(i%7*486+2)*scale,(Math.floor(i/7)*84+2)*scale,482*scale,80*scale,0,0,w,h);
-    }
+    const frames=preparedWaves.get(texture)?.frames;
+    waveCell(ctx,texture,frames,a,1-mix,scale,w,h);
+    if(mix>0)waveCell(ctx,texture,frames,b,mix,scale,w,h);
     if(tint){ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.82;ctx.fillStyle=colourField(ctx,w,h,tint);ctx.fillRect(0,0,w,h);}
     ctx.restore();
   }

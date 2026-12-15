@@ -5,7 +5,7 @@
   // SRG/EBU sjS_fUBdmFU, 84.96–88.08 and 163.76–168.44 (25fps).
   // Public S3x6K5PzEu0, 60.20–64.00. The recipient dissolves out/in;
   // it does NOT shrink, flip, or travel visibly through neighbouring rows.
-  const palette=Object.freeze({purple:'#5b12b0',pink:'#ab00bc',cyan:'#1ceed4'});
+  const palette=Object.freeze({purple:'#5c12b1',pink:'#ab00bc',cyan:'#1ceed4'});
   const timing=Object.freeze({intro:200,listIn:800,listStagger:280,listRead:640,
     boardIn:720,boardStagger:16,boardColumn:200,read:640,move:2000,award:360,awardHold:480,count:400,
     awardRead:160,wash:640,heart:760,heartDelay:440,hold:960,retire:360,
@@ -18,10 +18,28 @@
   const outline=curves.flatMap(c=>Array.from({length:16},(_,i)=>{const t=i/16,u=1-t;return [u*u*u*c[0]+3*u*u*t*c[2]+3*u*t*t*c[4]+t*t*t*c[6],u*u*u*c[1]+3*u*u*t*c[3]+3*u*t*t*c[5]+t*t*t*c[7]];}));
   const polygon=points=>'polygon('+points.map(([x,y])=>`${(x/64*100).toFixed(3)}% ${(y/64*100).toFixed(3)}%`).join(',')+')';
   const heart=polygon(outline);
-  const square=polygon(outline.map(([x,y])=>{const dx=x-32,dy=y-32,k=32/Math.max(Math.abs(dx),Math.abs(dy));return [32+dx*k,32+dy*k];}));
+  // Keep the same vertices throughout the heart-to-flag morph. Radial
+  // projection alone cuts off tiny triangles that flash as the mask clears.
+  const perimeter=outline.map(([x,y])=>{
+    const dx=x-32,dy=y-32,k=32/Math.max(Math.abs(dx),Math.abs(dy));
+    return [32+dx*k,32+dy*k];
+  });
+  for(const x of [0,64])for(const y of [0,64]){
+    const distance=([a,b])=>Math.hypot(a-x,b-y);
+    const nearest=perimeter.reduce((a,b)=>distance(a)<distance(b)?a:b);
+    perimeter[perimeter.indexOf(nearest)]=[x,y];
+  }
+  const square=polygon(perimeter);
   function entryFrames(){return [{opacity:0,offset:0},{opacity:0,offset:.42},{opacity:1,offset:.66},{opacity:1,offset:1}];}
-  // 164.44–164.84: the total accelerates through the middle of the count.
-  function countProgress(p){return .5-.5*Math.cos(Math.PI*clamp(p));}
+  // 164.44–164.84, one sample per 40ms. Fractional positions preserve
+  // the two repeated numerals without making a longer public tally pause.
+  const countSamples=[0,.22,1,2,3.2,5,7.1,9,10.65,11.45,12];
+  function countProgress(p){
+    const x=clamp(p)*10,i=Math.min(9,Math.floor(x)),u=x-i;
+    const slope=j=>(j===0||j===10)?0:(countSamples[j+1]-countSamples[j-1])/2;
+    return (countSamples[i]+(countSamples[i+1]-countSamples[i])*smooth(u)+
+      u*(1-u)*((1-u)*slope(i)-u*slope(i+1)))/12;
+  }
   function heartFrames(){return [{clipPath:heart,transform:'scale(.2)',opacity:0,offset:0},{clipPath:heart,transform:'scale(.82)',opacity:1,offset:.18},{clipPath:heart,transform:'scale(.88)',opacity:1,offset:.62},{clipPath:square,transform:'scale(1)',opacity:1,offset:1}];}
   function rankFrames(track,from,to,mobile=false,featured=false,batch=false){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
@@ -40,21 +58,28 @@
     return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:begin,easing:batch?'cubic-bezier(.199,.016,.326,1)':'cubic-bezier(.4,0,.2,1)'},{transform:end,opacity:1,offset:finish},{transform:end,opacity:1,offset:1}];
   }
   function badgeFrames(){return [{transform:'none',clipPath:'inset(0 0 100% 0)',opacity:0},{transform:'none',clipPath:'inset(0)',opacity:1}];}
-  function twelveHeartFrames(){return [
-    {transform:'scale(.04) rotateY(45deg) rotate(-10deg)',opacity:0,offset:0},
-    {transform:'scale(.30) rotateY(38deg) rotate(-10deg)',opacity:1,offset:.16},
-    {transform:'scale(.68) rotateY(24deg) rotate(-10deg)',opacity:1,offset:.32},
-    {transform:'scale(1.05) rotateY(12deg) rotate(-10deg)',opacity:1,offset:.53},
-    {transform:'scale(1.48) rotateY(0deg) rotate(-8deg)',opacity:1,offset:.69},
-    {transform:'scale(2.2) rotateY(0deg) rotate(-4deg)',opacity:1,offset:.86},
-    {transform:'scale(3.4) rotateY(0deg) rotate(0deg)',opacity:1,offset:1}
-  ];}
+  // 167.44–168.20. Magenta coverage of the isolated 60px square pauses
+  // at ~44% for two frames before the lobes spread beyond its edges.
+  // The printed 12 darkens under the heart and then brightens independently.
+  const heartGrowth=[.04,.215,.36,.48,.606,.69,.758,.815,.861,.894,.894,
+    .936,.99,1.15,1.25,1.46,1.74,1.93,2.4,3.4];
+  function twelveHeartFrames(){
+    return heartGrowth.map((scale,i)=>{
+      const offset=i/(heartGrowth.length-1);
+      const tilt=24*(1-smooth(offset/.65)),rotation=-10*(1-smooth((offset-.6)/.4));
+      return {transform:`scale(${scale}) rotateY(${tilt}deg) rotate(${rotation}deg)`,opacity:i?1:0,offset};
+    });
+  }
   function twelveNumberFrames(){return [
     {color:palette.purple,opacity:1,offset:0},
-    {color:palette.purple,opacity:1,offset:.14},
-    {color:palette.pink,opacity:.15,offset:.24},
-    {color:'#fff',opacity:.35,offset:.32},
-    {color:'#fff',opacity:1,offset:.58},
+    {color:palette.purple,opacity:.9,offset:40/timing.heart},
+    {color:palette.purple,opacity:.28,offset:120/timing.heart},
+    {color:'#aca9ff',opacity:.20,offset:200/timing.heart},
+    {color:'#f0dcff',opacity:.32,offset:280/timing.heart},
+    {color:'#fff',opacity:.47,offset:360/timing.heart},
+    {color:'#fff',opacity:.68,offset:440/timing.heart},
+    {color:'#fff',opacity:.87,offset:520/timing.heart},
+    {color:'#fff',opacity:1,offset:600/timing.heart},
     {color:'#fff',opacity:1,offset:1}
   ];}
   // Source-sized optical material only: country names and score ink stay DOM
@@ -110,21 +135,26 @@
   // One perspective sheet: depth controls spacing, size, light and foreshortening.
   // Both travelling folds complete the same24s period; no endpoint crossfade.
   const background=Object.freeze({columns:128,rows:72,period:24});
+  const cosLight=Math.cos(.8),sinLight=Math.sin(.8);
   function heartPosition(column,row,time,out={}){
     const u=-1.3+column*4/127,v=row*4.8/71,a=time*Math.PI*2/background.period;
     const wave=u*2.2-v*.85+a,detail=u*4.1+v*.65-a*2;
+    const sw=Math.sin(wave),cw=Math.cos(wave),sd=Math.sin(detail),cd=Math.cos(detail);
     const z=1.05+.29*v+.22*(u+1.3);
-    const height=.59*Math.sin(wave)+.20*Math.sin(detail);
-    const hU=1.298*Math.cos(wave)+.82*Math.cos(detail),hV=-.5015*Math.cos(wave)+.13*Math.cos(detail);
+    const height=.59*sw+.20*sd;
+    const hU=1.298*cw+.82*cd,hV=-.5015*cw+.13*cd;
     const level=1.12-v*.65+height;
     out.x=.39+u*.65/z;out.y=.66+level*.6/z;
     // Local tangent carries each heart with the cloth rather than rotating
     // every symbol as a flat billboard. The foreground stays sharply resolved.
     const dx=.65/z-u*.143/(z*z),dy=.6*(hU*z-level*.22)/(z*z);
     out.rotation=Math.atan2(dy*.5625,dx)*.48-.13;
-    out.size=.0125/z*(.82+.18*Math.cos(wave));
+    // SRG 164–169s: larger hearts pack the foreground fold. Taper the
+    // tightly spaced, receding side so overlapping crests stay legible.
+    const field=1+.20/(1+4*u*u+.5*v*v)-.19*clamp(u/1.65);
+    out.size=.0177/z*(.85+.15*cw)*field;
     out.squash=.64+.32*Math.abs((-.65+hV)/1.2);
-    out.alpha=clamp((.43+.22*Math.cos(wave-.8)+.1*Math.sin(detail))/(1+.16*v),.10,.72);
+    out.alpha=clamp((.49+.22*(cw*cosLight+sw*sinLight)+.1*sd)/(1+.16*v),.12,.72);
     out.outline=(column+row*3)%11<2?1:0;
     return out;
   }
@@ -136,13 +166,14 @@
       const vertex=`attribute vec2 position;attribute vec4 shape;attribute float outline;
         varying vec4 vShape;varying float vOutline;
         void main(){gl_Position=vec4(position.x*2.0-1.0,1.0-position.y*2.0,0.0,1.0);
-          gl_PointSize=shape.x*1.5;vShape=shape;vOutline=outline;}`;
+          gl_PointSize=shape.x*1.5;vShape=vec4(cos(shape.y),sin(shape.y),shape.zw);vOutline=outline;}`;
       const fragment=`precision mediump float;uniform sampler2D atlas;
         varying vec4 vShape;varying float vOutline;
-        void main(){vec2 p=(gl_PointCoord-.5)*1.5;float c=cos(vShape.y),s=sin(vShape.y);
+        void main(){vec2 p=(gl_PointCoord-.5)*1.5;float c=vShape.x,s=vShape.y;
           p=vec2(c*p.x+s*p.y,(-s*p.x+c*p.y)/vShape.z)+.5;
+          vec4 ink=texture2D(atlas,vec2((p.x+vOutline)*.5,p.y));
           if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0)discard;
-          vec4 ink=texture2D(atlas,vec2((p.x+vOutline)*.5,p.y));gl_FragColor=vec4(ink.rgb,ink.a*vShape.w);}`;
+          gl_FragColor=ink*vShape.w;}`;
       const data=new Float32Array(background.columns*background.rows*7);let program,buffer,texture,lost=false;
       function setup(){
         function compile(type,source){const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -152,10 +183,16 @@
         buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
         for(const [name,size,offset] of [['position',2,0],['shape',4,8],['outline',1,24]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,offset);}
         const atlas=document.createElement('canvas');atlas.width=128;atlas.height=64;const ink=atlas.getContext('2d');stamps.forEach((stamp,i)=>ink.drawImage(stamp,i*64,0));
-        texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        // The distant outlines are just a few screen pixels wide. Mipmaps
+        // integrate the coverage rather than flickering between ink and black
+        // as each projected pixel crosses a thin line in the 64px source.
+        texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-        gl.uniform1i(gl.getUniformLocation(program,'atlas'),0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,1);
+        gl.uniform1i(gl.getUniformLocation(program,'atlas'),0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,1);
       }
       setup();canvas.dataset.renderer='webgl';
       canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;});
@@ -184,7 +221,11 @@
     const point={},renderer=createHeartRenderer(canvas,stamps);
     function resize(){
       const bounds=canvas.getBoundingClientRect(),density=Math.min(typeof devicePixelRatio==='number'?devicePixelRatio:1,2);
-      width=Math.max(1,Math.min(2560,Math.round(bounds.width*density)));height=Math.max(1,Math.round(width*bounds.height/Math.max(1,bounds.width)));
+      // Tall, single-column custom rosters can exceed WebGL's render target
+      // limit on phones. Bound both dimensions without stretching the mesh.
+      const ratio=bounds.height/Math.max(1,bounds.width);
+      width=Math.max(1,Math.min(2560,Math.floor(4096/ratio),Math.round(bounds.width*density)));
+      height=Math.max(1,Math.min(4096,Math.round(width*ratio)));
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}sizeDirty=false;
     }
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{sizeDirty=true;if(visible&&handle===null)handle=requestAnimationFrame(paint);}):null;

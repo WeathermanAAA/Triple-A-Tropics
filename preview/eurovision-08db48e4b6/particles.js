@@ -8,9 +8,17 @@
     for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);
     return ()=>{h+=0x6D2B79F5;let n=h;n=Math.imul(n^n>>>15,n|1);n^=n+Math.imul(n^n>>>7,n|61);return ((n^n>>>14)>>>0)/4294967296;};
   }
+  const curves=new Map();
   function easing(value,curve='linear'){
-    const t=clamp(value),numbers=curve.match(/^cubic-bezier\(([^)]+)\)$/)?.[1].split(',').map(Number);
-    if(!curve.startsWith('cubic-bezier')||numbers?.length!==4)return t;
+    const t=clamp(value);
+    if(curve==='linear'||t===0||t===1)return t;
+    let numbers=curves.get(curve);
+    if(!numbers){
+      numbers=curve.match(/^cubic-bezier\(([^)]+)\)$/)?.[1].split(',').map(Number);
+      if(numbers?.length!==4)return t;
+      if(curves.size>=64)curves.clear();
+      curves.set(curve,numbers);
+    }
     const [x1,y1,x2,y2]=numbers,at=(u,a,b)=>3*(1-u)*(1-u)*u*a+3*(1-u)*u*u*b+u*u*u;
     let lo=0,hi=1;
     for(let i=0;i<18;i++){const mid=(lo+hi)/2;if(at(mid,x1,x2)<t)lo=mid;else hi=mid;}
@@ -86,6 +94,37 @@
     out.alpha=time<=p.birth||time>=p.birth+p.life?0:clamp(p.peak*fade*shimmer);
     out.width=p.width;out.height=p.height;return out;
   }
+  // Bound each grain analytically. The badge can turn, so include the
+  // complete anchor range for the grain's lifetime. All grains share one
+  // sampled path. Drawing still uses the exact sub-frame anchor and time.
+  function bounds(specs,box,options){
+    const {anchor,duration}=options;
+    const steps=Math.ceil(duration*120/1000);
+    const path=anchor?Array.from({length:steps+1},(_,i)=>{
+      const [x,y]=anchor(duration*i/steps);
+      return [x*box.width/100,y*box.height/100];
+    }):null;
+    let left=0,top=0,right=box.width,bottom=box.height;
+    for(const p of specs){
+      let minX=0,minY=0,maxX=0,maxY=0;
+      if(path){
+        const begin=Math.floor(steps*p.birth/duration);
+        const end=Math.min(steps,Math.ceil(steps*(p.birth+p.life)/duration));
+        minX=maxX=path[begin][0];minY=maxY=path[begin][1];
+        for(let i=begin+1;i<=end;i++){
+          const x=path[i][0],y=path[i][1];
+          if(x<minX)minX=x;else if(x>maxX)maxX=x;
+          if(y<minY)minY=y;else if(y>maxY)maxY=y;
+        }
+      }
+      const curl=Math.abs(p.eddy);
+      left=Math.min(left,p.x+Math.min(0,p.dx)-curl-maxX);
+      right=Math.max(right,p.x+Math.max(0,p.dx)+curl+p.width-minX);
+      top=Math.min(top,p.y+Math.min(0,1.25*p.dy)-maxY);
+      bottom=Math.max(bottom,p.y+Math.max(0,1.25*p.dy)+p.height-minY);
+    }
+    return {left,top,right,bottom};
+  }
   // One small transparent canvas per emitter replaces hundreds of animated
   // DOM layers. Geometry is measured once; draws only sample native time.
   async function play(parent,clock,options){
@@ -98,13 +137,7 @@
     const dpr=Math.min(2,typeof devicePixelRatio==='number'?devicePixelRatio:1);
     // Include the full wake, even after its tile slides sideways. A canvas
     // cannot overflow its bitmap like the old DOM particles could.
-    let left=0,top=0,right=box.width,bottom=box.height;
-    const probe={};
-    for(const p of specs)for(let frame=0;frame<=12;frame++){
-      const time=p.birth+p.life*frame/12,offset=options.anchor?options.anchor(time):[0,0];
-      sample(p,time,[offset[0]*box.width/100,offset[1]*box.height/100],probe);
-      left=Math.min(left,probe.x);top=Math.min(top,probe.y);right=Math.max(right,probe.x+p.width);bottom=Math.max(bottom,probe.y+p.height);
-    }
+    let {left,top,right,bottom}=bounds(specs,box,options);
     left=Math.floor(left-5*scale);top=Math.floor(top-5*scale);
     const width=Math.ceil(right-left+5*scale),height=Math.ceil(bottom-top+5*scale);
     canvas.width=Math.ceil(width*dpr);canvas.height=Math.ceil(height*dpr);
@@ -117,7 +150,11 @@
       ctx.clearRect(0,0,width,height);ctx.fillStyle=profiles[options.kind].color;
       ctx.globalCompositeOperation=options.kind==='telavivGold'?'lighter':'source-over';
       const offset=options.anchor?options.anchor(time):[0,0];shift[0]=offset[0]*box.width/100;shift[1]=offset[1]*box.height/100;
+      // Birth times are ordered. Skip the untouched tail as well as
+      // extinguished sparks before doing any trigonometry.
       for(const p of specs){
+        if(p.birth>time)break;
+        if(time>=p.birth+p.life)continue;
         sample(p,time,shift,point);if(point.alpha<.012)continue;
         const x=point.x-left,y=point.y-top;
         ctx.globalAlpha=point.alpha;
@@ -134,5 +171,5 @@
     try{return await clock.animate(canvas,[{opacity:1},{opacity:1}],{duration:options.duration,easing:'linear',onFrame:draw});}
     finally{canvas.remove();}
   }
-  return Object.freeze({build,play,sample,easing,translateAt});
+  return Object.freeze({build,play,sample,easing,translateAt,bounds});
 });

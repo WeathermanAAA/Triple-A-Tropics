@@ -1,5 +1,5 @@
 /* Temporary faces for the three Basel entrances, in scoreboard coordinates. */
-[data-theme="2025-v2"] :is(.bv2-row-face,.bv2-row-pale,.bv2-row-dark,.bv2-row-script,.bv2-row-title,.bv2-row-digits,.bv2-row-flare){
+[data-theme="2025-v2"] :is(.bv2-row-face,.bv2-row-pale,.bv2-row-dark,.bv2-row-script,.bv2-row-title,.bv2-row-digits){
   position:absolute;inset:0;overflow:hidden;pointer-events:none
 }
 [data-theme="2025-v2"] .bv2-row-face{background:var(--bv2-bar);z-index:5}
@@ -13,23 +13,30 @@
   transform-origin:left center;font:italic 500 4.79cqw/1 var(--bv2-serif);letter-spacing:.006em;text-transform:none
 }
 [data-theme="2025-v2"] :is(.bv2-row-end-blue,.bv2-row-end-shadow){
-  position:absolute;inset:0 0 0 auto;width:var(--bv2-cap-width,19.230769%);pointer-events:none;z-index:6;background:#509fe0
+  position:absolute;inset:0 0 0 auto;width:var(--bv2-cap-width,19.230769%);pointer-events:none;z-index:6;
+  background:var(--bv2-point,#4c9fe5)
 }
-[data-theme="2025-v2"] .bv2-row-end-shadow{background:linear-gradient(#251e35,#1f192c)}
+[data-theme="2025-v2"] .bv2-row-end-shadow{
+  background:linear-gradient(#2a213d,#2c233b 7%,#292238 17%,#261f33 50%,#251e33 77%,#221b2e 94%,#231b33)
+}
 [data-theme="2025-v2"] .bv2-row-digits{
   display:flex;justify-content:center;align-items:center;color:#211c36;padding-right:.08em;font:inherit;letter-spacing:inherit
 }
 [data-theme="2025-v2"] .bv2-row-digits:after{content:attr(data-ink)}
 [data-theme="2025-v2"] .bv2-row-flight{
   position:absolute;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:110;
-  width:2.5cqw;height:3.4375cqw;background:#509fe0;color:white;
+  width:2.5cqw;height:3.4375cqw;background:var(--bv2-point,#4c9fe5);color:white;
   font:900 1.5625cqw/1 var(--bv2-sans);letter-spacing:-.03em;will-change:translate,transform;box-shadow:0 0 .32cqw #11204947
 }
 [data-theme="2025-v2"] .bv2-row-wash{
   position:absolute;inset:0 var(--bv2-cap-width,19.230769%) 0 0;pointer-events:none;overflow:hidden;
   background:var(--bv2-blue)
 }
+[data-theme="2025-v2"] .bv2-row-cast{
+  position:absolute;inset:0 0 0 60%;
+  background:linear-gradient(to right,transparent,#0e225f7a 70%,#101e60c4)
+}
 [data-theme="2025-v2"] .bv2-row-flare{
-  background:radial-gradient(ellipse 13% 85% at 4% 30%,#83dbf5aa,transparent),
-    radial-gradient(ellipse 30% 55% at 0 105%,#83dbf577,transparent)
+  position:absolute;width:19%;height:116.67%;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse closest-side,#80d7ec,#76d6f18c 45%,#76d6f100)
 }

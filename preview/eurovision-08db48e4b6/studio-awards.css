@@ -1,0 +1,100 @@
+/* Additional printed faces only. Every motion is driven by the shared cue list. */
+.ts-stage .ts-batch-digit {
+  display:grid;place-items:center;width:100%;height:100%;overflow:hidden;
+}
+.ts-stage .ts-badge-light {
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(116deg,transparent 32%,#fff7 49%,transparent 62%);
+  clip-path:var(--ts-shape);
+}
+.ts-stage .ts-award-wash {
+  transform:none;overflow:hidden;box-shadow:none;
+}
+.ts-stage .ts-award-stack {background:transparent}
+.ts-stage .ts-award-sheet {
+  position:absolute;top:0;left:0;width:120%;height:100%;
+  clip-path:polygon(0 0,100% 0,99.69% 16.67%,99.06% 33.33%,98.43% 50%,97.8% 66.67%,96.86% 83.33%,96.07% 100%,0 100%);
+}
+.ts-stage .ts-turn-amount {
+  position:absolute;right:0;top:0;height:100%;
+  display:flex;align-items:center;padding-left:var(--ts-gutter);box-sizing:border-box;
+  color:var(--points);font-weight:800;letter-spacing:.025em;white-space:nowrap;
+  background:linear-gradient(#ffffff34,#ffffff08 40%,#05011b45),var(--lo);
+  box-shadow:inset 0 .05cqw #fff5,inset 0 -.06cqw #01021b45;
+}
+.ts-stage :is(.ts-turn-flash,.ts-turn-light,.ts-basel-light) {
+  position:absolute;inset:0;pointer-events:none;
+}
+.ts-stage .ts-turn-flash {transform-origin:left;background:var(--lo)}
+.ts-stage .ts-turn-light {
+  background:linear-gradient(115deg,transparent 36%,#fff5 40%,transparent 42%,#fff6 49%,transparent 54%,#fff4 61%,transparent 67%);
+}
+.ts-stage .ts-basel-light {
+  background:radial-gradient(ellipse 28% 140% at 14% 0%,white,transparent 90%);
+}
+.ts-stage .ts-glint-mask {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;clip-path:var(--ts-shape);
+}
+.ts-stage .wash.ts-award-stack {background-image:none}
+.ts-stage .wash.ts-turn-wash {background-image:linear-gradient(#ffffff6b,transparent 50%,#1b235414)}
+.ts-stage .wash.ts-blue-wash {background-image:linear-gradient(#02163612,#0216365e)}
+.ts-stage .badge.ts-landed {background:var(--hi);color:var(--ink)}
+
+/* Basel V2 recipient shot. A stage-local sibling of the entire field,
+   so the curtain can cover the rail and both banks in one pass. */
+.ts-stage :is(.ts-card-panel,.ts-card,.bv2-ts-wave,.bv2-ts-shutter) {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.ts-stage .ts-card-panel {z-index:8;overflow:hidden}
+.ts-stage .bv2-ts-shutter {z-index:2}
+.ts-stage .ts-card {
+  isolation:isolate;overflow:hidden;color:white;background:#1b101e;opacity:0;
+}
+.ts-stage .ts-card-arena {
+  position:absolute;inset:20.5%;scale:2;z-index:-2;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse 47% 36% at 77% 57%,#421e99,transparent),
+    radial-gradient(ellipse 46% 36% at 20% 55%,#3b0d83,transparent),#090524;
+}
+.ts-stage .ts-card-arena::before {
+  content:"";position:absolute;inset:37.5%;background:var(--spill) center/cover;
+  opacity:.17;filter:blur(.5cqw);transform:rotate(-12deg) scale(4);
+}
+.ts-stage .ts-card-arena::after {
+  content:"";position:absolute;inset:0;opacity:.62;
+  background:repeating-conic-gradient(from 300deg at 38% 64%,
+    transparent 0deg 6.4deg,#a093ffc7 7.15deg,#ebeaff 7.7deg,#cbceff4d 8deg,transparent 8.4deg 11.3deg),
+    repeating-conic-gradient(from 309deg at 42% 68%,transparent 0deg 10deg,#8e74f55c 10.6deg,transparent 12deg 14deg);
+  mask-image:radial-gradient(ellipse 74% 47% at 43% 9%,#000 10%,transparent 94%);
+}
+.ts-stage .ts-card::after {
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(ellipse 83% 45% at 36% 86%,#060312e0,transparent),
+    radial-gradient(ellipse 50% 21% at 86% 55%,#830bb637,transparent),
+    radial-gradient(ellipse 67% 44% at 47% 102%,#050317,transparent);
+}
+.ts-stage .bv2-ts-wave {z-index:-1}
+.ts-stage .ts-card .ts-card-heart {
+  position:absolute;left:5.85%;top:69.8%;width:10.8%;height:auto;aspect-ratio:1;
+}
+.ts-stage .ts-card-heart .flag {margin:0}
+.ts-stage .ts-card-heart .flag:is([data-country="au"],[data-country="nz"],[data-country="us"],
+  [data-country="pt"],[data-country="es"],[data-country="rs"],[data-country="mt"],[data-country="si"]) {
+  object-position:18% 50%;
+}
+.ts-stage :is(.ts-card-name,.ts-card-line) {
+  position:absolute;left:17.2%;white-space:nowrap;letter-spacing:-.04em;
+  text-shadow:0 .07cqw .25cqw #06041a,0 .22cqw .65cqw #06041a;
+}
+.ts-stage .ts-card-name {
+  bottom:19.05%;font:italic 400 7.6cqw/1 "Times New Roman",Times,"Liberation Serif",serif;
+  transform:skewX(-7deg);padding:0 .24em;margin-left:-.24em;
+}
+.ts-stage .ts-card-line {
+  top:81%;font:900 2.06cqw/1 BaselSans,Arial,sans-serif;letter-spacing:.01em;text-transform:uppercase;
+}
+@container studio-stage (aspect-ratio < 1) {
+  .ts-stage .ts-card .ts-card-heart {width:34%;left:33%;top:44%;translate:0 -100%}
+  .ts-stage :is(.ts-card-name,.ts-card-line) {left:50%;translate:-50%;margin:0}
+  .ts-stage .ts-card-name {bottom:43%}
+  .ts-stage .ts-card-line {top:59%}
+}

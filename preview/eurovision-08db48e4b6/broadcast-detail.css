@@ -66,12 +66,15 @@
 [data-theme="2016"] .broadcast-small-name{left:21%;right:14%;justify-content:flex-start;font-size:1.14cqw;font-weight:500;overflow:hidden}
 [data-theme="2016"] .broadcast-small-total{right:2.5%;width:12%;justify-content:flex-end;font-size:1.14cqw}
 [data-theme="2016"] .broadcast-small-flag{display:none}
-:is([data-theme="2015"],[data-theme="2016"]) .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
-:is([data-theme="2015"],[data-theme="2016"]) .broadcast[data-broadcast-view="compact"] .scoreboard{opacity:0;pointer-events:none}
-[data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .on-air{display:block}
-[data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-card{height:89.2%}
-[data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .entry-card{display:none}
-[data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-caption{display:block;position:absolute;top:91%;left:0;right:0;padding:.35cqw;margin:0;background:#0a2035;text-align:center;font-size:1.1cqw;line-height:1.3}
+/* A held inset only replaces the board while the two-column view is visible. */
+@media(min-width:651px){
+  :is([data-theme="2015"],[data-theme="2016"]) .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
+  :is([data-theme="2015"],[data-theme="2016"]) .broadcast[data-broadcast-view="compact"] .scoreboard{opacity:0;pointer-events:none}
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .on-air{display:block}
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-card{height:89.2%}
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .entry-card{display:none}
+  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-caption{display:block;position:absolute;top:91%;left:0;right:0;padding:.35cqw;margin:0;background:#0a2035;text-align:center;font-size:1.1cqw;line-height:1.3}
+}
 @media(min-width:651px){
  [data-theme="2015"] .broadcast.roster-scroll .scoreboard{overflow:auto}
  [data-theme="2015"] .broadcast.roster-scroll .row-flag{left:74px;top:3px;height:24px;width:24px}

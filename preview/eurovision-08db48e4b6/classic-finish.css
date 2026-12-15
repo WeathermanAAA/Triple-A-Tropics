@@ -1,0 +1,82 @@
+/* 2009–13. The jury window is a country graphic when a spokesperson isn't
+   available. Keep the native flag intact, including square and tall flags.
+   Lighting sits behind the artwork and never tints the national colours. */
+[data-theme="2009"] .on-air {
+  --jury-light: radial-gradient(ellipse 84% 56% at 88% 2%,#614db34f,transparent),
+    radial-gradient(ellipse 73% 72% at 2% 90%,#971e6138,transparent),#0b0a20;
+  --caption-size:clamp(1.58cqw,calc(36cqw / var(--jury-letters,1)),2.864583cqw);
+}
+[data-theme="2010"] .on-air {
+  --jury-light: radial-gradient(ellipse 82% 45% at 45% 44%,#9d559643,transparent),
+    linear-gradient(180deg,transparent,#481c4830 52%,transparent);
+  --caption-size:clamp(1.05cqw,calc(39cqw / var(--jury-letters,1)),2.083333cqw);
+}
+[data-theme="2011"] .on-air {
+  --jury-light: radial-gradient(ellipse 85% 64% at 35% 0%,#57626270,transparent),
+    radial-gradient(ellipse 84% 58% at 85% 98%,#713d5c54,transparent),#0c0e17;
+  --caption-size:clamp(1.375cqw,calc(34cqw / var(--jury-letters,1)),2.03125cqw);
+}
+[data-theme="2012"] .on-air {
+  --jury-light: radial-gradient(ellipse 97% 79% at 84% 103%,#9a201943,transparent),
+    radial-gradient(ellipse 70% 72% at -5% -8%,#e590331f,transparent),#0e0806;
+  --caption-size:clamp(1.54cqw,calc(39cqw / var(--jury-letters,1)),2.395833cqw);
+}
+[data-theme="2013"] .on-air {
+  --jury-light: radial-gradient(ellipse 90% 110% at 39% 60%,#17536959,transparent 76%),
+    linear-gradient(32deg,#001217 53%,#081e269c 53.2%,#001419);
+  --caption-size:clamp(.94cqw,calc(29cqw / var(--jury-letters,1)),1.40625cqw);
+}
+:is([data-theme="2009"],[data-theme="2010"],[data-theme="2011"],[data-theme="2012"],[data-theme="2013"]) .on-air .country-card:not(.has-photo) {
+  background:var(--jury-light);
+}
+:is([data-theme="2009"],[data-theme="2010"],[data-theme="2011"],[data-theme="2012"],[data-theme="2013"]) .country-card .main-flag {
+  inset:0;margin:auto;width:71%;height:66%;aspect-ratio:auto;transform:none;
+}
+:is([data-theme="2009"],[data-theme="2010"],[data-theme="2011"],[data-theme="2012"],[data-theme="2013"]) .main-flag .flag-image {
+  object-fit:contain;filter:drop-shadow(0 .14cqw .22cqw #0007);
+}
+:is([data-theme="2009"],[data-theme="2010"],[data-theme="2011"],[data-theme="2012"],[data-theme="2013"]) .on-air .country-caption {
+  font-size:var(--caption-size);white-space:normal;line-height:1.02;
+  text-wrap:balance;overflow-wrap:anywhere;
+}
+:is([data-theme="2011"],[data-theme="2012"]) .on-air .country-caption {text-align:right}
+[data-theme="2010"] .country-card .main-flag {bottom:9%;height:59%}
+
+/* The normal score slots fit three digits. A large custom field can yield
+   1,000+ points. Narrow only the ink, including its copy inside the wipe. */
+[data-theme="2009"] .broadcast {--classic-four:1.58cqw;--moscow-four-badge:1.15cqw}
+[data-theme="2010"] .broadcast {--classic-four:1.44cqw}
+[data-theme="2011"] .broadcast {--classic-four:1.60cqw}
+[data-theme="2012"] .broadcast {--classic-four:1.60cqw}
+:is([data-theme="2009"],[data-theme="2010"],[data-theme="2011"],[data-theme="2012"]) .broadcast .score-row .row-body .score-total[data-digits="4"],
+:is([data-theme="2009"],[data-theme="2010"]) .broadcast .row-body:has(.score-total[data-digits="4"]) .award-fill::after {
+  font-size:var(--classic-four);
+}
+[data-theme="2009"] .broadcast .score-row.public-active .award-tile[data-point-digits="4"] {
+  font-size:var(--moscow-four-badge);
+}
+
+/* Düsseldorf's board finishes at 84.63% of frame height. Centre the final
+   result on that board with the same safe lower margin as Moscow and Oslo. */
+@media(min-width:651px){
+  [data-theme="2011"] .broadcast[data-phase="final"] .winner-banner {
+    left:26.822917%;right:26.822917%;bottom:3%;
+  }
+}
+@media(max-width:650px){
+  [data-theme="2009"] .on-air {--caption-size:clamp(16px,calc(132cqw / var(--jury-letters,1)),26px)}
+  [data-theme="2010"] .on-air {--caption-size:clamp(17px,calc(161cqw / var(--jury-letters,1)),23px)}
+  [data-theme="2011"] .on-air {--caption-size:clamp(13px,calc(137cqw / var(--jury-letters,1)),23px)}
+  [data-theme="2012"] .on-air {--caption-size:clamp(15px,calc(76cqw / var(--jury-letters,1)),24px)}
+  [data-theme="2013"] .on-air {--caption-size:clamp(14px,calc(61cqw / var(--jury-letters,1)),21px)}
+  [data-theme="2010"] .country-card .main-flag {height:69%;bottom:10%}
+  [data-theme="2011"] .on-air .country-caption {padding-top:1px}
+  :is([data-theme="2012"],[data-theme="2013"]) .country-card .main-flag {width:86%;height:84%}
+  [data-theme="2010"] .broadcast[data-phase="final"]:has(.winner-banner:not([hidden])) .broadcast-progress {visibility:hidden}
+  [data-theme="2009"] .broadcast {--classic-four:17px;--moscow-four-badge:14px}
+  [data-theme="2010"] .broadcast {--classic-four:17px}
+  :is([data-theme="2011"],[data-theme="2012"]) .broadcast {--classic-four:19px}
+  /* Keep the same clearance before a four-digit result on a wide phone. */
+  [data-theme="2009"] .broadcast .row-body .score-total,
+  [data-theme="2009"] .broadcast[data-phase="public"] .award-fill::after {padding-right:6px}
+}

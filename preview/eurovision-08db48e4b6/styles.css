@@ -34,7 +34,6 @@ dialog{background:#151e29;color:#e6ebf0;max-width:600px;width:calc(100% - 32px);
 .row-body .country-name{position:absolute;left:18.6%;right:17%;top:0;bottom:0;display:flex;align-items:center;padding-left:2.2%}
 .row-body .score-total{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:flex-end;width:17%;padding-right:3%}
 .flag-slot{background:#071d2e;box-shadow:inset 0 -1px #44627b66}
-.score-row.public-done .flag-slot{background:#3e9c96}
 .row-shine{width:6%;background:linear-gradient(90deg,#fff0,#fff 35%,#fff 93%,#fff5);box-shadow:-3px 0 8px #ffffff88}
 .row-shine:before{display:none}
 .spark-field{position:absolute;right:40%;top:0;width:1250%;height:100%;background:url('glitter.svg') repeat;background-size:220px 28px;mask-image:linear-gradient(90deg,transparent,#000 75%);pointer-events:none}
@@ -52,7 +51,6 @@ dialog{background:#151e29;color:#e6ebf0;max-width:600px;width:calc(100% - 32px);
 .row-body{background:linear-gradient(100deg,#081c30,#0c2039);box-shadow:inset 0 -1px #506b8c40}
 .flag-slot{background:#081c30;box-shadow:none}
 .award-fill,.score-row.public-done .row-body{background:linear-gradient(100deg,#408e91,#367789 54%,#3e587d)}
-.score-row.public-done .flag-slot{background:#408e91}
 .score-row.twelve .award-fill,.score-row.public-active .award-fill{background:linear-gradient(100deg,#c900bd,#a400a0 50%,#830183)}
 .award-tile{background:linear-gradient(100deg,#87d7cd,#6bb9c1)}
 .score-row.twelve .award-tile,.score-row.public-active .award-tile{background:linear-gradient(100deg,#df00ce,#c300b7)}

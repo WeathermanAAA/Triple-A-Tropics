@@ -37,14 +37,21 @@
     ];
   }
   function shape(t,dimensions){
-    const {startHeight,endHeight,endWidth}=dimensions;
-    const rise=smooth((t-.14)/.38),fall=1-smooth((t-.59)/.41),turn=rise*fall;
+    const {startHeight,startWidth=startHeight,endHeight,endWidth}=dimensions;
+    const rise=smooth((t-.13)/.37),fall=1-smooth((t-.61)/.35),turn=rise*fall;
     const yaw=turn*Math.PI/4,pitch=-turn*Math.PI/4;
     // The original grows into a clear cube; it does not spin the number
     // edge-on. Its numerals stay readable on a separately facing glass plane.
-    const unit=lerp(startHeight,endHeight,t)+startHeight*.47*Math.sin(Math.PI*t)**1.4;
-    const aspect=lerp(1,endWidth/endHeight,smooth((t-.7)/.3));
-    const depth=lerp(.035,1,turn),cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+    // 1.82–2.46 of the close study. Peak silhouette is about 142 × 173
+    // for a 70px tray tile. The side facets remain open past halfway, then
+    // flatten before the pane eases into the narrower scoreboard slot.
+    const growth=smooth(t/.52)*(1-smooth((t-.52)/.45));
+    // Large-font and scrolling layouts keep the destination row at 31px.
+    // Limit the extra lift there rather than clipping the cube at its peak.
+    const lift=Math.min(startHeight*.545,Math.max(0,2.17*endHeight-(startHeight+endHeight)/2));
+    const unit=lerp(startHeight,endHeight,smooth(t))+lift*growth;
+    const aspect=lerp(lerp(startWidth/startHeight,1,rise),endWidth/endHeight,smooth((t-.78)/.22));
+    const depth=turn,cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
     const vertices=corners.map(([a,b,c])=>{
       const x=a*unit*aspect/2,y=b*unit/2,z=c*unit*depth/2;
       const rx=x*cy+z*sy,rz=-x*sy+z*cy;
@@ -52,7 +59,10 @@
       const perspective=1/(1-zz/(startHeight*12));
       return [rx*perspective,ry*perspective];
     });
-    const tilt=t<.5?16*Math.sin(Math.PI*t/.5):0;
+    // The leading edge tips clockwise, levels out as the cube opens,
+    // and counter-rolls a little at the trailing edge before docking.
+    const tilt=18*smooth((t-.035)/.27)*(1-smooth((t-.33)/.18))
+      -9*smooth((t-.54)/.19)*(1-smooth((t-.73)/.21));
     return {vertices,unit,aspect,turn,tilt};
   }
   function tracks(dimensions){
@@ -69,13 +79,14 @@
     const edgeStart=layers.length;
     for(let i=0;i<edges.length;i++)layers.push({name:'edge',color:i<4?'#638dff':'#80fff9',frames:[]});
     const rotation=[],number=[],window=[],flare=[];
+    const shine=t=>smooth((t-.07)/.18)*(1-smooth((t-.31)/.17));
     for(let frame=0;frame<=38;frame++){
       const t=frame/38,offset=t,{vertices,unit,aspect,turn,tilt}=shape(t,dimensions);
       faces.forEach((f,i)=>layers[i].frames.push({clipPath:polygon(f.indices.map(index=>vertices[index])),opacity:f.alpha*(.35+.65*turn),offset}));
       faces.forEach((f,i)=>{
         const quad=f.indices.map(index=>vertices[index]);
         const center=quad.reduce((p,q)=>[p[0]+q[0]/4,p[1]+q[1]/4],[0,0]);
-        const inner=quad.map(p=>[lerp(center[0],p[0],.86),lerp(center[1],p[1],.86)]);
+        const inner=quad.map(p=>[lerp(center[0],p[0],.88),lerp(center[1],p[1],.88)]);
         for(let edge=0;edge<4;edge++){
           const next=(edge+1)%4;
           layers[bevelStart+i*4+edge].frames.push({clipPath:polygon([quad[edge],quad[next],inner[next],inner[edge]]),opacity:turn*[.28,.82,.24,.65][(edge+i)%4],offset});
@@ -85,20 +96,26 @@
         const quad=faces[faceIndex].indices.map(index=>vertices[index]);
         const center=quad.reduce((p,q)=>[p[0]+q[0]/4,p[1]+q[1]/4],[0,0]);
         const a=quad[i],b=quad[(i+1)%4],c=quad[(i+3)%4];
-        layers[glintStart+i].frames.push({clipPath:polygon([a,[lerp(a[0],b[0],.55),lerp(a[1],b[1],.55)],center,[lerp(a[0],c[0],.48),lerp(a[1],c[1],.48)]]),opacity:turn*.68,offset});
+        // The specular reflection migrates from the upper to lower
+        // bevel as the cube approaches. Keep it attached to each face.
+        const gleam=Math.cos(Math.PI*(t-.42-.16*i))**8;
+        const reach=.38+.4*gleam;
+        layers[glintStart+i].frames.push({clipPath:polygon([a,[lerp(a[0],b[0],reach),lerp(a[1],b[1],reach)],center,[lerp(a[0],c[0],reach),lerp(a[1],c[1],reach)]]),opacity:turn*(.27+.55*gleam),offset});
       });
       edges.forEach(([a,b],i)=>{
         const p=vertices[a],q=vertices[b],dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy)||1;
         const thickness=unit*.009,nx=-dy/length*thickness,ny=dx/length*thickness;
-        layers[edgeStart+i].frames.push({clipPath:polygon([[p[0]+nx,p[1]+ny],[q[0]+nx,q[1]+ny],[q[0]-nx,q[1]-ny],[p[0]-nx,p[1]-ny]]),opacity:.2+.3*turn,offset});
+        layers[edgeStart+i].frames.push({clipPath:polygon([[p[0]+nx,p[1]+ny],[q[0]+nx,q[1]+ny],[q[0]-nx,q[1]-ny],[p[0]-nx,p[1]-ny]]),opacity:.57*turn,offset});
       });
       rotation.push({transform:`rotate(${round(tilt)}deg)`,offset});
-      number.push({transform:`scale(${round(unit/endHeight*(1-.04*turn))})`,offset});
+      // End the number at the same 57%-of-height em used by the badge.
+      // The figure stays in front of the internal, receding glass plane.
+      number.push({transform:`scale(${round(unit/endHeight*(1-.08*turn))})`,offset});
       window.push({transform:`scale(${round(unit*aspect/endWidth*(1+.02*turn))},${round(unit/endHeight*(1+.02*turn))})`,opacity:1,offset});
       // A broad specular face rolls across the glass early in the flight,
       // then clears before the fully opened crystal approaches the recipient.
-      const shine=smooth((t-.08)/.12)*(1-smooth((t-.35)/.2));
-      flare.push({transform:`scale(${round(unit*aspect/endWidth)},${round(unit/endHeight)})`,opacity:shine*.84,offset});
+      const glint=shine(t);
+      flare.push({transform:`scale(${round(unit*aspect/endWidth)},${round(unit/endHeight)})`,opacity:glint*.85,offset});
     }
     return {layers,rotation,number,window,flare};
   }

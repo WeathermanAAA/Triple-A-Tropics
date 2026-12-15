@@ -7,13 +7,19 @@
   // Dialogue is shortened; tile, panel and ranking phases remain independent.
   const timing=Object.freeze({intro:1000,smallFlight:1760,stagger:80,listDelay:440,listIn:640,
     hostOut:320,smallRead:1000,expand:1080,anticipate:360,flight:1120,fill:200,read:160,
-    move:840,neighborMove:840,hold:600,settle:400,retire:440,easing:'cubic-bezier(.35,0,.35,1)'});
+    move:840,neighborMove:840,hold:600,settle:400,retire:440,
+    listEasing:'cubic-bezier(.35,0,.35,1)',easing:'cubic-bezier(.38,.32,.8,.85)'});
   const smooth=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
+  // Normalised centres of the eight leaving the tray and settling on
+  // F.Y.R. Macedonia. Keep 29 sample positions on the shared 1120ms cue.
+  const goldFlight=[0,.012,.028,.055,.097,.155,.232,.325,.43,.536,.624,
+    .701,.771,.825,.866,.9,.929,.945,.963,.977,.991,.996,1,1,1,1,1,1,1];
   function flightFrames(start,end,small=false){
     const sx=start.left+start.width/2,sy=start.top+start.height/2,ex=end.left+end.width/2,ey=end.top+end.height/2;
     const frames=[];
     for(let i=0;i<=28;i++){
-      const t=i/28,p=smooth(Math.min(1,t/(small?.86:.70))),settle=smooth(Math.max(0,(t-(small?.86:.82))/(small?.14:.18)));
+      const t=i/28,p=small?smooth(Math.min(1,t/.86)):goldFlight[i];
+      const settle=t===1?1:smooth(Math.max(0,(t-.86)/.14));
       // The face stays upright and tray-sized through the bright crossing,
       // then contracts onto the flag inlet. No rotating or squashed lettering.
       const x=(lerp(sx,ex,p)-ex)/end.width*100,y=(lerp(sy,ey,p)-ey)/end.height*100;
@@ -23,6 +29,12 @@
   }
   function rowFrames(track,from,to,mobile){return [{transform:track.transformAt(from,mobile)},{transform:track.transformAt(to,mobile)}];}
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){return rowFrames(track,oldIndex,newIndex,mobile);}
+  function rankLightFrames(){
+    // Only light the gold material, keeping the live name and score sharp.
+    return [{filter:'brightness(1)',offset:0},{filter:'brightness(1.13)',offset:.18},
+      {filter:'brightness(1.24)',offset:.42},{filter:'brightness(1.15)',offset:.73},
+      {filter:'brightness(1)',offset:1}];
+  }
   // Monotone cubic interpolation keeps measured poses smooth without overshoot.
   function at(poses,t,column){
     let i=0;while(i<poses.length-2&&t>poses[i+1][0])i++;
@@ -75,5 +87,5 @@
     }
     incoming[incoming.length-1].clipPath='inset(0)';return {incoming,outgoing};
   }
-  return Object.freeze({timing,flightFrames,smallFlightFrames,smallLightFrames,rowFrames,neighborFrames,panelFrames});
+  return Object.freeze({timing,flightFrames,smallFlightFrames,smallLightFrames,rowFrames,neighborFrames,panelFrames,rankLightFrames});
 });

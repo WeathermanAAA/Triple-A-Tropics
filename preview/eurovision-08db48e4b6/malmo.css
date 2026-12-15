@@ -8,10 +8,10 @@
 [data-theme="2013"] .scoreboard{position:absolute;left:14.453125%;top:11.666667%;width:46.5625%;height:66.805556%;overflow:clip;background:none;border:0;border-radius:0}
 [data-theme="2013"] .score-row{border:0;border-radius:0;background:none;box-shadow:none;color:#efffff}
 [data-theme="2013"] .row-body{inset:0;box-shadow:none;overflow:hidden}
-[data-theme="2013"] .row-body::after{content:"";position:absolute;inset:auto 0 0;height:.08cqw;background:linear-gradient(90deg,#7db3bd44,transparent 87%);pointer-events:none}
-[data-theme="2013"] .row-body .country-name{left:18.7%;padding:0;font-size:1.40625cqw;font-weight:500;letter-spacing:-.015cqw;line-height:1;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme="2013"] .row-body::after{content:"";position:absolute;inset:auto 0 0;height:max(1px,.097656cqw);background:linear-gradient(90deg,transparent 0%,#8ab8bf29 12%,#89bec249 34%,#8bbac152 65%,transparent 91%);pointer-events:none}
+[data-theme="2013"] .row-body .country-name{left:19.047619%;right:15.65%;padding:0;font-size:1.40625cqw;font-weight:500;letter-spacing:-.015cqw;line-height:1;transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-theme="2013"] .score-row[data-country="ba"] .country-name{font-size:1.15cqw}
-[data-theme="2013"] .row-body .score-total{right:2%;width:12%;padding:0;font:400 1.40625cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+[data-theme="2013"] .row-body .score-total{right:2.4%;width:13%;padding:0;font:400 1.40625cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
 [data-theme="2013"] .flag-slot{width:15.306122%;height:100%;background:none;box-shadow:none;overflow:hidden}
 [data-theme="2013"] .flag-slot .flag-image{border:0;border-radius:0}
 [data-theme="2013"] .flag-slot::after{content:"";position:absolute;pointer-events:none}
@@ -20,7 +20,6 @@
 [data-theme="2013"] .score-row .award-fill{box-shadow:none}
 
 [data-theme="2013"] .score-row.public-done .flag-slot{background:none}
-[data-theme="2013"] .malmo-shimmer{position:absolute;inset:0;transform:translateX(-100%);pointer-events:none;z-index:4}
 [data-theme="2013"] .on-air{position:absolute;left:62.5%;top:12.5%;width:22.65625%;height:65.555556%;display:block;z-index:6;overflow:hidden;background:none}
 [data-theme="2013"] .country-card{position:absolute;inset:0 0 auto;padding:0;border:0;border-radius:0;background:#00141a}
 [data-theme="2013"] .country-caption{position:absolute;display:flex;align-items:center;justify-content:center;padding:0 .4cqw;background:linear-gradient(90deg,transparent,#25536599 30%,#31627499 65%,transparent);line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -29,7 +28,7 @@
 [data-theme="2013"] .points-tray{position:absolute;left:14.453125%;top:82.222222%;width:46.5625%;height:5.555556%;display:flex;padding:0;border:0;border-radius:0;background:none;overflow:visible}
 [data-theme="2013"] .point-chip{width:8.791946%;height:100%;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;font:500 2.1875cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;color:#e8ffff;background:var(--malmo-tile);box-shadow:inset 0 0 .12cqw #b2efff44;transition:none}
 
-[data-theme="2013"] .point-chip.used{opacity:.10}
+[data-theme="2013"] .point-chip.used{opacity:.16}
 
 [data-theme="2013"] .broadcast-progress{position:absolute;left:65.3125%;top:82.777778%;width:16.875%;height:5.555556%;display:flex;flex-direction:column;gap:.65cqw;color:#d5e9ee;font:400 1.25cqw/1 ESC2014Gotham,Montserrat,Arial,sans-serif;white-space:nowrap}
 [data-theme="2013"] .progress-track{display:block;position:relative;order:-1;width:100%;border:0;border-radius:0;background:#14333c;box-shadow:inset 0 .06cqw #000a}
@@ -55,8 +54,8 @@
 [data-theme="2013"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress{left:26.71875%;width:46.5625%;align-items:center}
 [data-theme="2013"] .winner-banner{background:#0d303b;color:#eaffff;border:1px solid #5d9da8;border-radius:0}
 [data-theme="2013"] .winner-banner :is(span,strong){color:#eaffff}
-[data-theme="2013"] .award-tile[data-point-digits="3"]{font-size:1.5cqw}
-[data-theme="2013"] .award-tile[data-point-digits="4"]{font-size:1.15cqw}
+[data-theme="2013"] .score-row .award-tile[data-point-digits="3"]{font-size:1.4453125cqw}
+[data-theme="2013"] .score-row .award-tile[data-point-digits="4"]{font-size:1.09375cqw}
 @media(max-width:650px){
  [data-theme="2013"] .broadcast{padding:22px 14px 68px}
  [data-theme="2013"] :is(.malmo-background,.malmo-hosts,.malmo-host-label,.malmo-inset,.points-tray){display:none!important}
@@ -70,8 +69,8 @@
  [data-theme="2013"] .row-body .country-name,[data-theme="2013"] .score-row[data-country="ba"] .country-name{left:51px;right:46px;font-size:13px;letter-spacing:0}
  [data-theme="2013"] .row-body .score-total{right:5px;width:40px;font-size:16px}
  [data-theme="2013"] .score-row .award-tile{font-size:22px}
- [data-theme="2013"] .award-tile[data-point-digits="3"]{font-size:19px}
- [data-theme="2013"] .award-tile[data-point-digits="4"]{font-size:15px}
+ [data-theme="2013"] .score-row .award-tile[data-point-digits="3"]{font-size:17px}
+ [data-theme="2013"] .score-row .award-tile[data-point-digits="4"]{font-size:13px}
  [data-theme="2013"] .on-air{position:relative;inset:auto;width:100%;height:160px;margin-top:12px}
  [data-theme="2013"] .country-card{inset:0 auto 0 0;width:50%}
  [data-theme="2013"] .country-caption{white-space:normal}
@@ -83,8 +82,8 @@
 /* The source point plates carry a folded diagonal face and a hairline rim. */
 [data-theme="2013"] :is(.malmo-list-badge,.award-tile,.point-chip)::after{content:"";position:absolute;inset:0;pointer-events:none}
 [data-theme="2013"] .point-chip{position:relative}
-[data-theme="2013"] .score-total[data-digits="4"]{font-size:1.12cqw}
-@media(max-width:650px){[data-theme="2013"] .score-total[data-digits="4"]{font-size:14px}}
+[data-theme="2013"] .row-body .score-total[data-digits="4"]{font-size:1.12cqw}
+@media(max-width:650px){[data-theme="2013"] .row-body .score-total[data-digits="4"]{font-size:13px}}
 @media(max-width:650px){
  /* The broadcast poster contains a landscape panel; it must not create a
     horizontal band across the tall phone layout. */
@@ -98,7 +97,12 @@
 [data-theme="2013"] .malmo-list-flag::after{content:"";position:absolute;inset:0;background:linear-gradient(32deg,transparent 49.5%,#ffffff24 50%,#fff0 82%),linear-gradient(90deg,#0005,transparent 6%,transparent 93%,#0005),linear-gradient(#0005,transparent 15%,transparent 82%,#0006);box-shadow:inset 0 .08cqw #b3dfe955,inset 0 -.06cqw #000b;pointer-events:none}
 
 [data-theme="2013"] :is(.malmo-list-badge,.award-tile,.point-chip)::after{clip-path:none;background:linear-gradient(90deg,#001b2977,transparent 7%,transparent 92%,#05283588);box-shadow:inset .09cqw 0 #7caebc66,inset 0 .06cqw #8bbcc155,inset -.08cqw 0 #001e2888,inset 0 -.08cqw #001e2866}
-[data-theme="2013"] .score-row .award-fill{background:linear-gradient(90deg,#417b8b 0%,#417b8b 68%,transparent 95%)}
+/* The fresh high award falls away before the score, then the same
+   glass remains at 30% strength once the plate reappears at its rank. */
+[data-theme="2013"] .score-row .award-fill{
+  background:radial-gradient(ellipse 51% 110% at 43% 118%,#a0dfe622,transparent),
+             linear-gradient(90deg,#337280 8%,#357484 69%,#367687f5 74%,#32718199 80%,#33748550 85%,transparent 92%);
+}
 [data-theme="2013"] .malmo-crystal{transform:none;filter:none;will-change:auto}
 [data-theme="2013"] .broadcast[data-malmo-view="crystal"] :is(.malmo-hosts,.malmo-host-label){display:flex}
 [data-theme="2013"] .broadcast[data-malmo-view="crystal"] .malmo-inset{display:block}
@@ -117,8 +121,6 @@
 [data-theme="2013"] .row-body .country-name,[data-theme="2013"] .malmo-list-name{letter-spacing:0}
 [data-theme="2013"] :is(.point-chip,.malmo-list-badge),[data-theme="2013"] .score-row .award-tile,.flying-tile.malmo-flying{font-weight:400;text-shadow:0 .04cqw .06cqw #001a25aa}
 .flying-tile.malmo-flying{overflow:hidden}
-.malmo-plate-glint{position:absolute;inset:0;pointer-events:none;transform:translateX(-110%)}
-[data-theme="2013"] .malmo-shimmer{background:linear-gradient(115deg,transparent 25%,#a6e3ea66 37%,#c8f5ff88 40%,transparent 52%)}
 [data-theme="2013"] .malmo-hosts{width:46.875%}
 [data-theme="2013"] .malmo-crystal{inset:1.247401% auto auto .167785%;width:100.671141%;height:90.22869%}
 
@@ -127,17 +129,19 @@
 /* A landed plate stays opaque while its separate name/flag layer dissolves in. */
 [data-theme="2013"] .malmo-list-row{background:none}
 [data-theme="2013"] .malmo-list-row::after{display:none}
-[data-theme="2013"] .malmo-list-content{background:linear-gradient(90deg,transparent,#16343e44 24%,transparent 94%)}
+[data-theme="2013"] .malmo-list-content{
+  background:radial-gradient(ellipse 54% 114% at 37% 110%,#45718035,#20445118 63%,transparent);
+}
 [data-theme="2013"] .malmo-list-content::after{content:"";position:absolute;left:0;right:5%;bottom:0}
 [data-theme="2013"] .malmo-list-badge{overflow:hidden;z-index:9}
 
 /* SVT registration: compact flags sit on the bottom of the point plate;
    scoreboard flags sit four source pixels below the bar's top edge. */
 [data-theme="2013"] .malmo-list-row{overflow:visible}
-[data-theme="2013"] .malmo-list-content{inset:20% 0 auto 15.100671%;height:100%;align-items:flex-start;gap:2.766798%}
+[data-theme="2013"] .malmo-list-content{inset:20% 0 auto 15.100671%;height:100%;align-items:flex-start;gap:3.162055%}
 [data-theme="2013"] .malmo-list-flag{width:11.857708%;height:80%}
-[data-theme="2013"] .malmo-list-name{display:flex;align-items:center;height:80%}
-[data-theme="2013"] .malmo-list-content::after{height:.078125cqw;background:linear-gradient(90deg,#a7d7dd66,transparent 90%)}
+[data-theme="2013"] .malmo-list-name{display:flex;align-items:center;flex:1;min-width:0;height:80%}
+[data-theme="2013"] .malmo-list-content::after{height:max(1px,.105cqw);background:linear-gradient(90deg,#92c4ca21,#a7d7dd59 24%,#a7d7dd4d 72%,transparent 89%)}
 [data-theme="2013"] .flag-slot .flag-image{position:absolute;left:0;top:11.111111%;width:100%;height:66.666667%;object-fit:fill}
 [data-theme="2013"] .flag-slot::after{inset:11.111111% 0 22.222222%}
 /* A missing portrait uses a centred flag, never a stretched portrait rectangle. */
@@ -178,24 +182,60 @@
 
 /* Whole-theme registration. Shared theme margins must not move broadcast
    components; use the same glass surface before and after every flight. */
-[data-theme="2013"] .broadcast{--malmo-tile:url('backgrounds/malmo-2013-plate-low.svg');--malmo-bright:url('backgrounds/malmo-2013-plate-high.svg');color:#edf5f5}
-[data-theme="2013"] .row-body .country-name,[data-theme="2013"] .malmo-list-name{font-weight:500;color:#edf5f5}
-[data-theme="2013"] .row-body .country-name{right:13%}
-[data-theme="2013"] .row-body .score-total{color:#edf5f5}
-[data-theme="2013"] .score-row .award-tile{background:var(--malmo-tile) center/100% 100% no-repeat;box-shadow:none;text-shadow:0 .03cqw .06cqw #001a2577}
-[data-theme="2013"] .score-row .award-tile[data-malmo-high="true"],[data-theme="2013"] .score-row.public-active .award-tile{background:var(--malmo-bright) center/100% 100% no-repeat}
-[data-theme="2013"] .point-chip:nth-child(n+8){background:var(--malmo-bright) center/100% 100% no-repeat;box-shadow:none}
+[data-theme="2013"] .broadcast{
+  --malmo-tile:url('backgrounds/malmo-2013-plate-low.svg');
+  --malmo-bright:url('backgrounds/malmo-2013-plate-high.svg');
+  --malmo-low-glass:linear-gradient(141deg,#00444d70,#00565b88 50%,#002d373d),var(--malmo-tile);
+  --malmo-lit-glass:linear-gradient(141deg,#00bfca85,#00deed73 52%,#00ced999),var(--malmo-bright);
+  --malmo-tray-glass:linear-gradient(141deg,#00778073,#00889190 53%,#00899991),var(--malmo-bright);
+  --malmo-reflection:linear-gradient(38deg,transparent 32%,#efffff38 38%,#e9ffffa6 47%,#ffffffca 51%,#b2efff55 57%,transparent 66%);
+  color:#f1ffff;
+}
+[data-theme="2013"] .row-body .country-name,[data-theme="2013"] .malmo-list-name{
+  font-family:ESC2014Gotham,LisbonMontserrat,Montserrat,Arial,sans-serif;
+  font-weight:460;color:#f1ffff;
+}
+[data-theme="2013"] .row-body .score-total{color:#f1ffff}
+@media(min-width:651px){
+  [data-theme="2013"] .row-body :is(.country-name,.score-total){padding-bottom:.105cqw}
+}
+[data-theme="2013"] .score-row .award-tile{box-shadow:none}
+/* Identical material on the launch, flying and landed surfaces. */
+[data-theme="2013"] :is(.point-chip:nth-child(-n+7),.malmo-list-badge),
+[data-theme="2013"] .score-row .award-tile,
+.flying-tile.malmo-flying[data-high="false"]{
+  background-image:var(--malmo-low-glass);background-size:100% 100%;background-repeat:no-repeat;color:#e9ffff;
+}
+[data-theme="2013"] .score-row .award-tile[data-malmo-high="true"],
+[data-theme="2013"] .score-row.public-active .award-tile,
+.flying-tile.malmo-flying[data-high="true"]{
+  background-image:var(--malmo-lit-glass);background-size:100% 100%;background-repeat:no-repeat;box-shadow:none;
+}
+[data-theme="2013"] .point-chip:nth-child(n+8){
+  background-image:var(--malmo-tray-glass);background-size:100% 100%;background-repeat:no-repeat;box-shadow:none;
+}
+[data-theme="2013"] .broadcast:not([data-malmo-view="list"]) .point-chip.malmo-next{
+  background-image:var(--malmo-reflection),var(--malmo-lit-glass);
+  background-size:260% 260%,100% 100%,100% 100%;background-position:100% 0%,center,center;
+}
 [data-theme="2013"] :is(.point-chip,.malmo-list-badge,.award-tile)::after{display:none}
 [data-theme="2013"] .point-chip.malmo-next{box-shadow:none}
-.flying-tile.malmo-flying[data-high="true"]{background:var(--malmo-bright) center/100% 100% no-repeat;box-shadow:none}
-.malmo-plate-glint{background:linear-gradient(130deg,transparent 20%,#e6ffff66 47%,#e8ffffaa 49%,#bcf5ff55 51%,transparent 78%)}
-[data-theme="2013"] .flag-slot::after,[data-theme="2013"] .malmo-list-flag::after{background:linear-gradient(32deg,transparent 49.5%,#ffffff12 50%,transparent 82%),linear-gradient(90deg,#0006,transparent 7%,transparent 93%,#0005),linear-gradient(#0005,transparent 16%,transparent 82%,#0007);box-shadow:inset 0 .055cqw #b4dce844,inset 0 -.055cqw #0008}
+.malmo-plate-glint{
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:var(--malmo-reflection) 0% 100% / 260% 260% no-repeat;
+}
+[data-theme="2013"] .flag-slot::after,[data-theme="2013"] .malmo-list-flag::after{background:linear-gradient(28deg,transparent 49.5%,#ffffff18 50%,transparent 82%),linear-gradient(90deg,#0008,transparent 8%,transparent 92%,#0006),linear-gradient(#0008,transparent 18%,transparent 81%,#0008);box-shadow:inset 0 .055cqw #b4dce844,inset 0 -.055cqw #0008}
 [data-theme="2013"] .country-card{height:91.525424%;margin:0}
 [data-theme="2013"] .country-caption{inset:91.525424% 0 0;margin:0;min-height:0;font-size:1.40625cqw;font-weight:500}
 [data-theme="2013"] .malmo-host-label{font-size:1.40625cqw;font-weight:500}
 [data-theme="2013"] .progress-track{margin:0;height:.3125cqw}
-[data-theme="2013"] .row-body{background:linear-gradient(90deg,#09252d88,transparent 94%)}
-[data-theme="2013"] .score-row.public-done .row-body{background:linear-gradient(90deg,#163b46aa,transparent 94%)}
+[data-theme="2013"] .row-body{
+  background:radial-gradient(ellipse 52% 112% at 44% 115%,#28465146,#10303918 66%,transparent);
+}
+[data-theme="2013"] .score-row.public-done .row-body{
+  background:radial-gradient(ellipse 52% 112% at 44% 115%,#6db5bf22,transparent),
+             linear-gradient(90deg,#163945,#184452 68%,#0b2a32 94%);
+}
 @media(max-width:650px){
  [data-theme="2013"] .country-card{height:100%}
  [data-theme="2013"] .country-caption{inset:0 4% 0 53%;font-size:21px}
@@ -206,7 +246,6 @@
    Glass-only textures may be source resolution; lettering never is. */
 [data-theme="2013"] .malmo-list{z-index:2}
 [data-theme="2013"] .malmo-crystal{z-index:1}
-[data-theme="2013"] :is(.point-chip:nth-child(-n+7),.malmo-list-badge),.flying-tile.malmo-flying[data-high="false"]{background:var(--malmo-tile) center/100% 100% no-repeat;color:#e9ffff}
 [data-theme="2013"] :is(.point-chip,.malmo-list-badge,.award-tile),.flying-tile.malmo-flying{text-shadow:none}
 /* Release resting text from persistent GPU textures; active WAAPI motion
    promotes only the surfaces it needs. This also avoids fractional resampling. */

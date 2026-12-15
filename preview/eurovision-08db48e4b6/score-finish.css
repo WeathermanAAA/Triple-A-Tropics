@@ -1,0 +1,30 @@
+/* Only the typeset line can condense. The year-specific slot, light sweep,
+   transform, mask and baseline belong to the parent and never change size. */
+.score-ink {
+  display:block;
+  width:max-content;
+  flex:none;
+  white-space:nowrap;
+  transform-origin:left center;
+  pointer-events:none;
+}
+.broadcast :has(> .score-ink){text-overflow:clip}
+
+
+/* Custom finals include territories with names up to 50 characters long.
+   Leave the rank rail clear and keep the points beside the winner. */
+#winnerBanner[data-long-name="true"] #winnerName {
+  min-width:0;
+  font-size:clamp(.98cqw,calc(40cqw / var(--winner-letters)),1.5cqw);
+  line-height:1.03;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+#winnerBanner[data-long-name="true"] #winnerInfo {flex-shrink:0}
+@media(max-width:650px){
+  #winnerBanner[data-long-name="true"] #winnerName {
+    font-size:clamp(11px,calc(315px / var(--winner-letters)),16px);
+  }
+  #winnerBanner[data-long-name="true"] #winnerInfo {flex-shrink:1}
+}

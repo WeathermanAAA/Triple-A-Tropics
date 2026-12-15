@@ -83,7 +83,14 @@
       {transform:'rotateX(-90deg)',visibility:'hidden',offset:end},
       {transform:'rotateX(-90deg)',visibility:'hidden',offset:1}];
     const outgoing=[{opacity:1,offset:0},{opacity:1,offset:start},{opacity:0,offset:at(.12)},{opacity:0,offset:1}];
-    const shade=[{opacity:0,offset:0},{opacity:0,offset:start},{opacity:.26,offset:at(.55)},{opacity:.46,offset:end},{opacity:.46,offset:1}];
+    // At 28.56 the neighbouring blade is already shading the left edge of
+    // the next silver face. The dark seam grows with the exposed side, then
+    // thins again as the old face turns edge-on. Keep this on the vote clock.
+    const lead=Math.min(start,fold.stagger/timing.fold),edge=index===0?.42:1;
+    const shade=[{opacity:0,offset:0},{opacity:0,offset:start-lead},
+      {opacity:lead?.23:0,offset:start},{opacity:.52*edge,offset:at(.26)},
+      {opacity:.78*edge,offset:at(.51)},{opacity:.54*edge,offset:at(.78)},
+      {opacity:.3*edge,offset:end},{opacity:.3*edge,offset:1}];
     return {rotation,outgoing,shade};
   }
   function boardRevealFrames(){

@@ -4,7 +4,7 @@
   'use strict';
   const timing=Object.freeze({cover:760,clear:1080,entry:1200,stagger:96,columnDelay:180,read:760,settle:160,twelve:1760,count:240,awardRead:640,destination:1320,hold:260,retire:360});
   const publicTiming=Object.freeze({read:550,badge:520,count:650,awardRead:600,hold:600,retire:500});
-  const palette=Object.freeze({purple:'#481582',pink:'#be27ba',lime:'#e6ff54',cyan:'#4ae5d4'});
+  const palette=Object.freeze({purple:'#4b1587',pink:'#be2bb9',lime:'#d8ffdb',cyan:'#4ae5d4'});
   const curtainColours=Object.freeze([['#d7ab4c','#e9e021','#edb151'],['#ece21e','#eec140','#f07e88'],['#efcd36','#f18d76','#ef48ba'],['#f29b6e','#f555b5','#ee32c5'],['#f0679d','#ef2bd5','#f04297'],['#f034d1','#f13ea6','#f15467'],['#f039b5','#f14f78','#f16738'],['#4484cb','#5447b9','#611dae'],['#5055bb','#631fb0','#583fb7'],['#6025b1','#5b30b5','#486ec1'],['#5e23af','#515dc1','#3d9bd1'],['#554fbd','#468bcc','#30c8dd'],['#4581c9','#31bdd6','#59d5b0'],['#34b0d2','#49d4bf','#8cdc7d']].map(Object.freeze));
   // Column edges measured in the fully covered 77.20s frame (1920px source).
   const curtainWidths=Object.freeze([105,115,126,137,147,159,179,163,158,147,138,126,114,106]);
@@ -27,8 +27,16 @@
     const start=index*(clearing?64:45)/duration,end=(index*(clearing?64:45)+(clearing?248:175))/duration;
     // Every column is fully opaque at the handoff; the new jury is never seen
     // through the cover. Broad overlapping fades create the soft clearing edge.
-    const points=[...new Set([0,start,end,1])].sort((a,b)=>a-b);
-    return points.map(offset=>({offset,opacity:clearing?1-Math.max(0,Math.min(1,(offset-start)/(end-start))):Math.max(0,Math.min(1,(offset-start)/(end-start))),transform:offset===0?from:offset===1?to:paneTransform(index,(clearing?curtainWidths:Array(14).fill(1920/14)).map((w,i)=>w+((clearing?curtainClearWidths:curtainWidths)[i]-w)*offset))}));
+    // WAAPI interpolates each property independently. Only the opacity
+    // envelope is staggered. All fourteen columns brake and turn together
+    // at the covered frame, keeping adjacent edges in exact registration.
+    const before=clearing?1:0,after=1-before;
+    const easing=clearing?'cubic-bezier(.333333,0,.666667,.666667)':'cubic-bezier(.333333,.333333,.666667,1)';
+    const frames=[{offset:0,opacity:before,transform:from,easing}];
+    if(start>0)frames.push({offset:start,opacity:before});
+    if(end<1)frames.push({offset:end,opacity:after});
+    frames.push({offset:1,opacity:after,transform:to});
+    return frames;
   }
   function curtainColourFrames(phase){
     const start=phase===1?.60:phase===2?0:.28,end=phase===1?1:phase===2?.28:.80;

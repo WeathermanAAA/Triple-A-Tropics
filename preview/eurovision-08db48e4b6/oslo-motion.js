@@ -8,7 +8,7 @@
     smallStart:940,smallFlight:600,stagger:55,smallRead:1100,badgeOut:320,badgeStagger:40,
     fold:440,foldStagger:40,boardIn:240,boardStagger:20,
     anticipate:320,flight:1200,land:400,read:80,move:520,neighborMove:520,
-    hold:720,retire:600,easing:'cubic-bezier(.25,.1,.35,1)'});
+    hold:720,retire:600,easing:'linear'});
   const lerp=(a,b,t)=>a+(b-a)*t;
   // Shape-preserving cubic interpolation through the source's 25fps samples.
   // Shared tangents avoid a velocity corner at each measured landmark.
@@ -32,14 +32,16 @@
   // not a separate hooked arc on every disc. Shared measured acceleration
   // keeps the wave together, with approximately 55ms between departures.
   const pinkTravel=curve([0,.01884,.08761,.20334,.35265,.51793,.68023,.82143,.92628,.9852,1]);
-  function flightFrames(start,end,board,small=false){
+  function flightFrames(start,end,board,small=false,maxDip=Infinity){
     const sx=start.left+start.width/2,sy=start.top+start.height/2;
     const ex=end.left+end.width/2,ey=end.top+end.height/2;
     // Gold starts left immediately, dips only slightly, then curls upward.
     // Scale the dip independently so low-ranked/custom recipients still get
     // the same shallow arc instead of reversing it above the starting disc.
+    // An optional bound keeps the underside of the arc in a custom safe area.
+    const distance=Math.min(Math.max(Math.abs(ey-sy),board.height*.24),maxDip / -Math.min(...goldY));
     const goldHeight=curve(goldY.map(p=>sy+(ey-sy)*Math.max(0,p)
-      +Math.max(Math.abs(ey-sy),board.height*.24)*Math.max(0,-p)));
+      +distance*Math.max(0,-p)));
     return Array.from({length:61},(_,i)=>{
       const t=i/60,p=t*t*(3-2*t);
       const x=lerp(sx,ex,small?pinkTravel(t):goldX(t));
@@ -49,18 +51,26 @@
       return {offset:t,transform:`translate3d(${(x-ex)/end.width*100}%,${(y-ey)/end.height*100}%,0) scale(${rx},${ry})`};
     });
   }
-  function plateFrames(incoming=true){return incoming?
-    [{transform:'perspective(900px) rotateX(-88deg) scaleX(.98)',opacity:0,offset:0},
-      {opacity:1,offset:.2},
-      {transform:'perspective(900px) rotateX(0deg)',opacity:1,offset:1}]:
-    [{transform:'perspective(900px) rotateX(0deg) translateY(0)',opacity:1,offset:0},
-      {transform:'perspective(900px) rotateX(28deg) translateY(-4%) scaleX(.995)',opacity:1,offset:.3},
-      {transform:'perspective(900px) rotateX(72deg) translateY(-12%) scaleX(.985)',opacity:.7,offset:.75},
-      {transform:'perspective(900px) rotateX(90deg) translateY(-16%) scaleX(.98)',opacity:0,offset:1}];}
+  function plateFrames(incoming=true){
+    // Both turns show the lower lip towards camera. Scale the lens with
+    // the broadcast frame so the near edge stays put in a narrow preview.
+    const turn=(offset,angle,opacity)=>({offset,opacity,
+      transform:`perspective(90cqw) rotateX(${angle}deg)`});
+    if(incoming)return [turn(0,89,0),turn(.26,64,.84),turn(.55,32,1),turn(1,0,1)];
+    return [turn(0,0,1),turn(.2,17,1),turn(.375,39,1),turn(.545,64,.94),
+      turn(.68,79,.73),turn(.82,88,.38),turn(1,90,0)];
+  }
   function rowFrames(track,from,to,mobile){
-    // The illuminated complete row travels, including its name and total.
-    // Column crossings wrap vertically at the board edges.
-    return track.buildTileFrames(from,to,mobile);
+    const path=track.buildTileFrames(from,to,mobile);
+    if(mobile||from===to||path.length!==2)return path;
+    // 9052.68–9053.20: the gold eight leaves the column by ~10px to
+    // pass in front. Its vertical speed and the displaced rows are nearly
+    // uniform. Only bow the independent horizontal axis on a direct pass.
+    const bow=Math.min(10,5*Math.abs(to-from))/474*100;
+    return [{...path[0],translate:'none'},...Array.from({length:12},(_,i)=>{
+      const offset=(i+1)/13;
+      return {offset,translate:`${-bow*Math.sin(Math.PI*offset)}%`};
+    }),{...path[1],translate:'none'}];
   }
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){
     return track.buildTileFrames(oldIndex,newIndex,mobile);

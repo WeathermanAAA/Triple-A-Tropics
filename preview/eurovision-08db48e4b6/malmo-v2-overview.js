@@ -24,11 +24,11 @@
     [285,352,94,71.6,1008,99,72.8],[288,350,92,71.5,1008,95,72.3],
     [294,350,92,71.15,1008,92,71.6],[297,350,92,71.5,1008,92,71.5]
   ];
-  function camera(f,right) {
+  function camera(f,right,poses) {
     const i=right?4:1;
     let j=1;
-    while(j<push.length-1&&push[j][0]<f)j++;
-    const a=push[j-1],b=push[j];
+    while(j<poses.length-1&&poses[j][0]<f)j++;
+    const a=poses[j-1],b=poses[j];
     const k=Math.max(0,Math.min(1,(f-a[0])/(b[0]-a[0])));
     return [i,i+1,i+2].map(n=>a[n]+(b[n]-a[n])*k);
   }
@@ -60,40 +60,47 @@
 
   // Near edge-on, linear interpolation of rotation and scale moves the
   // hinge off the end cap. Sample that short part of the turn more closely.
-  const turnKeys=unfold.flatMap((pose,i)=>{
-    if(i>=6)return [pose];
-    return [0,.25,.5,.75].map(t=>pose.map((v,j)=>v+t*(unfold[i+1][j]-v)));
-  });
-  const plateFrames=path(turnKeys,plate);
+  // Trace the shared edge in source space, then project the blue
+  // surface and white end from the same x, top, height and cap width.
+  function entrance(trace) {
+    const caps=[66,65,55,45,20,10,4,0];
+    const turn=trace(unfold.map((pose,i)=>[...pose,caps[i]||0]),4);
+    return {
+      push:trace(push),
+      plate:path(turn,plate),
+      end:turn.filter(([f])=>f>=298&&f<=304)
+        .map(([f,,,,r,y,h,w])=>[f,r-304,y-82,w,h,0,0]),
+      pearl:path(trace([[300,100,0],[301,95.3,.95],[302,92,.89],[303,88.6,.85],
+        [304,83.7,.8],[305,76.1,.75],[306,44.6,.61],[307,13.5,.24],[309,0,0]]),
+        (x,opacity)=>({transform:'translateX('+x+'%)',opacity}))
+    };
+  }
 
-  function ranks(slot,right,lag) {
+  function ranks(slot,right,lag,poses) {
     const keys=[];
     const sample=(f,dx,dy,w,h,tail,rise)=>{
-      const [x,y,pitch]=camera(f+lag,right);
+      const [x,y,pitch]=camera(f+lag,right,poses.push);
       keys.push([f,x-(right?962:304)+dx,y-82+(pitch-71.5)*slot+dy,w,h,tail,rise]);
     };
     for(const a of [[246,54,-43,1,6,60,30],[249,42,-43,6,11,68,26],
       [250,34,-44,13,17,73,27],[251,9,-45,38,40,82,15],[252,0,0,48,52,85,-60]])sample(...a);
     // Absolute frame numbers prevent the two columns zooming out of sync.
-    const stops=new Set([253,257,289,...push.map(([at])=>at-lag).filter(f=>f>253&&f<289)]);
+    const stops=new Set([253,257,289,...poses.push.map(([at])=>at-lag).filter(f=>f>253&&f<289)]);
     for(const f of [...stops].sort((a,b)=>a-b)){
-      const k=Math.max(0,Math.min(1,(camera(f+lag,right)[2]-57)/14.5));
+      const k=Math.max(0,Math.min(1,(camera(f+lag,right,poses.push)[2]-57)/14.5));
       sample(f,0,0,54+12*k,51+13*k,91+22*k,-72+52*k);
     }
     for(const [f,x,tail] of [[292,357,110],[294,363,104],[295,371,99],[296,387,83],[297,418,39]]){
       sample(f,x-350,0,66,65,tail,-20);
     }
-    for(const [i,[f,,,,r,y,h]] of unfold.slice(1,8).entries()){
-      keys.push([f,r-304,y-82,[65,55,45,20,10,4,0][i],h,0,0]);
-    }
-    return keys;
+    return keys.concat(poses.end);
   }
 
-  function geometry({row,layer,play,body},rank,slot,right,lag){
+  function geometry({row,layer,play,body},rank,slot,right,lag,poses){
     const side=layer(row,'rank-side'),light=layer(side,'rank-reflection');
     const face=layer(row,'rank-end',String(rank)),tab=layer(row,'rank-tab');
     const flag=row.querySelector('.flag-slot'),pearl=layer(body,'rank-pearl');
-    const keys=ranks(slot,right,lag);
+    const keys=ranks(slot,right,lag,poses);
     const back=keys.filter(([f])=>f<=298);
     // The far end of the box is narrower. Change its angle within
     // the moving bank while keeping its near edge behind the number.
@@ -112,9 +119,8 @@
       play(light,16,50,path([[262,0,-100],[266,.22,-85],[269,.87,-53],[274,.94,0],
         [278,.83,0],[281,.62,0],[286,.43,0],[291,.2,0],[296,0,0]],
         (opacity,x)=>({opacity,transform:'translateX('+x+'%)'}))),
-      play(body,51,73,plateFrames),
-      play(pearl,54,63,path([[300,100,0],[301,94,.95],[304,83,.8],[305,77,.75],
-        [306,44,.61],[307,16,.24],[309,0,0]],(x,opacity)=>({transform:'translateX('+x+'%)',opacity}))),
+      play(body,51,73,poses.plate),
+      play(pearl,54,63,poses.pearl),
       // Follow the moving hinge. Sweden's cross emerges at x324, swings
       // out to x306, then recoils 5px as the reverse side folds away.
       play(tab,71,109,path([[317,0],[319,11],[321,17],[325,23],[328,27],
@@ -161,7 +167,7 @@
   }
 
   async function enter(rows,clock,progress,motion){
-    const split=Math.ceil(rows.length/2);
+    const split=Math.ceil(rows.length/2),poses=entrance(motion.trace);
     const jobs=rows.map((row,i)=>{
       const slot=i%split,right=i>=split,lag=slot+(right?7:0);
       // The long side of each rank passes behind the number above it.
@@ -169,7 +175,7 @@
       const z=row.style.zIndex;
       row.style.zIndex=String(split-slot);
       row.classList.add('mv2-overview-entering');
-      return motion.overviewRow(row,clock,lag,fx=>geometry(fx,i+1,slot,right,lag))
+      return motion.overviewRow(row,clock,lag,fx=>geometry(fx,i+1,slot,right,lag,poses))
         .finally(()=>{
           row.classList.remove('mv2-overview-entering');
           row.style.zIndex=z;
