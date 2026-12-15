@@ -12,6 +12,14 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   --bv2-cap:linear-gradient(#5b498a,#e9e4f0 3%,#e5dfec 7%,#e0d9eb 14%,#d4cce5 25%,#d0c7e0 50%,#cec6e0 76%,#c1b7d8 96%,#bcb0dd);
   background:#262037;color:white;isolation:isolate;font-family:var(--bv2-sans);
 }
+/* The wide shot has its own brighter lighting. Median unlettered samples
+   from f400–750, including the reflected strip below the 45th scanline.
+   Keep these on the stage so that the entrance masks match the live bars. */
+[data-theme="2025-v2"] .broadcast[data-bv2-view="overview"]{
+  --bv2-bar:linear-gradient(#7322b0,#7c1cc1 3%,#781cbc 7%,#751bb9 12%,#6d19b3 24%,#5f16a5 49%,#561299 76%,#5b14a4 89%,#6217b3 98%,#5e1ba2);
+  --bv2-blue:linear-gradient(#519dc1,#56a0c4 2%,#519ac4 7%,#498dc0 24%,#4382ba 49%,#3b70b2 76%,#3f7bbb 89%,#4888c4 98%,#4586c2);
+  --bv2-cap:linear-gradient(#cab5d8,#f3edf9 3%,#efe8f5 12%,#e6dfef 24%,#e2dbef 34%,#e2dbef 76%,#ded6ec 89%,#d2c6e7 98%,#d0c0e4);
+}
 [data-theme="2025-v2"] :is(.sky-lines,.broadcast-top,.broadcast-panel,.on-air,.row-shine,.row-flag),
 [data-theme="2025-v2"] .broadcast .broadcast-bottom{display:none}
 [data-theme="2025-v2"] .broadcast .broadcast-content{

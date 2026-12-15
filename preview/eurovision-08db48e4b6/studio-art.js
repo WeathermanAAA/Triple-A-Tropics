@@ -4,7 +4,6 @@
   'use strict';
 
   const frame = 1001 / 30;
-  const squareFlags = new Set(['au','dk','fi','gb','gr','il','is','mk','mt','no','se']);
   function add(parent, cls, text, tag='div') {
     const el = document.createElement(tag);
     el.className = cls;
@@ -125,7 +124,6 @@
     const {record, finish, duration} = shot(time,mix.hold,84*frame,108*frame,193*frame);
     const map = add(intro,'ts-mv-map');
     map.dataset.theme = '2024-v2';
-    const folder = squareFlags.has(voter.id) ? 'flags-2024-v2' : 'flags-2021';
     const voters = (scene.voterIds || scene.order).map(id=>({id}));
     // The native map registers its full camera, caption and beacon tracks
     // synchronously. The two coastline plates decode into this scene alone.
@@ -134,7 +132,7 @@
       return true;
     }};
     root.ESCMalmoV2Map.open(voter,recorder,root.ESCLiverpoolV2Geography,colours,
-      folder + '/' + voter.id + '.svg',voters,map);
+      root.ESCFlags.board('2024-v2',voter.id),voters,map);
     time.fade(intro,0,1,0,frame*4);
     time.fade(intro,1,0,duration-frame*6,frame*6,'forwards');
     return finish();

@@ -9,7 +9,6 @@
     lv2:'LiverpoolV2', mv2:'MalmoV2Bold,Malmo24', bv2:'BaselSans'
   };
   const boards = {lv2:'2023-v2',mv2:'2024-v2',bv2:'2025-v2'};
-  const malmoFlags = new Set(['au','dk','fi','gb','gr','il','is','mk','mt','no','se']);
   const backgrounds = {
     lisbon:['lisbon-2018-loop.mp4','lisbon-2018-broadcast.jpg'],
     stockholm:['stockholm-2016-loop.mp4','stockholm-2016-broadcast.jpg'],
@@ -34,7 +33,7 @@
     const img = add(parent, cls, null, 'img');
     img.alt = '';
     img.draggable = false;
-    img.src = folder + '/' + country.id + '.svg';
+    img.src = root.ESCFlags.source(folder, country.id);
   }
 
   // The three concept boards use different artwork, not one file stretched
@@ -42,7 +41,7 @@
   function boardFlag(surface, entry, style) {
     if (style === 'bv2') return flag(add(surface,'ts-heart'),entry,'flag','flags');
     if (style === 'mv2') return flag(add(surface,'ts-gloss'),entry,'flag',
-      malmoFlags.has(entry.id) ? 'flags-2024-v2' : 'flags-2021');
+      root.ESCFlags.folder('2024-v2',entry.id));
     const folder = style === 'lv2' ? 'flags-2023-v2' : style === 'wide' ? 'flags-2014' : 'flags-2021';
     flag(surface,entry,'flag',folder);
   }

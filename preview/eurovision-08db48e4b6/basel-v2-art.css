@@ -38,6 +38,23 @@
     radial-gradient(ellipse 23% 28% at 95% 23%,#5c18cd,transparent);
   animation:bv2-light 14s ease-in-out infinite alternate;
 }
+/* In the opening wide shot (f400–560) two separate violet bands flank
+   a charcoal gap between columns. The cool and warm side lights reach
+   the middle of the frame, well above the jury shot's lower wash. */
+[data-theme="2025-v2"] [data-bv2-view="overview"] .bv2-wash{
+  background:
+    radial-gradient(ellipse 19% 39% at 2% 66%,#4b0cba 27%,transparent 82%),
+    radial-gradient(ellipse 22% 52% at 20% 7%,#500cc4 24%,transparent 88%),
+    radial-gradient(ellipse 17% 41% at 70% 0%,#500cc4 12%,transparent 90%),
+    radial-gradient(ellipse 20% 41% at 49% 10%,#3b2e57 17%,transparent 95%),
+    linear-gradient(165deg,#342050,#1c1629 58%,#251643 71%,#210d36);
+}
+[data-theme="2025-v2"] [data-bv2-view="overview"] .bv2-wash:before{
+  background:
+    radial-gradient(ellipse 13% 35% at 18% 26%,#3e4697 24%,transparent 92%),
+    radial-gradient(ellipse 16% 28% at 80% 15%,#560dcb 30%,transparent 90%),
+    radial-gradient(ellipse 24% 43% at 81% 55%,#782f57 22%,#703266 46%,transparent 97%);
+}
 @keyframes bv2-light{
   0%{transform:scale(2) translate3d(0,0,0)}
   56%{transform:scale(2) translate3d(-17%,6%,0)}

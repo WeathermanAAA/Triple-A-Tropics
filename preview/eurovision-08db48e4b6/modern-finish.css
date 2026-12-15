@@ -13,31 +13,32 @@
 :is([data-theme="2021"],[data-theme="2023"],[data-theme="2025"]) :is([data-country="fr"],[data-country="it"],[data-country="be"]) {--plate-axis:90deg}
 
 /* NPO 110.00 / 111.20. Rotterdam uses a small shared palette and a
-   10px cross on a 60px tile. Nordic stems are centred at x=20. */
+   10px cross on a 60px tile. Nordic stems are centred at x=20.
+   Keep the near-white flag ink separate from the lavender row fill. */
 [data-theme="2021"] .broadcast {
   --rt-red:#e50004; --rt-blue:#084cc1; --rt-sky:#11cdf3;
-  --rt-yellow:#f4cf14; --rt-green:#0cc157; --rt-white:#fcfcfc;
+  --rt-yellow:#f4cf14; --rt-green:#0cc157; --rt-flag-white:#fcfcfc;
 }
 [data-theme="2021"] [data-country="lt"] {--plate-a:var(--rt-yellow);--plate-b:var(--rt-green);--plate-c:var(--rt-red)}
 [data-theme="2021"] [data-country="be"] {--plate-a:black;--plate-b:var(--rt-yellow);--plate-c:var(--rt-red)}
 [data-theme="2021"] [data-country="de"] {--plate-a:black;--plate-b:var(--rt-red);--plate-c:var(--rt-yellow)}
-[data-theme="2021"] [data-country="fr"] {--plate-a:var(--rt-blue);--plate-b:var(--rt-white);--plate-c:var(--rt-red)}
-[data-theme="2021"] [data-country="it"] {--plate-a:var(--rt-green);--plate-b:var(--rt-white);--plate-c:var(--rt-red)}
-[data-theme="2021"] [data-country="ru"] {--plate-a:var(--rt-white);--plate-b:var(--rt-blue);--plate-c:var(--rt-red)}
-[data-theme="2021"] [data-country="bg"] {--plate-a:var(--rt-white);--plate-b:var(--rt-green);--plate-c:var(--rt-red)}
-[data-theme="2021"] [data-country="nl"] {--plate-a:var(--rt-red);--plate-b:var(--rt-white);--plate-c:var(--rt-blue)}
+[data-theme="2021"] [data-country="fr"] {--plate-a:var(--rt-blue);--plate-b:var(--rt-flag-white);--plate-c:var(--rt-red)}
+[data-theme="2021"] [data-country="it"] {--plate-a:var(--rt-green);--plate-b:var(--rt-flag-white);--plate-c:var(--rt-red)}
+[data-theme="2021"] [data-country="ru"] {--plate-a:var(--rt-flag-white);--plate-b:var(--rt-blue);--plate-c:var(--rt-red)}
+[data-theme="2021"] [data-country="bg"] {--plate-a:var(--rt-flag-white);--plate-b:var(--rt-green);--plate-c:var(--rt-red)}
+[data-theme="2021"] [data-country="nl"] {--plate-a:var(--rt-red);--plate-b:var(--rt-flag-white);--plate-c:var(--rt-blue)}
 [data-theme="2021"] [data-country="ua"] {--plate-art:linear-gradient(var(--rt-sky) 50%,var(--rt-yellow) 50%)}
 [data-theme="2021"] [data-country="ch"] {
   --plate-art:linear-gradient(white,white) center / 50% 16.666667% no-repeat,
               linear-gradient(white,white) center / 16.666667% 50% no-repeat,var(--rt-red);
 }
-[data-theme="2021"] [data-country="fi"] {--rt-base:var(--rt-white);--rt-cross:var(--rt-blue)}
+[data-theme="2021"] [data-country="fi"] {--rt-base:var(--rt-flag-white);--rt-cross:var(--rt-blue)}
 [data-theme="2021"] [data-country="se"] {--rt-base:var(--rt-blue);--rt-cross:var(--rt-yellow)}
 [data-theme="2021"] [data-country="is"] {--rt-base:var(--rt-blue);--rt-stripe:var(--rt-red)}
 [data-theme="2021"] [data-country="no"] {--rt-base:var(--rt-red);--rt-stripe:var(--rt-blue)}
 [data-theme="2021"] :is([data-country="fi"],[data-country="se"],[data-country="is"],[data-country="no"]) {
   --rt-inner:var(--rt-stripe,var(--rt-cross));
-  --rt-outer:var(--rt-cross,var(--rt-white));
+  --rt-outer:var(--rt-cross,var(--rt-flag-white));
   --plate-art:linear-gradient(transparent 45.833333%,var(--rt-inner) 45.833333% 54.166667%,transparent 54.166667%),
               linear-gradient(90deg,transparent 29.166667%,var(--rt-inner) 29.166667% 37.5%,transparent 37.5%),
               linear-gradient(transparent 41.666667%,var(--rt-outer) 41.666667% 58.333333%,transparent 58.333333%),
@@ -56,6 +57,31 @@
 [data-theme="2023"] [data-country="ee"] {--plate-a:#0a76c8;--plate-b:#000;--plate-c:#fdfdfd}
 [data-theme="2023"] [data-country="ua"] {--plate-art:linear-gradient(#0ba8eb 50%,#f7e008 50%)}
 
+/* BBC 181.10. The Finnish cross starts 24px in. Norway's 8px core
+   has a 4px white keyline, with the centre at x=33. */
+[data-theme="2023"] [data-country="be"] {--plate-a:#000;--plate-b:#f5e753;--plate-c:#da1e42}
+[data-theme="2023"] [data-country="de"] {--plate-a:#000;--plate-b:#ca0002;--plate-c:#f5d80b}
+[data-theme="2023"] [data-country="am"] {--plate-a:#da1730;--plate-b:#363f98;--plate-c:#ed9e2e}
+[data-theme="2023"] [data-country="pl"] {--plate-art:linear-gradient(#fdfdfd 50%,#cb0a44 50%)}
+[data-theme="2023"] [data-country="fi"] {
+  --plate-art:linear-gradient(90deg,transparent 27.272727%,#0a75b4 27.272727% 43.181818%,transparent 43.181818%),
+              linear-gradient(#fdfdfd 36%,#0a75b4 36% 64%,#fdfdfd 64%);
+}
+[data-theme="2023"] [data-country="no"] {
+  --plate-art:linear-gradient(transparent 42%,#0b649e 42% 58%,transparent 58%),
+              linear-gradient(90deg,transparent 32.954545%,#0b649e 32.954545% 42.045455%,transparent 42.045455%),
+              linear-gradient(transparent 34%,#fdfdfd 34% 66%,transparent 66%),
+              linear-gradient(90deg,#dd213a 28.409091%,#fdfdfd 28.409091% 46.590909%,#dd213a 46.590909%);
+}
+
+/* SVT 113.50. The cross spans 42×42 on a 90×56 tile, with the
+   same magenta end light as the other red plates. */
+[data-theme="2024"] [data-country="ch"] .flag-slot {
+  --flag-blend:normal;
+  --flag-paint:var(--white) center / 46.666667% 21.428571% no-repeat,
+               var(--white) center / 13.333333% 75% no-repeat,var(--red);
+}
+
 /* Basel 164.00. Square geometry as in 2021, with deeper national inks. */
 [data-theme="2025"] [data-country="at"] {--plate-a:#dc1e40;--plate-b:#f5f5f7;--plate-c:#dc1e40}
 [data-theme="2025"] [data-country="nl"] {--plate-a:#b4002f;--plate-b:#fcfcfc;--plate-c:#043a9c}
@@ -64,6 +90,18 @@
 [data-theme="2025"] [data-country="lt"] {--plate-a:#f4b824;--plate-b:#087735;--plate-c:#b02a35}
 [data-theme="2025"] [data-country="lu"] {--plate-a:#d00020;--plate-b:#fdfdfd;--plate-c:#59b2d4}
 [data-theme="2025"] [data-country="ua"] {--plate-art:linear-gradient(#0959b2 50%,#f4e109 50%)}
+
+[data-theme="2025"] [data-country="ee"] {--plate-a:#0875c7;--plate-b:#000;--plate-c:#f7f6f6}
+[data-theme="2025"] [data-country="de"] {--plate-a:#000;--plate-b:#e20002;--plate-c:#f3de0d}
+[data-theme="2025"] [data-country="pl"] {--plate-art:linear-gradient(#fdfbfe 50%,#c7003d 50%)}
+[data-theme="2025"] [data-country="fi"] {
+  --plate-art:linear-gradient(90deg,transparent 25%,#052e67 25% 51.666667%,transparent 51.666667%),
+              linear-gradient(#fdfdfd 36.666667%,#052e67 36.666667% 63.333333%,#fdfdfd 63.333333%);
+}
+[data-theme="2025"] [data-country="ch"] {
+  --plate-art:linear-gradient(white,white) center / 63.333333% 18.333333% no-repeat,
+              linear-gradient(white,white) center / 18.333333% 63.333333% no-repeat,#e50003;
+}
 
 /* Camera replacements for the five broadcast themes. The programme's
    animated backdrop carries on behind the glass in the camera aperture.
@@ -75,14 +113,8 @@
   object-fit:contain;
   object-position:center;
 }
-[data-theme="2021"] .on-air .country-card {
-  background:linear-gradient(135deg,#171b4c80,#080628f2 78%),linear-gradient(23deg,transparent 52%,#39207b52 52% 68%,transparent 68%);
-}
 [data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction {
   background:linear-gradient(28deg,#0d1033 44%,#12164a 44% 69%,#080628 69%);
-}
-[data-theme="2022"] .on-air .country-card {
-  background:radial-gradient(ellipse at 100% 0%,#6b153657,transparent 70%),linear-gradient(165deg,#1d0f2980,#150d23e6);
 }
 [data-theme="2022"] .on-air .turin-reaction {
   background:linear-gradient(155deg,#140c21f5 25%,#48112bc4);
@@ -92,19 +124,17 @@
   overflow-wrap:anywhere;
   padding-inline:3.1cqw;
 }
-[data-theme="2023"] .on-air .country-card {
-  background:linear-gradient(180deg,#03005288,#030052e0);
-}
 [data-theme="2023"] .broadcast[data-phase="jury"][data-liverpool-reaction="true"] .liverpool-reaction {
   background:linear-gradient(180deg,#0c1184c9,#030052);
   text-transform:uppercase;
 }
 [data-theme="2024"] .on-air .country-card {
-  background:repeating-linear-gradient(90deg,#ae4cea0a 0 20%,transparent 20% 40%),
-             linear-gradient(155deg,#53199380,#2e0d5e99 55%,#881d9e66);
+  /* Continue the 16-column light curtain behind the camera. */
+  background:linear-gradient(155deg,#a11ec64d,#2e0d5e33 55%,#881d9e55);
 }
 [data-theme="2025"] .on-air .country-card {
-  background:radial-gradient(ellipse at 100% 100%,#570da169,transparent 72%),linear-gradient(120deg,#120321d9,#1a062799);
+  /* Keep SRG's heart field moving through the lower part of the frame. */
+  background:linear-gradient(155deg,#5c12b155,#170526a6 45%,#17052640);
 }
 [data-theme="2025"] .on-air .country-card .main-flag {
   width:66%;
@@ -112,6 +142,37 @@
   inset:0 0 10%;
   margin:auto;
   aspect-ratio:auto;
+}
+
+/* Crop the programme artwork independently of the camera aspect ratio.
+   A single moving layer sits underneath the still, full-size flag. */
+:is([data-theme="2021"],[data-theme="2022"],[data-theme="2023"]) .on-air .country-card:not(.has-photo)::before {
+  content:"";
+  display:block;
+  position:absolute;
+  inset:0;
+  height:auto;
+  pointer-events:none;
+  background:linear-gradient(transparent 65%,var(--camera-edge)),var(--camera-art) var(--camera-position,center) / cover no-repeat;
+}
+[data-theme="2021"] .on-air .country-card {
+  --camera-edge:var(--rt-navy);
+  --camera-art:url('backgrounds/rotterdam-2021-backdrop-still.svg');
+  --camera-position:90% center;
+}
+[data-theme="2022"] .on-air .country-card {
+  --camera-edge:#150d23;
+  --camera-art:url('backgrounds/turin-2022-cymatics.jpg');
+}
+[data-theme="2023"] .on-air .country-card {
+  --camera-edge:var(--lf-navy);
+  --camera-art:url('backgrounds/liverpool-2023-ribbons-still.svg');
+  --camera-position:18% center;
+}
+@media(min-width:651px) and (prefers-reduced-motion:no-preference) {
+  :is([data-theme="2021"],[data-theme="2022"],[data-theme="2023"]):not(.reduced-motion) .broadcast[data-phase="jury"] .on-air .country-card:not(.has-photo)::before {
+    animation:jury-scenery 14s ease-in-out infinite alternate;
+  }
 }
 
 /* Two stacked camera windows on twelve. Keep the voter identifiable
@@ -153,6 +214,16 @@
     text-wrap:balance;
     overflow-wrap:anywhere;
   }
+  /* The public window shares its 50px strap with the count on the right. */
+  [data-theme="2023"] .broadcast[data-phase="public"] .on-air .country-caption {
+    display:flex;
+    align-items:center;
+    white-space:normal;
+    text-wrap:balance;
+    font-size:clamp(.8cqw,calc(19cqw / var(--jury-letters,12)),1.5625cqw);
+    line-height:1.04;
+  }
+  [data-theme="2024"] .on-air .country-caption {font-size:1.145833cqw}
   [data-theme="2024"] .broadcast:not([data-malmo24-reaction="true"]) .on-air:has(.main-flag[data-long-name="true"]) .country-caption {
     line-height:1.05;
     font-size:1cqw;
@@ -163,11 +234,41 @@
   }
 }
 
+/* Let the last rank finish before the winner strap. The centred final
+   retains the same width as the jury board in both years. */
+@media(min-width:651px) {
+  [data-theme="2022"] .broadcast[data-phase="final"] .winner-banner {
+    left:24.479167%;
+    right:24.479167%;
+    top:92.222222%;
+    bottom:auto;
+    min-height:5.555556%;
+    padding:.45cqw .65cqw;
+    gap:1cqw;
+    line-height:1.06;
+  }
+  [data-theme="2022"] .broadcast[data-phase="final"] .winner-banner span {color:#eef6e9;flex-shrink:0}
+  [data-theme="2022"] .broadcast[data-phase="final"] .winner-banner p {min-width:0;text-align:right}
+  [data-theme="2023"] .broadcast[data-phase="final"] .winner-banner {
+    left:23.958333%;
+    right:23.958333%;
+    bottom:5%;
+  }
+}
+
 /* Rotterdam's public and narrow layouts already carry the recipient
    name in a separate caption below the flag. */
 [data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-reaction .panel-name {display:none}
 [data-theme="2021"] .broadcast[data-phase="public"] .rotterdam-reaction .flag-image {top:12%;height:76%}
 @media(max-width:650px) {
+  [data-theme="2023"] .broadcast[data-phase="final"] .scoreboard {left:auto}
+  :is([data-theme="2022"],[data-theme="2023"]) .broadcast[data-phase="final"] .winner-banner {
+    position:relative;
+    inset:auto;
+    margin-top:12px;
+    width:100%;
+    flex-wrap:wrap;
+  }
   [data-theme="2021"] .on-air .rotterdam-reaction .panel-name {display:none}
   [data-theme="2021"] .on-air .rotterdam-reaction .flag-image {top:12%;height:76%}
   [data-theme="2021"] .broadcast[data-phase="public"][data-rotterdam-reaction="true"] .rotterdam-reaction {height:85%}

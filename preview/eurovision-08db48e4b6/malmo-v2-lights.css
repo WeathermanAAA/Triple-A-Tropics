@@ -32,16 +32,24 @@
 /* Hold indigo beneath the receding columns, then let the slower
    reflection cross the overview between public announcements. */
 @media (min-width:651px) and (prefers-reduced-motion:no-preference) {
+  /* f410–470. With the counters in place, a tilted magenta band travels
+     down behind both columns. A quieter indigo field remains in its wake. */
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="jury"] {
+    background:radial-gradient(ellipse 78% 84% at 56% 63%,#353991 0%,#202671 62%,#1e215a);
+  }
   [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"] {
     background: radial-gradient(ellipse 72% 79%,#2925b9 15%,#20219f 62%,#1a1b74);
   }
-  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"]:before {
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"]:is([data-phase="jury"],[data-phase="public"]):before {
     inset:-45% 0;
     opacity:0;
     background:linear-gradient(166deg,transparent 24%,#781381 41% 48%,#475499 61%,transparent 77%);
     animation: mv2-public-band 6.673s linear infinite;
   }
-  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="public"]:has(> .mv2-curtain-playing):before {
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"][data-phase="jury"]:before {
+    animation-delay:-1.53s;
+  }
+  [data-theme="2024-v2"]:not(.reduced-motion) .broadcast[data-mv2-view="overview"]:has(> .mv2-curtain-playing):before {
     animation:none;
   }
 }

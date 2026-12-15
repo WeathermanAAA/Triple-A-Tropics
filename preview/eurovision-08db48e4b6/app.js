@@ -24,7 +24,7 @@
   const vienna = window.ESCVienna, copenhagen = window.ESCCopenhagen, moscow = window.ESCMoscow, dusseldorf = window.ESCDusseldorf, oslo = window.ESCOslo, lisbon = window.ESCLisbon, baku = window.ESCBaku, kyiv = window.ESCKyiv, telaviv = window.ESCTelAviv, liverpool = window.ESCLiverpool, rotterdam = window.ESCRotterdam, malmo = window.ESCMalmo, turin = window.ESCTurin, basel = window.ESCBasel, malmo24 = window.ESCMalmo2024, liverpoolV2 = window.ESCLiverpoolV2;
   const bv2=window.ESCBaselV2,bv2Art=window.ESCBaselV2Art;
   const mv2=window.ESCMalmoV2Motion, mv2Map=window.ESCMalmoV2Map;
-  const mv2Flags=new Set(['au','dk','fi','gb','gr','il','is','mk','mt','no','se']);
+  const themedFlagSource=window.ESCFlags.board;
   let baselBackdrop=null;
   let turinCountryMedia=null;
   let ballotTheme = '2016', onAirJury = 0, pendingBoard = null;
@@ -118,17 +118,6 @@
   const ranked = () => engine.rank(contest,scores,{phase:phase === 'jury' ? 'jury' : 'final',previousOrder:order,juryCount});
   const byId = id => contest.contestants.find(c => c.id === id);
   function countryLabel(c) {const theme=document.documentElement.dataset.theme;if(theme==='2024-v2'||theme==='2025-v2')return c.name.toUpperCase();return ['2009','2010','2011','2012','2017','2018','2021','2022','2025'].includes(theme)?(['2017','2018'].includes(theme)&&c.id==='nl'?'The Netherlands':c.id==='ba'?(['2011','2012'].includes(theme)?'Bosnia & Herzegovina':'Bosnia&Herzegovina'):c.name):c.id==='nl'?'THE NETHERLANDS':c.name.toUpperCase();}
-  function themeFlagFolder(theme) {
-    if(theme==='2025-v2')return 'flags';
-    if(theme==='2023-v2')return 'flags-2023-v2';
-    if(theme==='2025')return 'flags-2021';
-    if(['2009','2015','2019','2021','2022'].includes(theme))return `flags-${theme}`;
-    return ['2010','2011','2012','2013','2014','2016','2017','2018','2023','2024'].includes(theme)?'flags-2014':'flags-native';
-  }
-  function themedFlagSource(theme,id) {
-    if(theme==='2024-v2')return `${mv2Flags.has(id)?'flags-2024-v2':'flags-2021'}/${id}.svg`;
-    return `${themeFlagFolder(theme)}/${id}.svg${theme==='2023-v2'?'?v=20261212-v2-motion':''}`;
-  }
   function flag(id, parent, themed=false) {
     parent.replaceChildren();
     const img=document.createElement('img');
@@ -141,7 +130,7 @@
   function panelFlag(parent,country) {
     const img=document.createElement('img'),name=document.createElement('span');
     img.className='flag-image';img.dataset.native='true';img.dataset.country=country.id;
-    img.src=`flags-native/${country.id}.svg`;img.alt=country.name;
+    img.src=window.ESCFlags.source('flags-native',country.id);img.alt=country.name;
     name.className='panel-name';name.textContent=country.name;
     name.setAttribute('aria-hidden','true');
     if(parent===$('mainFlag'))$('onAir').style.setProperty('--jury-letters',String(country.name.length));
@@ -3922,6 +3911,7 @@
   function updateProgress() {
     const current = phase === 'jury' ? juryCount : publicCount, total = phase === 'jury' ? contest.voters.length : contest.contestants.length;
     $('progressText').textContent = phase === 'jury' ? ['2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
+    if(phase==='jury'&&v2Visible())$('progressText').textContent=`${current} of ${total}\ncountries voted`;
     if(phase==='public'&&v2Visible())$('progressText').textContent=`${current} of ${total}\npublic scores`;
     if(phase==='jury'&&document.documentElement.dataset.theme==='2018'){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');const ordinal=document.createElement('sup');ordinal.textContent=suffix;$('progressText').replaceChildren(document.createTextNode(String(n)),ordinal,document.createTextNode(` OF ${total} COUNTRIES VOTING`));}
     if(phase==='jury'&&['2021','2022'].includes(document.documentElement.dataset.theme)){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');$('progressText').textContent=`${n}${suffix} of ${total} countries`;}
@@ -3941,7 +3931,7 @@
       $('mv2Unit').textContent=jury?'countries':phase==='jury'?'countries voted':'public scores';
       $('mv2Progress').style.setProperty('--mv2-angle',`${360*count/total}deg`);
     }
-    $('progressFill').style.width = `${(phase==='jury'&&['2009','2013'].includes(document.documentElement.dataset.theme)?onAirJury+1:current)/total*100}%`;
+    $('progressFill').style.width = `${(phase==='jury'&&['2009','2013','2016'].includes(document.documentElement.dataset.theme)?onAirJury+1:current)/total*100}%`;
     $('timelineFill').style.width = `${cursor/events.length*100}%`;
     $('phaseLabel').textContent = phase === 'jury' ? contest.format==='combined'?'NATIONAL VOTING':'JURY VOTING' : phase === 'final' ? 'FINAL RESULT' : 'PUBLIC VOTE';
     $('skip').textContent = phase === 'jury'&&contest.format!=='combined' ? 'Skip to televote' : 'Show final result';

@@ -1,3 +1,89 @@
+/* Moscow, Swiss ballot. The caption has a sharp diagonal join about
+   halfway across, with the brighter violet reflected towards the foot.
+   Preserve the separate square emblem and its fixed caption inset. */
+[data-theme="2009"] .on-air .country-caption {
+  background:
+    linear-gradient(151deg,#9df6ff59 0 5%,transparent 5.5%),
+    linear-gradient(115deg,transparent 44.6%,#9421ef 45%,#9220f2 58%,transparent 88%),
+    linear-gradient(104deg,#4423f2,#6f00c4 44%,#980de0);
+}
+[data-theme="2009"] .broadcast-progress .progress-track {
+  background:#303030;border-color:#625952 #ccc6c3 #988e89;
+  box-shadow:inset 0 .1cqw .05cqw #ffffff33;
+}
+[data-theme="2009"] .broadcast-progress .progress-track i {background:#cb3c02}
+
+/* Oslo, 9050–9062s. The diffuse light travels beneath the glass.
+   The upper half of each plate is almost flat and the lower lip is dark.
+   Reuse the same material on the small list and the travelling plate. */
+[data-theme="2010"] .broadcast {
+  --oslo-plate:linear-gradient(#ffe9ff3b,#efcfed24 5%,#e7c9e81c 10%,
+    #f1d4ef17 51%,#c4a0c815 59%,#331d370d 83%,#1a0f2142 96%,#100016ba);
+  --oslo-rim:inset .052cqw .052cqw #ffe7ff25,inset -.075cqw 0 #130718b3,
+    0 .095cqw .045cqw #0b000fe6;
+  --oslo-glass:linear-gradient(#130b2b55,#fff1 20%,#fff3 48%,#fff2 77%,#11082140);
+}
+[data-theme="2010"] .broadcast-panel::before {
+  background:
+    radial-gradient(ellipse 31% 59% at 30% 24%,#994eb7c9,transparent 93%),
+    radial-gradient(ellipse 24% 37% at 38% 79%,#d07439ad,transparent),
+    radial-gradient(ellipse 29% 44% at 48% 47%,#77315b85,transparent);
+}
+@media(min-width:651px){
+  /* Match the regular and illuminated lettering exactly during the wipe. */
+  [data-theme="2010"] .row-body .country-name,
+  [data-theme="2010"] .award-fill::before {font-size:1.927083cqw;letter-spacing:0}
+}
+
+/* Düsseldorf, 8978–8980s. The compact list has its own upper-left
+   reflection. On the full board the peak moves to x940 in the 1920 feed.
+   A low-point wash is composited at 25% by the reveal clock. */
+[data-theme="2011"] .scoreboard {
+  --dusseldorf-glass:radial-gradient(ellipse 79% 74% at 73% -5%,
+    #696967,#565652 21%,#363936 43%,#1b1e1b 68%,#0b0d0a 94%);
+  --dusseldorf-rim:inset 0 0 0 .078125cqw #a7aaa451,
+    inset 0 .103cqw .08cqw #dce2dd1a;
+}
+[data-theme="2011"] .score-row .award-fill {
+  background:#777a73;
+}
+
+/* Baku, 8974s. A bright band sits across the top quarter of the flags,
+   followed by a dark roll and a slim reflected edge at the bottom. */
+[data-theme="2012"] .broadcast {
+  --baku-flag-glass:linear-gradient(#fff8,#fff5 21%,#fff3 24%,#fff1 26%,
+    transparent 50%,#00000036 79%,#00000035 86%,#00000014 96%,#0007);
+  --baku-flag-edge:inset 0 .052cqw #f6fbff6b,inset 0 -.05cqw #0104036b;
+  --baku-tint:#3b000a;
+}
+[data-theme="2012"] .points-tray {
+  background:linear-gradient(90deg,#2c0b0a,#220a09 20%,#1e0b08 45%,#270908 63%,#480803 83%,#260600);
+}
+[data-theme="2012"] .points-tray::before,
+[data-theme="2012"] .points-tray::after {
+  background:linear-gradient(90deg,transparent 16%,#42030b 32%,#7c0009 45%,
+    #bd0016 55%,#db0a0f 67%,#ec4912 79%,#ff9b18 96%);
+}
+
+/* Malmö, SVT 9618s. Light catches the foot of the glass under the
+   lettering, falls off at both ends and leaves the total in deep teal.
+   The live total layer used during the crystal pass stays transparent. */
+[data-theme="2013"] .broadcast-panel {
+  background:
+    radial-gradient(ellipse 52% 59% at 9% 0%,#0b1f23,transparent 95%),
+    radial-gradient(ellipse 50% 56% at 50% 93%,#001c22,transparent),
+    #001116;
+}
+[data-theme="2013"] .row-body {
+  background:radial-gradient(ellipse 50% 100% at 44% 103%,
+    #26454b70,#24494f39 68%,transparent 95%);
+}
+[data-theme="2013"] .row-body::after {
+  height:max(1px,.22cqw);
+  background:radial-gradient(ellipse 45% 75% at 44% 53%,
+    #8dbfc35e,#7ba9b13b 58%,transparent);
+}
+
 /* 2009–13. The jury window is a country graphic when a spokesperson isn't
    available. Keep the native flag intact, including square and tall flags.
    Lighting sits behind the artwork and never tints the national colours. */
