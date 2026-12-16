@@ -28,18 +28,32 @@
       return {offset,clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
     });
   }
-  function badgeFrames(){return [
-    {offset:0,transform:'translate3d(220%,0,0)',opacity:1,easing:'cubic-bezier(.33,.33,.66,.68125)'},
-    {offset:.3,transform:'translate3d(140%,0,0)',opacity:1,easing:'cubic-bezier(.37,.37,.81,1)'},
-    {offset:.86,transform:'translate3d(0,0,0)',opacity:1},
-    {offset:1,transform:'translate3d(0,0,0)',opacity:1}
-  ];}
+  function badgeFrames(){
+    // Greece 57.13–57.60. The leading edge clears the counter at x434,
+    // then decelerates to x350. Keep the terminal hold under the wire light.
+    const stops=[[0,482],[40,464],[108,434],[148,407],[188,384],[228,366],[268,354],[310,350],[360,350]];
+    const speed=stops.map(([ms,x],i)=>{
+      if(i===0)return -.45;
+      if(i>=stops.length-2)return 0;
+      return (stops[i+1][1]-stops[i-1][1])/(stops[i+1][0]-stops[i-1][0]);
+    });
+    return stops.map(([ms,x],i)=>{
+      const next=stops[i+1],factor=next&&x!==next[1]?(next[0]-ms)/(3*(next[1]-x)):0;
+      const easing=factor?`cubic-bezier(.333333,${speed[i]*factor},.666667,${1-speed[i+1]*factor})`:'linear';
+      return {offset:ms/timing.badge,opacity:1,easing,
+        transform:x===350?'translate3d(0,0,0)':`translate3d(${(x-350)/.6}%,0,0)`};
+    });
+  }
   function rankFrames(track,from,to,mobile=false){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
     const values=t=>t.match(/[-\d.]+(?=%)/g).map(Number),a=values(start),b=values(end);
-    // Source flag positions trace a symmetric cosine glide over ten 25fps frames.
+    // 25fps flag displacements. Interpolate both axes with one continuous
+    // tangent at each native frame, including zero speed at the two ends.
+    const path=[0,12,47,102,172,248,325,394,449,484,496];
+    const slope=i=>i===0||i===10?0:(path[i+1]-path[i-1])/2;
     return Array.from({length:41},(_,i)=>{
-      const offset=i/40,p=(1-Math.cos(Math.PI*offset))/2;
+      const offset=i/40,j=Math.min(9,Math.floor(i/4)),u=i/4-j;
+      const p=(path[j]+(path[j+1]-path[j])*u*u*(3-2*u)+u*(1-u)*((1-u)*slope(j)-u*slope(j+1)))/496;
       const transform=i===0?start:i===40?end:`translate(${a.map((v,k)=>(v+(b[k]-v)*p).toFixed(8)+'%').join(', ')})`;
       return {offset,transform,opacity:1};
     });

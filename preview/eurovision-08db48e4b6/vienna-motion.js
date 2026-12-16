@@ -5,7 +5,9 @@
   'use strict';
   // Reconstructed from Montenegro's opening ballot in the official 2015
   // final. See TIMING.txt for observed intervals and measurement limits.
-  const timing=Object.freeze({flight:480,fill:400,countDelay:240,count:480,read:160,move:1200,crossMove:1600,restingOpacity:.24,
+  const timing=Object.freeze({flight:480,
+    // ORF Montenegro twelve, 97.60–98.60. The disc moves 300px in 25 frames.
+    twelveFlight:1000,twelveEase:'cubic-bezier(.4,0,.6,1)',fill:400,countDelay:240,count:480,read:160,move:1200,crossMove:1600,restingOpacity:.24,
     settle:400,stagger:160,smallRead:720,hold:400,
     hostOut:320,expandLead:240,expand:1200,expandStagger:80,
     neighborGlide:400,easing:'linear'});

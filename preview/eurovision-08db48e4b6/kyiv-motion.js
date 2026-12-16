@@ -6,7 +6,10 @@
   const timing=Object.freeze({intro:600,smallFlight:500,stagger:40,listIn:480,listRead:960,
     hostOut:320,listOut:240,listOutDelay:360,boardIn:320,boardDelay:160,boardStagger:40,
     nameIn:280,nameDelay:880,totalIn:240,totalDelay:1160,boardRead:240,
-    smallRead:320,flagReturn:240,flight:680,fill:480,read:400,count:640,
+    smallRead:320,flagReturn:240,flight:680,fill:480,count:640,
+    // Belarus: touchdown 140.80, count 141.72, flag 141.80, rank 142.72.
+    twelveRead:440,twelveCount:720,flagDelay:80,twelveRankDelay:280,
+    reactionDelay:80,reaction:360,reactionEase:'cubic-bezier(.333333,.666667,.666667,1)',
     move:560,hold:640,retire:440,easing:'cubic-bezier(.333333,.666667,.666667,1)',
     flightEase:'linear',moveEase:'linear'});
   // The opening boxes keep their tray x-coordinate during the upward leg.

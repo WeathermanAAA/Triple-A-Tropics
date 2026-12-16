@@ -150,5 +150,111 @@
     });
     return close?frames.reverse().map((f,i)=>({...f,offset:i/112})):frames;
   }
-  return Object.freeze({timing,publicTiming,backdropTiming,backdropClip,backdropFrames,backdropFoldFrames,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
+  // NPO 119.00–122.92 (Poland) and 71.00–73.64 (Israel), 25fps.
+  // All paths use one 256 × 144 coordinate system. The incoming folds
+  // hide the jury swap and then pinch in towards the centre of the name.
+  // The exit folds turn about a different hinge, low and to the right.
+  const countryTiming=Object.freeze({duration:3920,swap:1160});
+  function countryFrames(){
+    const duration=countryTiming.duration;
+    const clip=(ms,points)=>({offset:ms/duration,clipPath:polygon(points.map(([x,y])=>[x*7.5,y*7.5]))});
+    const full=[[0,0],[256,0],[256,144],[0,144]];
+    const field=[
+      {...clip(0,full),opacity:0},{...clip(520,full),opacity:0},
+      {...clip(720,full),opacity:1},clip(3720,full),
+      clip(3760,[[0,0],[165,0],[179,127],[0,144]]),
+      clip(3800,[[0,0],[96,0],[187,132],[0,144]]),
+      clip(3840,[[0,70],[0,70],[187,132],[0,144]]),
+      clip(3880,[[0,146],[0,146],[184,146],[0,146]]),
+      // Pin opacity through the final cut. Otherwise the browser fills
+      // the missing endpoint from the transparent resting style.
+      {...clip(duration,[[0,146],[0,146],[184,146],[0,146]]),opacity:1}
+    ];
+    const layers=[];
+    function add(colour,keys){
+      const frames=keys.map(([ms,...points])=>clip(ms,points));
+      if(keys[0][0]>0)frames.unshift({...frames[0],offset:0});
+      if(keys.at(-1)[0]<duration)frames.push({...frames.at(-1),offset:1});
+      layers.push({colour,frames});
+    }
+    // Upper blade, bevel, foot and counterweight pivot about the same point.
+    // [time, hinge x/y, top x, right y, lower edge y, lower-left y, upper-left x]
+    const poses=[
+      [1410,138,-1,142,-2,-1,154,-5],[1480,138,18,142,10,20,154,-5],[1560,138,42,150,27,44,135,-4],
+      [1680,139,73,173,50,66,119,0],[1840,142,105,182,58,74,120,24],
+      [2040,145,115,184,61,77,122,39],[2360,148,117,182,57,73,129,45],
+      [2760,149,118,177,49,64,141,48],[3160,150,119,171,42,56,146,47],
+      [3440,151,120,168,39,51,150,45],[3560,152,121,155,30,44,160,38],
+      [3640,157,125,132,-26,14,168,29],[3720,169,128,52,-120,-25,182,0],
+      [3760,179,127,-26,-180,-60,195,-12],[3800,187,132,-130,-210,-80,215,-20]
+    ];
+    // The title and these five planes are inside the outgoing matte.
+    const title=(colour,paint)=>add(colour,poses.map(([ms,...args])=>[ms,...paint(...args)]));
+    title('edge',(x,y,top,r,lower)=>[[x,y],[top,-1],[257,-1],[257,lower]]);
+    title('primary',(x,y,top,r,lower)=>[[x+(top-x)*(lower-r)/Math.max(1,y),y-(lower-r)],[top,-1],[257,-1],[257,r]]);
+    title('primary',(x,y,top,r,lower,left)=>[[-1,left],[x,y<20?152:Math.max(y,148-(y-20)*.48)],[x-8,162],[-1,162]]);
+    title('edge',(x,y,top,r,lower,left,corner)=>[[-1,-1],[corner,-1],[-1,corner*1.47]]);
+    title('accent',(x,y,top,r,lower,left,corner)=>[[256-corner*1.34,145],[257,145],[257,145-corner*.87]]);
+    const under=layers.splice(0);
+    // [time, left seam, right seam, two outer edges, exposed height].
+    // Each pair defines one side of the hinge. Shared controls avoid
+    // opening a sliver of the scoreboard between the two planes.
+    const book=[
+      [0,0,62,0,62,62,62,0],[80,0,62,110,64,32,123,0],
+      [160,-1,62,217,64,0,185,0],[240,-1,60,289,65,-19,223,0],
+      [400,-1,56,296,67,-78,230,0],[560,-1,48,273,57,-120,238,0],
+      [720,-1,38,188,47,-100,216,0],[800,-1,38,93,44,-86,172,0],
+      [880,-1,38,76,65,-110,202,92],[960,-1,43,123,64,-99,221,114],
+      [1040,-1,39,105,58,-123,191,124],[1200,-1,36,98,55,-120,202,122],
+      [1280,-1,34,80,57,-97,169,109],[1360,-1,20,104,69,-51,151,80],
+      [1440,-1,7,110,70,-56,147,42],[1520,-1,13,111,72,-26,127,23],
+      [1600,-1,32,113,71,-5,112,15],[1680,-1,41,114,71,29,98,10],
+      [1760,0,44,116,71,38,87,5],[1840,35,55,116,71,52,74,0],
+      [1920,99,66,116,71,65,73,0],[1960,116,71,116,71,71,71,0]
+    ];
+    const wing=(colour,paint)=>add(colour,book.map(([ms,...args])=>[ms,...paint(...args)]));
+    wing('primary',(x,y,h,k,top,bottom,spread)=>[[x,y],[h,k],[h+spread*.24,bottom],[x,y+spread]]);
+    wing('shade',(x,y,h,k,top,bottom,spread)=>[[x,y+spread*.42],[h,k+(bottom-k)*.15],[h+spread*.22,k+(bottom-k)*.85],[x,y+spread*.82]]);
+    wing('edge',(x,y,h,k,top,bottom,spread)=>[[x,y+1],[h,k+1],[h-spread*.16,top],[x,y-spread]]);
+    wing('texture',(x,y,h,k,top,bottom,spread)=>[[x,y],[h-spread*.08,k+(top-k)*.48],[h-spread*.16,top],[x,y-spread]]);
+    // A second leaf shares the fold at full cover. Its inner edge then
+    // retracts into the pivot, revealing the country between the two fans.
+    const crease=ms=>Math.max(0,Math.min(1,(1440-ms)/160));
+    const far=[
+      [560,273,57,273,57,57,57],[720,188,47,271,97,-53,206],
+      [800,93,44,268,116,-3,259],[880,76,65,263,88,-94,236],
+      [960,123,64,271,82,-79,226],[1040,105,58,267,76,-96,224],
+      [1200,98,55,273,87,-62,219],[1280,80,57,271,114,-19,221],
+      [1360,104,69,271,133,50,214],[1440,110,70,268,141,78,211],
+      [1520,111,72,270,149,94,209],[1600,113,71,270,142,109,193],
+      [1680,114,71,267,134,117,168],[1760,116,71,248,137,118,141],
+      [1840,116,71,215,126,105,126],[1920,116,71,139,84,76,84],
+      [1960,116,71,116,71,71,71]
+    ];
+    const hinge=layers.length;
+    add('primary',far.map(([ms,x,y,r,m,top,bottom])=>{
+      const fold=book.find(p=>p[0]===ms);
+      return [ms,[x,y],[r,m],[r,bottom],[x+fold[7]*.24*crease(ms),y+(fold[6]-y)*crease(ms)]];
+    }));
+    add('edge',far.map(([ms,x,y,r,m,top])=>{
+      const fold=book.find(p=>p[0]===ms);
+      return [ms,[x,y],[x-fold[7]*.16*crease(ms),y+(fold[5]-y)*crease(ms)],[r,top],[r,m+1]];
+    }));
+    // The shared subpixel clip edges antialias independently. Give
+    // the second leaf a narrow overlap instead of a hairline gap.
+    for(const leaf of layers.slice(hinge))leaf.overlap=true;
+    // Narrow spokes withdraw after the main fold has opened.
+    add('pink',[[1480,[114,71],[0,157],[0,157]],[1600,[114,71],[20,152],[33,168]],
+      [1680,[110,76],[41,111],[55,130]],[1760,[116,71],[78,88],[85,99]],[1840,[116,71],[116,71],[116,71]]]);
+    add('accent',[[1520,[115,71],[257,-6],[257,-6]],[1600,[115,71],[204,30],[211,41]],
+      [1680,[115,71],[147,54],[151,59]],[1760,[116,71],[116,71],[116,71]]]);
+    // Last visible blade pivots over the name before it clears the hosts.
+    add('edge',[[3640,[157,125],[213,-8],[213,-8]],[3720,[169,128],[124,-5],[205,-5]],
+      [3760,[179,127],[87,-4],[165,-4]],[3800,[187,132],[0,28],[96,0]],
+      [3840,[187,132],[-1,70],[-1,154]],[3880,[187,132],[0,155],[0,155]]]);
+    add('primary',[[3720,[169,128],[256,181],[256,181]],[3800,[187,132],[256,93],[256,197]],
+      [3840,[187,132],[256,96],[256,168]],[3880,[139,145],[194,114],[194,153]],[3920,[60,150],[60,150],[60,150]]]);
+    return {field,under,layers};
+  }
+  return Object.freeze({timing,publicTiming,countryTiming,countryFrames,backdropTiming,backdropClip,backdropFrames,backdropFoldFrames,barFrames,entryFaceFrames,entryBadgeFrames,entryTotalFrames,badgeFrames,badgeInkFrames,totalOutFrames,liftFrames,settleFrames,depthFrames,rowFrames,rankProgress});
 });

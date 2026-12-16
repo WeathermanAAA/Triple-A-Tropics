@@ -4,12 +4,12 @@
   'use strict';
   // SVT source9550+25.72–26.44: the last thin facets finish clearing at720ms.
   // Source40.32–41.52: list dissolves in place; both columns arrive row by row.
-  // Source52.64–55.28: crystalline erase, simultaneous row shift, rebuild.
+  // Source52.64–55.28: crystalline erase, cascading row shift, rebuild.
   // Motion uses the measured source durations at Broadcast pace.
   // Short reading pauses replace presenter dialogue; manual N holds stay separate.
   const timing=Object.freeze({intro:560,presenterOffset:0,presenterRate:1,crystalDelay:160,crystal:720,crystalBlend:40,
     smallFlight:680,smallRead:760,labelStart:680,labelStagger:80,listIn:440,glint:325,plateCrystal:800,
-    expandOut:240,expandIn:1200,wrapLead:240,flight:560,fill:200,count:400,read:760,anticipation:240,
+    expandOut:240,expandIn:1200,rankStagger:40,flight:560,fill:200,count:400,read:760,anticipation:240,
     collapse:880,rankSettle:80,rank:640,reopen:1360,returnReflection:1040,hold:600,retire:400,
     easing:'cubic-bezier(.36,0,.38,1)'});
   // Every point was tracked at40ms source intervals. The 80ms source cascade
@@ -90,6 +90,21 @@
     const a=old.match(/-?[\d.]+/g).map(Number),b=next.match(/-?[\d.]+/g).map(Number);
     return Array.from({length:65},(_,i)=>{const p=measuredProgress(rankProgress,i/64);
       return {offset:i/64,transform:i===64?next:`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,clipPath:'inset(0)'};});
+  }
+  // 9603.44 and 9630.80. The midpoint of the glide propagates one
+  // row per source frame, beginning with the vacated place. Keep the
+  // spread within the recorded long move even on very large boards.
+  function rankDelay(from,to,index){
+    const count=Math.max(1,Math.abs(from-to)-1);
+    return Math.max(0,Math.abs(from-index)-1)*Math.min(timing.rankStagger,840/count);
+  }
+  function rankEntryFrames(track,from,to){
+    const base=track.transformAt(to),direction=to>from?-1:1,pitch=37/36*100;
+    return Array.from({length:65},(_,i)=>{
+      const remaining=1-measuredProgress(rankProgress,i/64),cut=clamp((remaining*37-1)/36)*100;
+      return {offset:i/64,opacity:1,transform:`${base} translateY(${direction*remaining*pitch}%)`,
+        clipPath:direction<0?`inset(${cut}% 0 0 0)`:`inset(0 0 ${cut}% 0)`};
+    });
   }
   function rankExitFrames(track,from,to){
     const base=track.transformAt(from),direction=to>from?1:-1,pitch=37/36*100;
@@ -245,5 +260,5 @@
       }else{ctx.fillStyle=`hsl(${186+indexes[0]%44} 35% ${68+indexes[0]%29}%)`;ctx.fill();}
     }
   }
-  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,arrivalFrames,smallFlightFrames,anticipationFrames,plateGlintFrames,travelDuration,rankFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowEdge,totalOpacity,rowInkOpacity,rowMask,rowWipeFrames,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
+  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,arrivalFrames,smallFlightFrames,anticipationFrames,plateGlintFrames,travelDuration,rankFrames,rankDelay,rankEntryFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowEdge,totalOpacity,rowInkOpacity,rowMask,rowWipeFrames,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
 });

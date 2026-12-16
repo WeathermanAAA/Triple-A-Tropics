@@ -83,13 +83,7 @@
       if(state&&state.spare.length<2)state.spare.push(canvas);
     }
     start();
-    function cover(){
-      if(!ctx)return;
-      ctx.globalAlpha=alpha=1;
-      ctx.fillStyle='#242033';
-      ctx.fillRect(0,0,canvas.width,canvas.height);
-    }
-    return {canvas,start,dot,resize,release,cover};
+    return {canvas,start,dot,resize,release};
   }
 
   // Rietveld, 25 V2, frames 1428–1628. Measure the width of the dark
@@ -239,23 +233,36 @@
       sheet.dot(p,size*(1-.34*rim),'#1b191f');
     }
   }
-  // Both waves grow up from the lowest row. Extend the trailing edge
-  // past the top of frame. At the swap even the corners must be opaque.
+  // Width of each heart on the 92.5px lattice. The two wipes have
+  // different tails. Sample time advances by one frame per row, so
+  // the bottom is already opening while the top is still filling.
+  const countryWave=[0,5,10,19,28,37,46,54,62,70,79,88,96,106,116,129,143,154,150,140,129,119,111,104,95,86,77,68,59,50,41,32,23,14,6,0];
+  const winnerWave=[0,5,11,20,30,39,47,55,63,71,79,87,95,105,115,129,143,154,144,130,115,106,96,87,78,69,59,50,41,31,22,14,6,0];
+  function diameter(samples,t){
+    if(t<=0||t>=samples.length-1)return 0;
+    const i=Math.floor(t);
+    return samples[i]+(samples[i+1]-samples[i])*(t-i);
+  }
+  // Clip the outgoing scene only along the opaque crest of the wave.
+  function crest(f,pivot,row){
+    return clamp(((row+pivot-f)*pitch-15)/height)*100;
+  }
   function wipe(sheet,f,first,pivot,end){
-    // Keep the actual handoff opaque, even at fast pace when the
-    // display samples to either side of the intended cut.
-    if(Math.abs(f-pivot)<.55)return sheet.cover();
     sheet.start();
-    const opening=f<pivot;
-    const t=opening?(f-first)/(pivot-first):(end-f)/(end-pivot);
+    const winner=pivot===2238;
     let row,size;
     for(const p of slots){
       if(row!==p.j){
         row=p.j;
-        const y=clamp(p.y/height);
-        const lag=(opening ? .37*(1-y):.45*y);
-        const k=clamp((t-lag)/(opening ? .63:.55));
-        size=177*Math.pow(k,opening?1.58:1.3);
+        const t=f-pivot+row;
+        if(pivot===2144){
+          // During the flight the hearts are a light modulation behind
+          // the bars. There is no cut to a solid field.
+          const phase=(f<pivot?(f-first)/(pivot-first):(end-f)/(end-pivot));
+          size=144*smooth(phase-(f<pivot?1-p.y/height:p.y/height)*.36);
+        }else{
+          size=diameter(winner?winnerWave:countryWave,t+(winner?12:10));
+        }
       }
       sheet.dot(p,size,'#242033');
     }
@@ -389,19 +396,17 @@
           [1259,.989],[1263,1],[1300,.994],[1360,.96],[1396,.932],[1414,.93]]),
         zoom(flag,[[1238,.62],[1248,.65],[1250,.70],[1252,1.04],[1253,1.01],[1254,.82],[1256,.67],[1258,.61],[1259,0],[1414,0]]),
         zoom(centre,[[1238,0],[1254,0],[1255,.27],[1256,.642],[1257,.8],[1259,1],[1414,1]]),
-        animate(clock,sheet.canvas,1238,1414,f=>{
+        animate(clock,sheet.canvas,1238,1434,f=>{
           if(fields.get(stage)!==state||state.curtain!==cover.canvas)return;
-          if(f<1409){
-            country(sheet,f,colour);
-          }else if(state.coveredBy===intro){
-            state.coveredBy=null;
-            // Restore the phase under the opaque shutter. The background
-            // then free-runs during manual holds, like the broadcast loop.
-            state.origin=performance.now()-(pulseKeys.length*8+1409-1460)*frame;
-            intro.style.opacity='0';
-            if(f<1414)return cover.cover();
+          if(f<1416)country(sheet,f,colour);
+          if(f>=1403){
+            if(state.coveredBy===intro){
+              state.coveredBy=null;
+              state.origin=performance.now()-(pulseKeys.length*8+f-1460)*frame;
+            }
+            intro.style.clipPath='inset(0 0 '+(100-crest(f,1409,7))+'% 0)';
           }
-          if(f>=1392)wipe(cover,f,1392,1409,1414);
+          if(f>=1386)wipe(cover,f,1386,1409,1434);
         })
       ]);
       return results.every(Boolean);
@@ -455,21 +460,25 @@
   async function close(stage,clock,swap){
     const state=fields.get(stage);
     if(!state||state.reduced||clock.reduced){swap();return true;}
-    const sheet=curtain(stage,state,true);
+    const sheet=curtain(stage,state,true),panel=document.getElementById('bv2Reaction');
     let switched=false;
     try{
       const ok=await animate(clock,sheet.canvas,2214,2256,f=>{
         if(fields.get(stage)!==state||state.curtain!==sheet.canvas)return;
-        if(f>=2238&&!switched){
-          switched=true;
-          sheet.cover();
-          swap();
-          return;
-        }
+        // The recipient begins appearing behind the bottom row first.
+        // The scoreboard stays live until the centre passes the badges.
+        panel.style.clipPath='inset('+crest(f,2238,5)+'% 0 0)';
+        panel.style.visibility='visible';
+        if(f>=2238&&!switched){switched=true;swap();}
         wipe(sheet,f,2214,2238,2256);
       });
       return ok;
-    }finally{end(state,sheet);}
+    }finally{
+      if(state.curtain===sheet.canvas){
+        panel.style.clipPath=panel.style.visibility='';
+      }
+      end(state,sheet);
+    }
   }
 
   return Object.freeze({sync,clear,transition,close,celebration,aperture,win,grid,themeColour,country,wipe,stencil,pulseSamples,pulseSize});

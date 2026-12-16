@@ -37,23 +37,21 @@
     const height=curve([[0,ry],[.38,ry*1.46],[1,1]]);
     return Array.from({length:65},(_,i)=>({offset:i/64,transform:at(i/64,width(i/64),height(i/64))}));
   }
-  function rowFrames(track,from,to,mobile){
-    // Complete rows travel vertically. A column crossing is hidden above
-    // the right column and below the left; no diagonal name flight or wipe.
-    return track.buildTileFrames(from,to,mobile);
+  function rowFrames(track,from,to,mobile,promoted=true){
+    const path=track.buildTileFrames(from,to,mobile);
+    if(!promoted||mobile||from===to||path.length!==2)return path;
+    // Portugal, 8321.52–8322.52. Its name moves 7px towards the left
+    // edge of the 448px plate while passing in front of the other rows.
+    const lean=curve([[0,0],[.48,-7/448*100],[1,0]]);
+    return [{...path[0],translate:'none'},...Array.from({length:24},(_,i)=>{
+      const offset=(i+1)/25;
+      return {offset,translate:`${lean(offset)}%`};
+    }),{...path[1],translate:'none'}];
   }
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){
-    const frames=track.buildNeighborFrames(from,to,oldIndex,newIndex,mobile);
-    const boundary=frames.findIndex(frame=>frame.clipPath!=='inset(0)');
-    if(mobile||boundary<0)return frames;
-    // A boundary neighbour slides off the bottom and back in at the top.
-    // Stockholm's horizontal wipe creates a distracting flash in silver rows.
-    const start=frames[Math.max(0,boundary-1)].offset,end=frames.at(-2).offset;
-    return [
-      {transform:track.transformAt(oldIndex,mobile),opacity:1,offset:0},
-      ...track.buildTileFrames(oldIndex,newIndex,mobile).map(frame=>({...frame,offset:start+frame.offset*(end-start)})),
-      {transform:track.transformAt(newIndex,mobile),opacity:1,offset:1}
-    ];
+    // All displaced rows move one full pitch together for the entire
+    // second. Only the boundary row disappears at the top/bottom handoff.
+    return track.buildTileFrames(oldIndex,newIndex,mobile);
   }
   // The rising pills reach the header at 240ms, then settle their 2.2x
   // overshoot for 80ms. Measured from the source's 40ms frames, not a bounce.

@@ -18,7 +18,7 @@
   const draftCountries=()=>draftFinalistIds.map(id=>data.catalog.find(c=>c.id===id));
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('reducedMotion').checked = reduced;
-  let motion = new window.ESCMotion.Controller({rate:Number($('speed').value),reduced});
+  let motion = new window.ESCMotion.Controller({rate:Number($('speed').value),reduced,commitStyles:false});
   let track = window.ESCTrack;
   const timing = window.ESCTiming, particles = window.ESCParticles;
   const vienna = window.ESCVienna, copenhagen = window.ESCCopenhagen, moscow = window.ESCMoscow, dusseldorf = window.ESCDusseldorf, oslo = window.ESCOslo, lisbon = window.ESCLisbon, baku = window.ESCBaku, kyiv = window.ESCKyiv, telaviv = window.ESCTelAviv, liverpool = window.ESCLiverpool, rotterdam = window.ESCRotterdam, malmo = window.ESCMalmo, turin = window.ESCTurin, basel = window.ESCBasel, malmo24 = window.ESCMalmo2024, liverpoolV2 = window.ESCLiverpoolV2;
@@ -64,6 +64,7 @@
   }
   function applyTheme(value,save=true) {
     const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2','studio'].includes(value)?value:'2016';
+    if(document.documentElement.dataset.theme!==theme)clearJuryReaction();
     if(theme==='studio')studioMix=studio.selection();
     else if(document.documentElement.dataset.theme==='studio')window.ESCStudioScene.clear($('studioLive'));
     if(document.documentElement.dataset.theme==='2023-v2'&&theme!=='2023-v2')clearLiverpoolV2();
@@ -300,6 +301,7 @@
     }
   }
   function clearInset(preserveRotterdamFold=false) {
+    clearJuryReaction();
     $('conceptPreview').replaceChildren();
     clearMalmo24();clearLiverpoolV2();clearMV2();if(bv2.visible())bv2.clear($('broadcast'));
     $('baselAwardCard').style.opacity='0';$('baselAwardCard').replaceChildren();
@@ -436,7 +438,7 @@
       // SVT first exposes the previous running order, THEN sorts the 1–10
       // awards in full view. Sorting behind the hosts skipped this whole beat.
       if(!await clock.wait(timing.small.boardRead)||token!==runToken)return false;
-      if(!await batchReorder(clock,token,timing.small.boardRank))return false;
+      if(!await batchReorder(clock,token,timing.small.boardRank,timing.small.boardRankEase))return false;
       if(!await clock.wait(160)||token!==runToken)return false;
     }
     return true;
@@ -532,6 +534,7 @@
     row.style.zIndex='1';
   }
   function clearAwards() {
+    clearJuryReaction();
     rows.forEach((row,id)=>clearRowAward(id));
     [...$('pointsTray').children].forEach(c => {c.classList.remove('used','dusseldorf-next','vienna-next');c.style.background='';});
   }
@@ -564,7 +567,7 @@
         ]).then(results=>results.every(Boolean));
       }
       const opacity=layer.style.opacity===''||layer.style.opacity===undefined?1:Number(layer.style.opacity);
-      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:!['2021','2022','2023-v2','2024-v2','2025-v2'].includes(document.documentElement.dataset.theme)});
+      return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:false});
     }));
     if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(mv2Visible())for(const id of ids){
@@ -632,6 +635,25 @@
     scores[id] += amount; numberTo(id,scores[id]);
     return true;
   }
+  async function stockholmSplit(voter,clock,token) {
+    const air=$('onAir'),upper=document.createElement('div'),flag=document.createElement('div');
+    upper.className='country-card stockholm-jury-camera';upper.setAttribute('aria-hidden','true');
+    flag.className='main-flag';panelFlag(flag,voter);upper.append(flag);air.append(upper);
+    // SVT keeps the speaker above the new reaction. Crop both cameras at
+    // their moving edges instead of scaling a photo as the aperture opens.
+    const recipient=$('countryCard').classList.contains('has-photo')?$('countryCard'):air.querySelector('.entry-card');
+    const timingOptions={duration:timing.jury.split,easing:'linear',commitStyles:false};
+    const moves=[
+      clock.animate(upper,[{clipPath:'inset(0 0 0% 0)'},{clipPath:'inset(0 0 32.453245% 0)'}],timingOptions),
+      clock.animate(flag,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-28%) scale(.75)'}],timingOptions),
+      clock.animate($('countryCaption'),[{opacity:1},{opacity:0}],{...timingOptions,duration:timing.jury.splitLead})
+    ];
+    if(recipient)moves.push(clock.animate(recipient,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],timingOptions));
+    const ok=(await Promise.all(moves)).every(Boolean)&&token===runToken;
+    if(!ok)upper.remove();
+    else if(air.querySelector('.stockholm-jury-camera')!==upper)resetStockholmCamera();
+    return ok;
+  }
   async function flyTwelve(id, clock) {
     const chip = $('pointsTray').lastElementChild, row = rows.get(id), target = row.querySelector('.flag-slot');
     if(reduced || !chip.getBoundingClientRect().width) return true;
@@ -693,7 +715,7 @@
     const moves=next.flatMap((c,target)=>{
       const previous=order.findIndex(old=>old.id===c.id);if(previous===target)return [];
       rows.get(c.id).style.zIndex=c.id===awardId?'12':'1';
-      const frames=awardId&&c.id!==awardId?moscow.neighborFrames(track,from,to,previous,target,mobile):moscow.rowFrames(track,previous,target,mobile);
+      const frames=awardId&&c.id!==awardId?moscow.neighborFrames(track,from,to,previous,target,mobile):moscow.rowFrames(track,previous,target,mobile,Boolean(awardId));
       return [clock.animate(rows.get(c.id),frames,{duration:moscow.timing.move,easing:'linear'})];
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
@@ -987,21 +1009,24 @@
     }
     if(!await malmoRowWipe(row,clock,token))return false;
     if(!await clock.wait(t.rankSettle)||token!==runToken)return false;
-    // In SVT's graphic the awarded plate is completely gone during the rank
-    // change. The intervening rows glide together, not one short hop at a time.
-    const mobile=isMobile(),changes=next.flatMap((c,to)=>{const from=order.findIndex(o=>o.id===c.id);return c.id!==id&&from!==to?[{c,from,to}]:[];});
-    const crosses=({from,to})=>!mobile&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn);
-    const lead=changes.some(crosses)?t.wrapLead:0,moves=[],echoes=[];
-    for(const change of changes){
-      const {c,from,to}=change,moving=rows.get(c.id);
-      if(crosses(change)){
-        // The boundary country appears at the other column before the old
-        // copy slides beyond its edge. Keep both intact during that overlap.
-        const echo=moving.cloneNode(true);echo.classList.add('malmo-rank-echo');echo.setAttribute('aria-hidden','true');echo.style.transform=track.transformAt(to);echo.style.opacity='0';
+    // Start each strip from the vacated slot outward while the awarded
+    // plate is hidden. A boundary row exits and enters on opposite edges.
+    const mobile=isMobile(),changes=next.flatMap((c,index)=>{
+      const previous=order.findIndex(o=>o.id===c.id);
+      return c.id!==id&&previous!==index?[{c,previous,index}]:[];
+    });
+    const moves=[],echoes=[],slots=track.geometry.rowsPerColumn;
+    for(const {c,previous,index} of changes){
+      const moving=rows.get(c.id),delay=malmo.rankDelay(from,to,previous);
+      const timing={duration:t.rank,delay,easing:'linear'};
+      if(!mobile&&Math.floor(previous/slots)!==Math.floor(index/slots)){
+        const echo=moving.cloneNode(true);echo.classList.add('malmo-rank-echo');echo.setAttribute('aria-hidden','true');
+        const incoming=malmo.rankEntryFrames(track,previous,index);
+        echo.style.transform=track.transformAt(index);echo.style.clipPath=incoming[0].clipPath;
         $('scoreboard').append(echo);echoes.push(echo);
-        moves.push(clock.animate(echo,[{opacity:0},{opacity:1}],{duration:lead,easing:'cubic-bezier(.33,0,.33,1)'}));
-        moves.push(clock.animate(moving,malmo.rankExitFrames(track,from,to),{duration:t.rank,delay:lead,easing:'linear'}));
-      }else moves.push(clock.animate(moving,malmo.rankFrames(track,from,to,mobile),{duration:t.rank,delay:lead,easing:'linear'}));
+        moves.push(clock.animate(echo,incoming,timing));
+        moves.push(clock.animate(moving,malmo.rankExitFrames(track,previous,index),{...timing,delay:delay+t.rankStagger}));
+      }else moves.push(clock.animate(moving,malmo.rankFrames(track,previous,index,mobile),timing));
     }
     const done=await Promise.all(moves);
     if(done.includes(false)||token!==runToken){echoes.forEach(el=>el.remove());return false;}
@@ -1059,9 +1084,9 @@
     const light=document.createElement('span');light.className='baku-flash';tile.append(light);
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:small?'3.229167cqw':`${end.height/box.width*72.2}cqw`});
     $('broadcast').append(tile);
-    const duration=small?baku.timing.smallFlight:baku.timing.flight;
+    const duration=small?baku.timing.smallFlight:amount===12?baku.twelve.timing.flight:baku.timing.flight;
     const done=await Promise.all([
-      clock.animate(tile,small?baku.smallFlightFrames(start,end,amount):baku.flightFrames(start,end),{duration,easing:'linear'}),
+      clock.animate(tile,small?baku.smallFlightFrames(start,end,amount):baku.flightFrames(start,end,false,amount),{duration,easing:'linear'}),
       clock.animate(light,small?baku.smallLightFrames(amount):[{opacity:0},{opacity:.95,offset:.12},{opacity:.9,offset:.30},{opacity:0,offset:.60},{opacity:0}],{duration,easing:'linear'})
     ]);
     tile.remove();return done.every(Boolean)&&token===runToken;
@@ -1120,7 +1145,7 @@
     clearBakuInset();$('scoreboard').style.clipPath='';return true;
   }
   async function performBaku(event,token,clock) {
-    const t=baku.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
+    const voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'){
       phase='jury';clearAwards();clearInset();setFeatured(voter,'The national jury votes','JURY VOTING');$('countryCaption').textContent=voter.name;
       tone('small');if(!await bakuSmall(ballot,clock,token))return;
@@ -1128,6 +1153,7 @@
     }
     if(!await expandBaku(clock,token))return;
     const amount=event.type==='jury-twelve'?12:event.amount,id=Object.keys(ballot).find(id=>ballot[id]===amount),row=rows.get(id);
+    const profile=amount===12?baku.twelve:baku,t=profile.timing;
     focusAward(id);bakuNext(amount);
     if(!await clock.wait(t.anticipate)||token!==runToken)return;
     const chip=$('pointsTray').children[points.indexOf(amount)],target=row.querySelector('.award-tile');
@@ -1143,7 +1169,7 @@
     if(!await clock.wait(t.read)||token!==runToken)return;
     if(amount===12)juryCount++;
     const moving=order.findIndex(c=>c.id===id)!==ranked().findIndex(c=>c.id===id);
-    const rise=stagedReorder(clock,token,baku,id);
+    const rise=stagedReorder(clock,token,profile,id);
     const light=moving?clock.animate(flash,baku.rankLightFrames(),{duration:t.move,easing:'linear'}):true;
     if((await Promise.all([rise,light])).includes(false)||token!==runToken)return;
     if(!await clock.wait(t.hold)||token!==runToken)return;
@@ -1179,9 +1205,9 @@
     const glint=document.createElement('span');glint.className='dusseldorf-glint';tile.append(glint);
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:`${end.height/box.width*84}cqw`});
     $('broadcast').append(tile);
-    const duration=small?dusseldorf.timing.smallFlight:dusseldorf.timing.flight;
+    const duration=small?dusseldorf.timing.smallFlight:amount===12?dusseldorf.twelve.timing.flight:dusseldorf.timing.flight;
     const done=await Promise.all([
-      clock.animate(tile,dusseldorf.flightFrames(start,end,small),{duration,easing:'linear'}),
+      clock.animate(tile,dusseldorf.flightFrames(start,end,small,amount),{duration,easing:'linear'}),
       clock.animate(glint,dusseldorf.glintFrames(small),{duration,easing:'linear'})
     ]);
     tile.remove();return !done.includes(false)&&token===runToken;
@@ -1232,8 +1258,8 @@
     const frames=dusseldorf.panelFrames(),list=$('dusseldorfInset').querySelector('.dusseldorf-list');
     $('broadcast').dataset.dusseldorfView='expanding';syncBackdrop();
     const done=await Promise.all([
-      clock.animate($('scoreboard'),frames.incoming,{duration:dusseldorf.timing.expand,easing:'cubic-bezier(.3,0,.55,1)'}),
-      clock.animate(list,frames.outgoing,{duration:dusseldorf.timing.expand,easing:'cubic-bezier(.3,0,.55,1)'})
+      clock.animate($('scoreboard'),frames.incoming,{duration:frames.duration,easing:'linear'}),
+      clock.animate(list,frames.outgoing,{duration:frames.duration,easing:'linear'})
     ]);
     if(done.includes(false)||token!==runToken)return false;
     clearDusseldorfInset();$('scoreboard').style.clipPath='';return true;
@@ -1247,26 +1273,28 @@
     }
     if(!await expandDusseldorf(clock,token))return;
     const amount=event.type==='jury-twelve'?12:event.amount,id=Object.keys(ballot).find(id=>ballot[id]===amount),row=rows.get(id);
+    const profile=amount===12?dusseldorf.twelve:dusseldorf,t=profile.timing;
     focusAward(id);dusseldorfNext(amount);
-    if(!await clock.wait(dusseldorf.timing.anticipate)||token!==runToken)return;
+    if(!await clock.wait(t.anticipate)||token!==runToken)return;
     const chip=$('pointsTray').children[points.indexOf(amount)],target=row.querySelector('.award-tile');
     const start=chip.getBoundingClientRect(),end=target.getBoundingClientRect();
     chip.classList.add('used');chip.classList.remove('dusseldorf-next');tone(amount===12?'twelve':'small');
     if(!await dusseldorfFlight(amount,start,end,clock,token))return;
     dusseldorfLand(id,amount);row.classList.add('dusseldorf-focus');row.style.zIndex='12';
     const fill=row.querySelector('.award-fill');
-    if(!await clock.animate(fill,[{opacity:0},{opacity:1}],{duration:dusseldorf.timing.fill,easing:'linear'})||token!==runToken)return;
-    if(!await clock.wait(dusseldorf.timing.read)||token!==runToken)return;
+    if(!await clock.animate(fill,[{opacity:0},{opacity:1}],{duration:t.fill,easing:'linear'})||token!==runToken)return;
+    if(!await clock.wait(t.read)||token!==runToken)return;
     if(amount===12)juryCount++;
-    if(!await stagedReorder(clock,token,dusseldorf,id))return;
-    if(!await clock.animate(fill,dusseldorf.settleFrames(),{duration:dusseldorf.timing.settle,easing:'linear'})||token!==runToken)return;
+    if(!await stagedReorder(clock,token,profile,id))return;
+    if(t.afterMove&&(!await clock.wait(t.afterMove)||token!==runToken))return;
+    if(!await clock.animate(fill,dusseldorf.settleFrames(amount),{duration:t.settle,easing:'linear'})||token!==runToken)return;
     fill.style.clipPath='inset(0)';
     row.classList.remove('dusseldorf-focus');focusAward(id);
     if(amount===12){
-      if(!await retireJuryAwards(clock,token,dusseldorf.timing.hold,true))return;
+      if(!await retireJuryAwards(clock,token,t.hold,true))return;
     }else{
       dusseldorfNext(amount===8?10:12);
-      if(!await clock.wait(dusseldorf.timing.hold)||token!==runToken)return;
+      if(!await clock.wait(t.hold)||token!==runToken)return;
     }
     setStatus(`${voter.name} · ${amount} points to ${byId(id).name} · ${amount===12?`${juryCount}/${contest.voters.length} juries`:`${amount===8?10:12} points next`}`);
   }
@@ -1295,18 +1323,18 @@
     tile.className='flying-tile oslo-disc oslo-flying';tile.dataset.high=String(amount>=8);tile.textContent=amount;
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:`${end.height/box.width*73}cqw`});
     const glow=document.createElement('span');glow.className='oslo-flight-glow';tile.append(glow);$('broadcast').append(tile);
-    const duration=small?oslo.timing.smallFlight:oslo.timing.flight;
+    const duration=small?oslo.timing.smallFlight:oslo.timing.flight,flare=oslo.glowFrames(amount);
     tile.style.opacity='0';glow.style.opacity='0';
     const done=await Promise.all([
       clock.animate(tile,oslo.flightFrames(start,end,box,small).map(frame=>({...frame,opacity:1})),{duration,delay,easing:'linear'}),
-      clock.animate(glow,[{opacity:0,offset:0},{opacity:1,offset:.2},{opacity:1,offset:.75},{opacity:small?0:1,offset:1}],{duration,delay,easing:'linear'})
+      clock.animate(glow,flare,{duration,delay,easing:'linear'})
     ]);
     if(done.includes(false)||token!==runToken){tile.remove();return false;}
     onLand();
     // Hand the disc to its row at exactly the same size; retain only the flare
     // above the board so its soft edge cannot be cut off by a glass plate.
     tile.classList.add('oslo-landed');
-    const settled=small||await clock.animate(glow,[{opacity:1},{opacity:0}],{duration:oslo.timing.land,easing:'ease-out'});
+    const settled=small||await clock.animate(glow,[{opacity:flare.at(-1).opacity},{opacity:0}],{duration:oslo.timing.land,easing:'ease-out'});
     tile.remove();return settled&&token===runToken;
   }
   async function osloSmall(ballot,clock,token) {
@@ -1407,13 +1435,49 @@
     osloLand(id,amount);row.style.zIndex='12';
     if(!await clock.wait(oslo.timing.read)||token!==runToken)return;
     if(amount===12)juryCount++;
-    if(!await stagedReorder(clock,token,oslo,id))return;
+    if(!await stagedReorder(clock,token,oslo.highAward,id))return;
     focusAward(id);
     if(!await clock.wait(oslo.timing.hold)||token!==runToken)return;
     if(amount===12&&!await retireJuryAwards(clock,token,oslo.timing.retire,true))return;
     setStatus(`${voter.name} · ${amount} points to ${byId(id).name} · ${amount===12?`${juryCount}/${contest.voters.length} juries`:`${amount===8?10:12} points next`}`);
   }
 
+  function copenhagenGlass(start,end,amount,box,tray=false) {
+    const tile=document.createElement('div');tile.className='flying-tile copenhagen-flying';
+    const crystal=document.createElement('span');crystal.className='crystal';tile.append(crystal);
+    const glass=window.ESCCrystal2014;
+    const plan=glass.tracks({startWidth:start.width,startHeight:start.height,endHeight:end.height,endWidth:end.width},tray);
+    const tracks=plan.layers.map(layer=>{
+      const facet=document.createElement('span');facet.className=`crystal-facet crystal-${layer.name}`;
+      facet.style.backgroundColor=layer.color;crystal.append(facet);
+      return {element:facet,frames:layer.frames};
+    });
+    for(const [name,frames] of [['window',plan.window],['number',plan.number],['flare',plan.flare]]){
+      // The waiting tile keeps its original, stationary numeral.
+      if(tray&&name!=='flare')continue;
+      const layer=document.createElement('span');layer.className=`crystal-${name}`;
+      if(name==='number'){layer.textContent=amount;layer.style.fontSize=`${end.height/box.width*57}cqw`;}
+      crystal.append(layer);tracks.push({element:layer,frames});
+    }
+    Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`});
+    $('broadcast').append(tile);
+    return {tile,crystal,plan,tracks};
+  }
+  async function copenhagenTwelveCue(clock,token) {
+    if(reduced||isMobile()||document.documentElement.dataset.theme!=='2014')return true;
+    const slot=$('pointsTray').lastElementChild.getBoundingClientRect();
+    if(!slot.width||!slot.height)return true;
+    // Show one complete turn instead of looping while the presenter speaks.
+    // No score, fill or tray state changes until the crystal takes off.
+    const {tile,crystal,plan,tracks}=copenhagenGlass(slot,slot,12,$('broadcast').getBoundingClientRect(),true);
+    const options={duration:window.ESCCrystal2014.trayDuration,easing:'linear',commitStyles:false};
+    const result=await Promise.all([
+      clock.animate(crystal,plan.rotation,options),
+      ...tracks.map(({element,frames})=>clock.animate(element,frames,options))
+    ]);
+    tile.remove();
+    return result.every(Boolean)&&token===runToken;
+  }
   async function stagedFlight(id, amount, clock, token, profile) {
     const chip=$('pointsTray').children[points.indexOf(amount)], row=rows.get(id);
     const insetTarget=!isMobile()?(profile===copenhagen?insetRows.get(id)?.querySelector('.inset-badge'):broadcastRows.get(id)?.querySelector('.broadcast-small-badge')):null;
@@ -1422,22 +1486,8 @@
     if(reduced||!chip.getBoundingClientRect().width)return true;
     const box=$('broadcast').getBoundingClientRect(), start=chip.getBoundingClientRect(), end=target.getBoundingClientRect();
     if(profile===copenhagen){
-      const tile=document.createElement('div');tile.className='flying-tile copenhagen-flying';
-      const crystal=document.createElement('span');crystal.className='crystal';tile.append(crystal);
+      const {tile,crystal,plan,tracks}=copenhagenGlass(start,end,amount,box);
       const glass=window.ESCCrystal2014;
-      const plan=glass.tracks({startWidth:start.width,startHeight:start.height,endHeight:end.height,endWidth:end.width});
-      const tracks=plan.layers.map(layer=>{
-        const facet=document.createElement('span');facet.className=`crystal-facet crystal-${layer.name}`;
-        facet.style.backgroundColor=layer.color;crystal.append(facet);
-        return {element:facet,frames:layer.frames};
-      });
-      for(const [name,frames] of [['window',plan.window],['number',plan.number],['flare',plan.flare]]){
-        const layer=document.createElement('span');layer.className=`crystal-${name}`;
-        if(name==='number'){layer.textContent=amount;layer.style.fontSize=`${end.height/box.width*57}cqw`;}
-        crystal.append(layer);tracks.push({element:layer,frames});
-      }
-      Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`});
-      $('broadcast').append(tile);
       const fill=row.querySelector('.award-fill');fill.style.clipPath='inset(0)';fill.style.opacity='0';
       const result=await Promise.all([
         clock.animate(fill,[{opacity:0},{opacity:1}],{delay:profile.timing.flight-profile.timing.fill,duration:profile.timing.fill,easing:'linear'}),
@@ -1457,7 +1507,10 @@
     const tile=document.createElement('div');tile.className='flying-tile vienna-flying';tile.textContent=amount;
     Object.assign(tile.style,{left:`${(left-box.left)/box.width*100}%`,top:`${(top-box.top)/box.height*100}%`,width:`${size/box.width*100}%`,height:`${size/box.height*100}%`});
     $('broadcast').append(tile);
-    const done=await clock.animate(tile,[{transform:origin},{transform:'translate3d(0,0,0) scale(1)'}],{duration:profile.timing.flight,easing:'cubic-bezier(.35,0,.65,1)'});
+    const {flight,twelveFlight,twelveEase}=profile.timing;
+    const done=await clock.animate(tile,[{transform:origin},{transform:'translate3d(0,0,0) scale(1)'}],{
+      duration:amount===12?twelveFlight:flight,easing:amount===12?twelveEase:'cubic-bezier(.35,0,.65,1)'
+    });
     if(done&&token===runToken){landed.textContent=amount;landed.style.clipPath='inset(0)';landed.style.opacity='1';}
     tile.remove();return done&&token===runToken;
   }
@@ -1470,7 +1523,7 @@
     tile.textContent=amount;tile.style.clipPath='inset(0)';tile.style.opacity='1';
     fill.style.opacity='1';if(profile===copenhagen)fill.style.clipPath='inset(0)';
     const inset=profile===copenhagen?insetRows.get(id):broadcastRows.get(id);
-    if(profile===vienna&&inset){inset.querySelector('.broadcast-small-total').textContent=String(scores[id]+amount);inset.querySelector('.broadcast-small-badge').style.opacity='1';}
+    if(profile===vienna&&inset){inset.querySelector('.broadcast-small-total').textContent=String(scores[id]);inset.querySelector('.broadcast-small-badge').style.opacity='1';}
     // The landed face replaces the flier on the same paint. Wipe only
     // the rest of the compact row. Starting closed blanks the score.
     if(inset){
@@ -1481,14 +1534,14 @@
     const before=scores[id];
     const count=async()=>{
       if(!await clock.wait(profile.timing.countDelay)||token!==runToken)return false;
-      if(profile===vienna)return clock.animate(row.querySelector('.score-total'),[{opacity:1},{opacity:1}],{duration:profile.timing.count,easing:'linear',commitStyles:false,onFrame:elapsed=>{
-        if(token===runToken){const p=Math.min(1,elapsed/profile.timing.count);numberTo(id,before+Math.round(amount*p*p*(3-2*p)));}
+      // One clock for the whole roll. Waiting for each integer in turn
+      // used to push the next rank move late on slower displays.
+      let last=before;
+      return clock.animate(row.querySelector('.score-total'),[{opacity:1},{opacity:1}],{duration:profile.timing.count,easing:'linear',commitStyles:false,onFrame:elapsed=>{
+        const p=Math.min(1,elapsed/profile.timing.count);
+        const value=before+Math.round(amount*(profile===vienna?p*p*(3-2*p):p));
+        if(value!==last&&token===runToken){last=value;numberTo(id,value);}
       }});
-      for(let frame=1;frame<=amount;frame++){
-        if(!await clock.wait(profile.timing.count/amount)||token!==runToken)return false;
-        numberTo(id,before+frame);
-      }
-      return true;
     };
     const revealed=await Promise.all([
       profile===copenhagen?Promise.resolve(true):clock.animate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:profile.timing.fill,easing:'linear'}),count()
@@ -1549,6 +1602,7 @@
       focusAward(id);
       $('countryCaption').textContent=voter.name;
       $('detailLabel').textContent=`${amount} POINTS`;$('detailText').textContent=`${voter.name} gives ${amount} points to ${c.name}.`;
+      if(profile===copenhagen&&amount===12&&!await copenhagenTwelveCue(clock,token))return;
       tone(amount===12?'twelve':'small');
       if(!await stagedAward(id,amount,clock,token,profile))return;
       if(amount===12)juryCount++;
@@ -1652,11 +1706,51 @@
     if(!done||token!==runToken)return false;
     scores[id]=before+amount;numberTo(id,scores[id]);return true;
   }
-  async function lisbonReorder(clock,token) {
+  // In these three finals the 12-point camera splits independently of
+  // the board. Use the actual recipient's flag when no reaction film exists.
+  function resetStockholmCamera(){
+    $('countryCaption').style.opacity='';
+    $('countryCard').style.clipPath='';
+    const entry=$('onAir').querySelector('.entry-card');
+    if(entry)entry.style.clipPath='';
+  }
+  function clearJuryReaction() {
+    const air=$('onAir'),reaction=air.querySelector('.jury-reaction-window'),camera=air.querySelector('.stockholm-jury-camera');
+    if(reaction){
+      $('mainFlag').style.transform='';
+      reaction.remove();
+    }
+    if(camera){
+      resetStockholmCamera();
+      camera.remove();
+    }
+  }
+  async function juryReaction(id,theme,t,clock,token) {
+    if(isMobile()||document.documentElement.dataset.theme!==theme)return true;
+    const panel=document.createElement('div'),air=$('onAir');
+    panel.className='jury-reaction-window';panel.setAttribute('aria-hidden','true');
+    panelFlag(panel,byId(id));
+    const closed=theme==='2017'?'inset(0 0 100% 0)':'inset(100% 0 0 0)';
+    panel.style.clipPath=closed;air.append(panel);
+    const options={duration:t.reaction,delay:t.reactionDelay,easing:t.reactionEase};
+    const moves=[clock.animate(panel,[{clipPath:closed},{clipPath:'inset(0 0 0 0)'}],options)];
+    if(theme==='2019'){
+      // KAN reframes its full-height camera into the top half at the
+      // same time. CSS retains this pose until the next jury or reset.
+      moves.push(clock.animate($('mainFlag'),[{transform:'translateY(0) scale(1)'},{transform:'translateY(-62%) scale(.72)'}],
+        {...options,commitStyles:false}));
+    }
+    const ok=(await Promise.all(moves)).every(Boolean)&&token===runToken;
+    if(!ok)panel.remove();
+    else if(theme==='2019'&&air.querySelector('.jury-reaction-window')!==panel)$('mainFlag').style.transform='';
+    return ok;
+  }
+
+  async function lisbonReorder(clock,token,twelve=false) {
     const next=ranked(),t=lisbon.timing;
     const moves=next.flatMap((country,to)=>{
       const from=order.findIndex(c=>c.id===country.id);
-      return from===to?[]:[clock.animate(rows.get(country.id),lisbon.rowFrames(track,from,to,isMobile()),{duration:t.move,easing:t.moveEase})];
+      return from===to?[]:[clock.animate(rows.get(country.id),lisbon.rowFrames(track,from,to,isMobile()),{duration:twelve?t.twelveMove:t.move,easing:twelve?t.twelveMoveEase:t.moveEase})];
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
@@ -1763,11 +1857,15 @@
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12),country=byId(id);focusAward(id);
       $('detailLabel').textContent='DOUZE POINTS';$('detailText').textContent=`${voter.name} gives 12 points to ${country.name}.`;
-      tone('twelve');if(!await lisbonFlight(id,clock,token))return;
-      if(!await goldAward(id,12,clock,token))return;
+      tone('twelve');
+      const reveal=await Promise.all([juryReaction(id,'2018',t,clock,token),(async()=>{
+        if(!await lisbonFlight(id,clock,token)||token!==runToken)return false;
+        return goldAward(id,12,clock,token);
+      })()]);
+      if(reveal.includes(false)||token!==runToken)return;
       $('pointsTray').lastElementChild.classList.add('used');juryCount++;
       if(!await clock.wait(t.twelveRead)||token!==runToken)return;
-      if(!await lisbonReorder(clock,token))return;
+      if(!await lisbonReorder(clock,token,true))return;
       focusAward(id);
       if(!await clock.wait(t.hold)||token!==runToken)return;
       if(!await retireJuryAwards(clock,token,t.retire,true))return;
@@ -1947,13 +2045,24 @@
       const id=Object.keys(ballot).find(id=>ballot[id]===12),row=rows.get(id),tile=row.querySelector('.award-tile'),fill=row.querySelector('.award-fill');focusAward(id);tone('twelve');
       const chip=$('pointsTray').lastElementChild;
       if(document.documentElement.dataset.theme==='2017'&&!isMobile()){
-        if(!await kyivFlight(12,chip.getBoundingClientRect(),row.querySelector('.flag-slot').getBoundingClientRect(),clock,token))return;
+        const start=chip.getBoundingClientRect(),end=row.querySelector('.flag-slot').getBoundingClientRect();
+        chip.classList.add('used');
+        const landing=await Promise.all([kyivFlight(12,start,end,clock,token),juryReaction(id,'2017',t,clock,token)]);
+        if(landing.includes(false)||token!==runToken)return;
       }else if(!await clock.wait(t.flight)||token!==runToken)return;
       chip.classList.add('used');active.add(id);row.classList.add('twelve');row.style.zIndex='6';tile.textContent='12';tile.style.clipPath='inset(0)';fill.style.clipPath='inset(0)';fill.style.transform='scaleX(0)';
       if(!await clock.animate(fill,kyiv.fillFrames(),{duration:t.fill,easing:'linear'})||token!==runToken)return;
-      if(!await clock.wait(t.read)||token!==runToken)return;
-      const count=await Promise.all([lisbonCount(id,12,clock,token,t.count),clock.animate(tile,[{opacity:1},{opacity:0}],{duration:240,easing:'linear'})]);
+      if(!await clock.wait(t.twelveRead)||token!==runToken)return;
+      // The red numeral rolls out under the returning flag. The complete
+      // plate stays red during the count and subsequent rank change.
+      const flag=row.querySelector('.flag-image'),slide={delay:t.flagDelay,duration:t.flagReturn,easing:t.easing};
+      const count=await Promise.all([
+        lisbonCount(id,12,clock,token,t.twelveCount),
+        clock.animate(tile,[{transform:'translate3d(0,0,0)'},{transform:'translate3d(0,100%,0)'}],slide),
+        clock.animate(flag,[{transform:'translate3d(0,-162.5%,0)'},{transform:'translate3d(0,0,0)'}],{...slide,commitStyles:false})
+      ]);
       if(count.includes(false)||token!==runToken)return;juryCount++;
+      if(!await clock.wait(t.twelveRankDelay)||token!==runToken)return;
       if(!await modernReorder(kyiv,clock,token,t.move))return;
       if(!await clock.wait(t.hold)||token!==runToken)return;
       if(!await retireJuryAwards(clock,token,t.retire,true))return;
@@ -2178,12 +2287,13 @@
     clearBroadcastInset();syncBackdrop();return true;
   }
   async function baselReorder(clock,token,featured,duration,batch=false) {
-    const previous=order,next=ranked(),promoted=new Set();
+    const previous=order,next=ranked(),promoted=new Set(),mobile=isMobile();
+    const departures=batch?basel.batchDepartures(track,previous.map(c=>c.id),next.map(c=>c.id),featured,mobile):null;
     const moves=next.map((c,to)=>{
       const from=previous.findIndex(old=>old.id===c.id);
       if(from===to)return true;
       if(to<from&&featured.has(c.id))promoted.add(c.id);
-      return baselAnimate(clock,rows.get(c.id),basel.rankFrames(track,from,to,isMobile(),featured.has(c.id),batch),{duration,easing:'linear'});
+      return baselAnimate(clock,rows.get(c.id),basel.rankFrames(track,from,to,mobile,featured.has(c.id),batch,departures?.get(c.id),duration),{duration,easing:'linear'});
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();syncBaselRanks(promoted);return true;
@@ -2275,7 +2385,7 @@
   }
   async function malmo24Count(id,amount,clock,token,duration){
     const before=scores[id];scores[id]+=amount;
-    if(!await malmo24Animate(clock,rows.get(id).querySelector('.score-total'),[{opacity:1},{opacity:1}],{duration,easing:'linear',onFrame:ms=>numberTo(id,before+Math.round(amount*malmo24.countProgress(reduced?1:ms/duration)))})||token!==runToken)return false;
+    if(!await malmo24Animate(clock,rows.get(id).querySelector('.score-total'),[{opacity:1},{opacity:1}],{duration,easing:'linear',onFrame:ms=>numberTo(id,before+Math.round(amount*malmo24.countProgress(reduced?1:ms/duration,phase==='public')))})||token!==runToken)return false;
     numberTo(id,scores[id]);return true;
   }
   async function malmo24Retire(clock,token,duration){
@@ -2420,8 +2530,7 @@
       const revealCard=baselAnimate(clock,card,[{opacity:0,transform:'translateY(12%)'},{opacity:1,transform:'translateY(0)'}],{duration:400});
       if((await Promise.all([revealCard,baselAward(id,12,'twelve',clock,token)])).includes(false)||token!==runToken)return;
       card.style.opacity='1';$('pointsTray').lastElementChild.classList.add('used');juryCount++;
-      if(!await clock.wait(t.awardRead)||token!==runToken)return;
-      if(!await baselReorder(clock,token,new Set(active),t.move,true))return;
+      if(!await baselReorder(clock,token,new Set(active),t.move+t.awardRead,true))return;
       focusAward(id);if(!await baselTwelveWash(id,clock,token))return;
       if(!await clock.wait(t.hold)||token!==runToken)return;
       // Keep the dark country ink on an opaque turquoise face until the fade
@@ -2576,16 +2685,58 @@
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
+  async function rotterdamCountry(voter,clock,token,handoff) {
+    if(reduced||isMobile()||document.documentElement.dataset.theme!=='2021'){
+      handoff();return true;
+    }
+    const {duration,swap}=rotterdam.countryTiming,{field,under,layers}=rotterdam.countryFrames();
+    const stage=document.createElement('div'),matte=document.createElement('div'),title=document.createElement('span');
+    stage.className='rotterdam-sting';stage.setAttribute('aria-hidden','true');
+    matte.className='rotterdam-sting-field';title.className='rotterdam-sting-title';
+    const [first,second,third]=liverpool.countryColours(voter.id);
+    const [primary,edge,accent]=voter.id==='pl'?['#df2919','#f7f6fc','#fff']:
+      voter.id==='il'?['#1545b5','#f7f6fc','#47b9ef']:first==='#fff'?[second,first,third]:[first,second,third];
+    stage.style.setProperty('--rt-primary',primary);stage.style.setProperty('--rt-edge',edge);
+    stage.style.setProperty('--rt-accent',accent);
+    title.textContent=voter.name;
+    title.style.fontSize=Math.min(7.55,110/(voter.name.length+1))+'cqw';
+    stage.append(matte);
+    const tasks=[[matte,field]];
+    const add=(parent,{colour,frames,overlap})=>{
+      const plane=document.createElement('i');plane.className='rotterdam-sting-'+colour;
+      if(overlap)plane.style.translate='-.8px 0';
+      plane.style.clipPath=frames[0].clipPath;parent.append(plane);tasks.push([plane,frames]);
+    };
+    under.forEach(shape=>add(matte,shape));matte.append(title);layers.forEach(shape=>add(stage,shape));
+    $('broadcast').append(stage);setStatus(voter.name+' · Next national jury');
+    try {
+      const swapJury=async()=>{
+        if(!await clock.animate(stage,[],{duration:swap,commitStyles:false})||token!==runToken)return false;
+        handoff();return true;
+      };
+      const done=await Promise.all([...tasks.map(([el,frames])=>rotterdamAnimate(clock,el,frames,{duration,easing:'linear'})),swapJury()]);
+      return !done.includes(false)&&token===runToken;
+    } finally { stage.remove(); }
+  }
   async function performRotterdam(event,token,clock) {
     const t=rotterdam.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
-        const closingFold=rotterdamFold(clock,token,true);
-        phase='jury';clearAwards();setFeatured(voter,'Rotterdam 2021 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
-        $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2021');
-        $('rotterdamHostWindow').style.clipPath='';$('broadcastSmall').style.clipPath='';
-        if(!await clock.wait(t.intro)||token!==runToken)return;tone('small');
+        let closingFold;
+        const handoff=()=>{
+          if(event.index){onAirJury=event.index;clearInset(true);updateProgress();}
+          closingFold=rotterdamFold(clock,token,true);
+          phase='jury';clearAwards();setFeatured(voter,'Rotterdam 2021 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
+          $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2021');
+          $('rotterdamHostWindow').style.clipPath='';$('broadcastSmall').style.clipPath='';
+        };
+        if(event.index){
+          if(!await rotterdamCountry(voter,clock,token,handoff))return;
+        }else{
+          handoff();if(!await clock.wait(t.intro)||token!==runToken)return;
+        }
+        tone('small');
         if((await Promise.all(awards.map(async([id,p],i)=>{
           const row=broadcastRows.get(id);if(row&&!await rotterdamEnter(row,clock,token,i*t.listStagger))return false;
           $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
@@ -2788,7 +2939,8 @@
       pendingBoard=null;setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
     }else if(event.type==='jury-twelve'){
       const id=Object.keys(ballot).find(id=>ballot[id]===12);focusAward(id);tone('twelve');
-      if(!await telavivFlight(id,clock,token))return;
+      const landing=await Promise.all([telavivFlight(id,clock,token),juryReaction(id,'2019',t,clock,token)]);
+      if(landing.includes(false)||token!==runToken)return;
       // The particle wake continues through the count/read without delaying
       // either cue. Both branches belong to this cancellable reveal clock.
       const completed=await Promise.all([telavivGoldWake(id,clock,token),(async()=>{
@@ -3063,7 +3215,8 @@
       clock.animate(face,f.face,options)
     ]);
     try {
-      if(!await clock.wait(t.swap)||token!==runToken)return false;
+      // Share the curtain's native timeline, including speed changes.
+      if(!await clock.animate(stage,[],{duration:t.swap,commitStyles:false})||token!==runToken)return false;
       const open=opening();const painted=await paint;stage.remove();return !painted.includes(false)&&await open&&token===runToken;
     }finally{stage.remove();}
   }
@@ -3213,7 +3366,8 @@
     const distance=recipient?Math.max(Math.abs(start-end),mobile?0:Math.abs(start%slots-end%slots)):1;
     // The source shows a one-place swap. Longer custom climbs need more
     // travel time, without slowing the measured 433 ms swap.
-    const duration=(conceptDuration||liverpoolV2.timing.move)+Math.min(500,Math.max(0,distance-1)*28);
+    const step=conceptDuration||liverpoolV2.timing.move;
+    const duration=step+Math.min(500,Math.max(0,distance-1)*28);
     // The displaced bar yields first. Its two halves share a single delay
     // at a column wrap. The recipient crosses in front three frames later.
     const motion={duration,delay:twelve?liverpoolV2.timing.rankLead:0,easing:'linear',commitStyles:false};
@@ -3230,6 +3384,7 @@
       for(let to=0;to<next.length;to++){
         const id=next[to].id,from=positions.get(id);if(from===to)continue;
         const row=rows.get(id);row.style.zIndex=id===recipient?'8':active.has(id)?'5':'2';
+        const yieldFrames=frames=>liverpoolV2.displacement(frames,from,to,start,end,step,duration);
         if(!mobile&&id!==recipient&&Math.abs(from-to)===1&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn)){
           const bleed=bv2.visible()?10:mv2Visible()?6:0;
           const wrap=liverpoolV2.wrapFrames(track,from,to,bleed),echo=row.cloneNode(true);
@@ -3237,10 +3392,10 @@
           echo.setAttribute('aria-hidden','true');
           echo.style.transform=wrap.incoming[0].transform;echo.style.clipPath=wrap.incoming[0].clipPath;
           $('scoreboard').append(echo);echoes.push(echo);wrapped.push(row);
-          moves.push(clock.animate(row,wrap.outgoing,motion),clock.animate(echo,wrap.incoming,motion));
+          moves.push(clock.animate(row,yieldFrames(wrap.outgoing),motion),clock.animate(echo,yieldFrames(wrap.incoming),motion));
         }else{
           const delay=motion.delay+(twelve&&id===recipient?liverpoolV2.timing.recipientLag:0);
-          moves.push(clock.animate(row,liverpoolV2.rankFrames(track,from,to,mobile),{...motion,delay}));
+          moves.push(clock.animate(row,yieldFrames(liverpoolV2.rankFrames(track,from,to,mobile)),{...motion,delay}));
         }
       }
       if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
@@ -3360,7 +3515,7 @@
         clock.animate($('countryCard'),frames.upper,wipe),
         clock.animate($('lv2Reaction'),frames.lower,wipe),
         clock.animate(blue,frames.blue,wipe),
-        clock.wait(liverpoolV2.timing.reaction)
+        clock.animate(blue,[],{duration:liverpoolV2.timing.reaction,commitStyles:false})
       ]);
       if(done.includes(false)||token!==runToken)return false;
       $('countryCard').style.clipPath='';$('mainFlag').style.transform='';$('lv2Reaction').style.clipPath='';
@@ -3391,6 +3546,9 @@
       // Prepare the sweep and score mask with the carrier. No timer creates
       // or measures new layers while the tile is moving across the board.
       const tile=v2Badge(id,12,'twelve');tile.style.opacity='0';row.querySelector('.award-fill').style.opacity='0';
+      // Start the score cue with the flight. Chaining a wall timer to
+      // the landing otherwise adds a refresh interval to the three-frame gap.
+      const scoreCue=clock.animate(row,[],{duration:t.flight+t.totalWait,commitStyles:false});
       try {
         if((await Promise.all([
           clock.animate(flyer,flightFrames,{duration:t.flight,easing:'linear',commitStyles:false}),
@@ -3402,7 +3560,7 @@
       }finally{flyer.remove();}
       // The score resolves under the ribbon, then opens vertically. Keeping
       // the name live avoids a one-frame blank during the colour handoff.
-      if(!await clock.wait(t.totalWait)||token!==runToken)return false;
+      if(!await scoreCue||token!==runToken)return false;
       // Commit count and points together so final-jury ties use countback.
       scores[id]+=12;juryCount++;numberTo(id,scores[id]);
       const resolved=await Promise.all([
@@ -3843,14 +4001,14 @@
     clearRowAward(id);$('broadcast').dataset.liverpoolPublicReaction='false';setStatus(`${country.name} · ${amount} public points · ${scores[id]} total`);
   }
 
-  async function batchReorder(clock, token, duration=680) {
+  async function batchReorder(clock, token, duration=680, easing='cubic-bezier(.22,.61,.36,1)') {
     const next=ranked();
     if(next.every((c,i)=>c.id===order[i].id)){layout();return true;}
     // The simulator has no camera cut to conceal a wholesale rank change.
     // Keep the existing rows moving continuously into their new positions.
     const moves=next.flatMap((country,to)=>{
       const from=order.findIndex(old=>old.id===country.id);
-      return from===to?[]:[clock.animate(rows.get(country.id),track.buildReorderFrames(from,to,isMobile()),{duration,easing:'cubic-bezier(.22,.61,.36,1)'})];
+      return from===to?[]:[clock.animate(rows.get(country.id),track.buildReorderFrames(from,to,isMobile()),{duration,easing})];
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();
@@ -3979,13 +4137,17 @@
       if(!await expandBroadcastInset(clock,token))return;
       // A theme switch can dismiss the compact list before its deferred sort.
       // Settle those nine awards before using the single-recipient 12pt path.
-      if(!await batchReorder(clock,token,timing.small.boardRank))return;
+      if(!await batchReorder(clock,token,timing.small.boardRank,timing.small.boardRankEase))return;
       const voter=contest.voters[event.index]; const id=Object.keys(contest.juryVotes[voter.id]).find(id=>contest.juryVotes[voter.id][id]===12); const c=byId(id);
       focusAward(id);
       setFeatured(c,[c.artist,c.song].filter(Boolean).join(' · ')||'Grand Final entry','12 POINTS GO TO',12);
       $('countryCaption').textContent=voter.name;
       $('detailLabel').textContent='DOUZE POINTS'; $('detailText').textContent=`${voter.name} gives 12 points to ${c.name}.`;
-      tone('twelve'); if(!await flyTwelve(id,clock)||token!==runToken)return;
+      const split=document.documentElement.dataset.theme==='2016'&&!isMobile()?stockholmSplit(voter,clock,token):null;
+      if(split&&!reduced&&(!await clock.wait(timing.jury.splitLead)||token!==runToken))return;
+      tone('twelve');
+      if(!await flyTwelve(id,clock)||token!==runToken)return;
+      if(split&&!await split)return;
       if(!await clock.wait(timing.jury.landing)||token!==runToken)return;
       if(!await award(id,12,'twelve',clock,token,!isMobile()))return;
       $('pointsTray').lastElementChild.classList.add('used'); juryCount++;
@@ -4135,7 +4297,13 @@
     busy=true;updateControls();const token=runToken,clock=motion;
     const event=pendingBoard||events[cursor];
     if(pendingBoard)$('conceptPreview').replaceChildren();
-    if(event.type==='jury-small'){ballotTheme=document.documentElement.dataset.theme;if(!['2022','2023','2023-v2','2024','2024-v2','2025-v2'].includes(ballotTheme)||event.index===0){onAirJury=event.index;clearInset(ballotTheme==='2021'&&event.index>0);updateProgress();}}
+    if(event.type==='jury-small'){
+      ballotTheme=document.documentElement.dataset.theme;
+      // These transitions change delegation behind the outgoing artwork.
+      if(!['2021','2022','2023','2023-v2','2024','2024-v2','2025-v2'].includes(ballotTheme)||event.index===0){
+        onAirJury=event.index;clearInset();updateProgress();
+      }
+    }
     if(!event.type.startsWith('jury-')){
       if(event.type!=='public'||!bv2.visible())clearInset();
       if((mv2Visible()||bv2.visible()||v2Visible()&&event.type==='public-start')&&event.type!=='public'){refreshGeometry();layout();}
@@ -4187,7 +4355,7 @@
   }
   function reset(options) {
     soundPlayer.stop();
-    runToken++;motion.cancel();motion=new window.ESCMotion.Controller({rate:Number($('speed').value),reduced});playing=false;busy=false;
+    runToken++;motion.cancel();motion=new window.ESCMotion.Controller({rate:Number($('speed').value),reduced,commitStyles:false});playing=false;busy=false;
     document.querySelectorAll('.flying-tile,.lv2-country-transition,.liverpool-country-transition,.turin-country-transition').forEach(n=>n.remove());
     if(bv2.visible())bv2Art.clear($('broadcast'));
     pendingBoard=null;applyQueuedTheme();

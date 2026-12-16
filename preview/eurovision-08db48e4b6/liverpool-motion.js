@@ -16,9 +16,13 @@
   }
   // Monotone Hermite segments retain the measured positions without speed
   // discontinuities at sample boundaries. All offsets use unwarped time.
-  function sampled(samples,duration,paint){
+  function tangents(samples){
     const d=samples.slice(1).map((p,i)=>(p[1]-samples[i][1])/(p[0]-samples[i][0]));
     const m=samples.map((_,i)=>i===0?d[0]:i===samples.length-1?0:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
+    return {d,m};
+  }
+  function sampled(samples,duration,paint){
+    const {d,m}=tangents(samples);
     return samples.map(([time,value],i)=>({offset:time/duration,...paint(value),easing:i<d.length&&d[i]?`cubic-bezier(.333333,${m[i]/d[i]/3},.666667,${1-m[i+1]/d[i]/3})`:'linear'}));
   }
   function barFrames(board=false){
@@ -117,7 +121,9 @@
     return `polygon(${a.concat(b).map(([x,y])=>`${+(x/4.8).toFixed(4)}% ${+(y*2).toFixed(4)}%`).join(',')})`;
   }
   const flat=x=>[x,x,x];
+  let twelveSweep;
   function twelveSweepFrames(){
+    if(twelveSweep)return twelveSweep;
     // Source 180.16–180.66, measured every40ms. The leading edge rolls
     // forward at the foot, passes upright, then bows back near the exit.
     const times=[0,40,60,80,120,160,200,240,280,320,360,400,440,500];
@@ -125,8 +131,27 @@
     const blue=[flat(-200),flat(-150),flat(-90),[-30,-2,23],[103,109,113],[151,153,151],[231,232,229],[309,305,301],[381,377,373],[417,411,405],[485,479,473],[550,542,532],[615,605,593],flat(710)];
     const tail=[flat(-340),flat(-290),flat(-230),flat(-170),flat(-90),[-35,-4,21],[90,97,99],[169,169,169],[239,239,235],[275,273,267],[339,337,329],[401,399,389],[461,457,445],flat(520)];
     const outer=[flat(-100),flat(-50),[-20,18,42],[120,126,126],[210,210,208],[294,290,280],[360,354,345],[440,432,420],flat(510),flat(520),flat(520),flat(520),flat(520),flat(520)];
-    const frames=(left,right)=>times.map((ms,i)=>({offset:ms/500,clipPath:band(left[i],right[i]),easing:'linear'}));
-    return {plate:frames(times.map(()=>flat(-10)),outer),pink:frames(blue,pink),blue:frames(tail,blue)};
+    // Independent velocities for the head, waist and foot of each ribbon.
+    // Resample once for all ballots. The blue/pink seam shares a single contour.
+    const roll=samples=>{
+      const velocity=[0,1,2].map(k=>tangents(times.map((ms,i)=>[ms,samples[i][k]])).m);
+      const points=[];
+      for(let i=0;i<times.length-1;i++){
+        const length=times[i+1]-times[i];
+        for(let ms=0;ms<length;ms+=10){
+          const u=ms/length;
+          points.push(samples[i].map((x,k)=>x+(samples[i+1][k]-x)*u*u*(3-2*u)+
+            length*u*(1-u)*((1-u)*velocity[k][i]-u*velocity[k][i+1])));
+        }
+      }
+      return points.concat([samples.at(-1)]);
+    };
+    const frames=(left,right)=>Object.freeze(right.map((edge,i)=>Object.freeze({
+      offset:i/(right.length-1),clipPath:band(left[i],edge)
+    })));
+    const seam=roll(blue),face=roll(outer);
+    twelveSweep=Object.freeze({plate:frames(face.map(()=>flat(-10)),face),pink:frames(seam,roll(pink)),blue:frames(roll(tail),seam)});
+    return twelveSweep;
   }
   const countryTiming=Object.freeze({duration:4480,swap:3000});
   function countryFrames(){

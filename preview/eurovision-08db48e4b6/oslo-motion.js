@@ -12,17 +12,18 @@
   const lerp=(a,b,t)=>a+(b-a)*t;
   // Shape-preserving cubic interpolation through the source's 25fps samples.
   // Shared tangents avoid a velocity corner at each measured landmark.
-  function curve(values){
-    const slopes=values.slice(1).map((v,i)=>(v-values[i])*10);
+  function curve(values,resting=true){
+    const count=values.length-1;
+    const slopes=values.slice(1).map((v,i)=>(v-values[i])*count);
     const tangents=values.map((v,i)=>{
-      if(i===0||i===values.length-1)return 0;
+      if(i===0||i===count)return resting?0:slopes[i===0?0:count-1];
       const a=slopes[i-1],b=slopes[i];
       return a*b<=0?0:2*a*b/(a+b);
     });
     return t=>{
-      const i=Math.min(9,Math.floor(t*10)),u=t*10-i;
-      return (2*u**3-3*u*u+1)*values[i]+(u**3-2*u*u+u)*.1*tangents[i]
-        +(-2*u**3+3*u*u)*values[i+1]+(u**3-u*u)*.1*tangents[i+1];
+      const i=Math.min(count-1,Math.floor(t*count)),u=t*count-i;
+      return (2*u**3-3*u*u+1)*values[i]+(u**3-2*u*u+u)/count*tangents[i]
+        +(-2*u**3+3*u*u)*values[i+1]+(u**3-u*u)/count*tangents[i+1];
     };
   }
   const goldX=curve([0,.0385,.1474,.3077,.489,.663,.805,.905,.96,.99,1]);
@@ -72,8 +73,47 @@
       return {offset,translate:`${-bow*Math.sin(Math.PI*offset)}%`};
     }),{...path[1],translate:'none'}];
   }
+  // Albania travels under the board in the same shot. The displaced
+  // plate first dips beneath the last slot and returns behind the rows.
+  const returnX=curve([230,214,205,204,207,216,232,311,457,536,583,621,675,731].map(x=>(x-230)/501),false);
+  const returnY=curve([844,857,874,892,910,926,938,942,876,755,612,467,323,171].map(y=>(844-y)/673),false);
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){
-    return track.buildTileFrames(oldIndex,newIndex,mobile);
+    const rows=track.geometry.rowsPerColumn;
+    if(mobile||oldIndex!==rows-1||newIndex!==rows||rows>13)return track.buildTileFrames(oldIndex,newIndex,mobile);
+    const start=track.transformAt(oldIndex),end=track.transformAt(newIndex);
+    const [x0,y0]=start.match(/-?[\d.]+/g).map(Number),[x1,y1]=end.match(/-?[\d.]+/g).map(Number);
+    return Array.from({length:53},(_,i)=>{
+      const offset=i/52,x=lerp(x0,x1,returnX(offset)),y=lerp(y0,y1,returnY(offset));
+      return {offset,zIndex:i===52?'1':'0',transform:i===0?start:i===52?end:`translate(${x}%, ${y}%)`};
+    });
   }
-  return Object.freeze({timing,flightFrames,plateFrames,rowFrames,neighborFrames});
+  // Turkey's twelve to Azerbaijan, 9073.00–9073.52 at 25fps. Track
+  // horizontal travel separately from lift above the straight-line route.
+  const crossX=curve([795,759,721,682,640,594,547,499,453,411,375,344,316,286].map(x=>(795-x)/509),false);
+  const lift=curve([565,535,506,479,457,443,438,442,456,478,509,543,580,622]
+    .map((y,i)=>(565+57*i/13-y)*100/50),false);
+  function highRowFrames(track,from,to,mobile){
+    const rows=track.geometry.rowsPerColumn;
+    if(mobile||Math.floor(from/rows)===Math.floor(to/rows))return rowFrames(track,from,to,mobile);
+    const start=track.transformAt(from),end=track.transformAt(to);
+    const [x0,y0]=start.match(/-?[\d.]+/g).map(Number),[x1,y1]=end.match(/-?[\d.]+/g).map(Number);
+    // Reduce the whole arc for a finish near the top. Clamping individual
+    // samples would flatten its crest or clip the illuminated bar.
+    let factor=1;
+    for(let i=1;i<52;i++)factor=Math.min(factor,lerp(y0,y1,i/52)/lift(i/52));
+    return Array.from({length:53},(_,i)=>{
+      const offset=i/52,x=lerp(x0,x1,crossX(offset)),y=lerp(y0,y1,offset)-factor*lift(offset);
+      return {offset,transform:i===0?start:i===52?end:`translate(${x}%, ${y}%)`};
+    });
+  }
+  // During the twelve the brightest flare occurs over the name, before
+  // landing. Retain the smaller halo across the handoff to the live disc.
+  function glowFrames(amount){
+    if(amount!==12)return [{opacity:0,offset:0},{opacity:1,offset:.2},{opacity:1,offset:.75},{opacity:amount<8?0:1,offset:1}];
+    return [[0,.6,.8],[240,.32,.65],[360,.42,.72],[480,.86,1.05],[640,1,1.44],
+      [760,.95,1.35],[920,.8,1.18],[1080,.74,1.04],[1200,.7,1]]
+      .map(([ms,opacity,scale])=>({offset:ms/timing.flight,opacity,transform:`scale(${scale})`}));
+  }
+  const highAward=Object.freeze({timing,rowFrames:highRowFrames,neighborFrames});
+  return Object.freeze({timing,flightFrames,glowFrames,plateFrames,rowFrames,neighborFrames,highAward});
 });

@@ -9,7 +9,10 @@
   // 516px. Match its symmetric travel within the simulator's 560ms rank cue.
   const timing=Object.freeze({intro:480,rise:480,riseEase:'cubic-bezier(.641,.115,0,1)',tileRead:160,listIn:520,listStagger:120,countStagger:40,
     count:400,fill:360,listRead:960,out:440,hostOut:280,hostDelay:200,boardDelay:80,boardIn:640,boardStagger:40,
-    badgeIn:200,badgeStagger:40,read:720,flight:560,twelveFill:320,twelveCountDelay:800,twelveCount:560,twelveRead:240,flightEase:'cubic-bezier(.896,.009,.137,.932)',twelveFillEase:'cubic-bezier(.276,.041,.051,.977)',
+    badgeIn:200,badgeStagger:40,read:720,flight:560,twelveFill:320,twelveCountDelay:800,twelveCount:560,twelveRead:160,
+    // RTP Albania: lower feed 134.72–135.24, rank 136.20–136.80.
+    reactionDelay:920,reaction:520,reactionEase:'cubic-bezier(.22,0,.71,1)',
+    twelveMove:600,twelveMoveEase:'cubic-bezier(.5,0,.5,1)',flightEase:'cubic-bezier(.896,.009,.137,.932)',twelveFillEase:'cubic-bezier(.276,.041,.051,.977)',
     move:560,hold:600,retire:440,easing:'cubic-bezier(.25,.1,.25,1)',moveEase:'cubic-bezier(.495,0,.502,1)'});
   const publicTiming=Object.freeze({badgeIn:160,read:1000,wash:640,count:560,move:560,hold:400,retire:160});
   // 1026px across the tray, ten 100px boxes and nine equal seams.

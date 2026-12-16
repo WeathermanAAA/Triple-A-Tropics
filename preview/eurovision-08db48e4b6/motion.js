@@ -38,7 +38,8 @@
   }
 
   class Controller {
-    constructor({rate = 1, reduced = false} = {}) {
+    constructor({rate = 1, reduced = false, commitStyles = true} = {}) {
+      this._commitStyles = commitStyles;
       this._rate = validRate(rate);
       this._paused = false;
       this._operations = new Set();
@@ -128,7 +129,7 @@
         const count = Math.ceil(jobs.length * elapsed / span);
         while (next < jobs.length && (next < count || jobs[next].timing.delay <= elapsed + 100)) {
           const {element, frames, timing, resolve, reject} = jobs[next++];
-          this.animate(element, frames, {...timing, delay: timing.delay - elapsed}, true)
+          this.animate(element, frames, {...timing, delay: timing.delay - elapsed})
             .then(resolve, reject);
         }
       };
@@ -151,10 +152,10 @@
       }};
     }
 
-    animate(element, keyframes, options = {}, alignToFrame = false) {
+    animate(element, keyframes, options = {}) {
       const timing = typeof options === 'number' ? {duration: options} : {...options};
       const onFrame = timing.onFrame; delete timing.onFrame;
-      const commitStyles = timing.commitStyles !== false; delete timing.commitStyles;
+      const commitStyles = timing.commitStyles ?? this._commitStyles; delete timing.commitStyles;
       // Reading holds use wait(); only movement and its native delays collapse.
       if (this.reduced) Object.assign(timing, {duration: 1, delay: 0, endDelay: 0, iterations: 1});
       timing.fill = 'forwards';
@@ -163,9 +164,9 @@
         animation = element.animate(keyframes, timing);
         if (this._rate !== 1) animation.playbackRate = this._rate;
         if (this._paused) animation.pause();
-        else if (alignToFrame && animation.timeline?.currentTime != null) {
-          // The remaining delay above is relative to this very frame.
-          // Avoid a different pending-play tick for every row.
+        else if (animation.timeline?.currentTime != null) {
+          // Anchor sibling effects and chained handoffs to this document
+          // frame. Waiting for pending play adds a tick at every join.
           animation.startTime = animation.timeline.currentTime;
         }
       } catch (error) {

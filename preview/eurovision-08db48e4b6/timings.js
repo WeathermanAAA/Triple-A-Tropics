@@ -8,7 +8,8 @@
   // Source timestamps and measurement limits are recorded in TIMING.txt.
   // These are graphic cue timings; presenter dialogue is not simulated.
   const jury=Object.freeze({
-    flight:ms(18),landing:ms(2),fill:ms(12),read:ms(21),
+    // Austria camera split 48.80–49.52. The tile leaves five frames later.
+    split:ms(18),splitLead:ms(5),flight:ms(18),landing:ms(2),fill:ms(12),read:ms(21),
     flightEase:'cubic-bezier(.585,0,.414,1)',fillEase:'cubic-bezier(.70,0,.22,1)',
     erase:ms(13),tail:ms(17),settle:ms(1),reopen:ms(13),hold:700,retire:400,
     easing:'cubic-bezier(.29,0,.47,1)'
@@ -19,6 +20,8 @@
     easing:'cubic-bezier(.44,0,.52,1)'
   });
   const small=Object.freeze({tileIn:ms(6),fill:ms(13),read:ms(21),hold:400,
-    hostOut:640,entryLead:240,entry:320,entryStagger:100,boardRead:480,boardRank:760});
+    hostOut:640,entryLead:240,entry:320,entryStagger:100,boardRead:480,
+    // SVT Russia crossing the centre seam, 44.68 through 45.72.
+    boardRank:ms(26),boardRankEase:'cubic-bezier(.575,0,.395,1)'});
   return Object.freeze({fps:25,frame,jury,publicVote,small});
 });

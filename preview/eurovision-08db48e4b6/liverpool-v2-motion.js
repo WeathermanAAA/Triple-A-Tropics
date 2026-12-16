@@ -153,6 +153,17 @@
       return pose(remain(t,.44,1),remain(t,.27,1));
     });
   }
+  // A one-rank exchange takes the same time anywhere in a climb. Spread
+  // the spare travel time along the route, including both halves of a wrap.
+  // A simultaneous resort after the lower awards has no single recipient.
+  function displacement(frames,from,to,start,end,step,duration){
+    const span=Math.abs(end-start),dir=Math.sign(end-start),distance=(from-start)*dir;
+    if(!Number.isFinite(start)||span<=1||to-from!==-dir||distance<1||distance>span||duration<=step)return frames;
+    const first=(distance-1)/(span-1)*(1-step/duration);
+    const last=distance===span?1:first+step/duration;
+    const [a,b]=frames;
+    return [...(first>0?[a]:[]),{...a,offset:first},{...b,offset:last},...(last<1?[b]:[])];
+  }
   function rankFrames(track,from,to,mobile){return [
     {offset:0,transform:track.transformAt(from,mobile),opacity:1,easing:rankEase},
     {offset:1,transform:track.transformAt(to,mobile),opacity:1}
@@ -717,5 +728,5 @@
     }
     return {outgoing:half(false),incoming:half(true)};
   }
-  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,paintEntry,wrapFrames});
+  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,displacement,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,paintEntry,wrapFrames});
 });

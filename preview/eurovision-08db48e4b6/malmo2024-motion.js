@@ -45,7 +45,9 @@
   function entryDelay(index,rows){return (index%rows)*timing.stagger+Math.floor(index/rows)*timing.columnDelay;}
   function entryFrames(){return [{opacity:0,clipPath:'inset(0 100% 0 0)',offset:0},{opacity:1,clipPath:'inset(0 80% 0 0)',offset:.06},{opacity:1,clipPath:'inset(0)',offset:.36},{opacity:1,clipPath:'inset(0)',offset:1}];}
   function entryLightFrames(){return [{transform:'translate3d(-66.666667%,0,0)',offset:0},{transform:'translate3d(-66.666667%,0,0)',offset:.16},{transform:'translate3d(0,0,0)',offset:1}];}
-  const easeOut='cubic-bezier(.333333,.666667,.666667,1)';
+  // Least-squares fit to Ukraine y175→711 and Ireland y108→175 at 40ms
+  // intervals. Both give .718 with the landing tangent constrained to zero.
+  const easeOut='cubic-bezier(.333333,.718,.666667,1)';
   const easeIn='cubic-bezier(.333333,0,.666667,.333333)';
   // SVT 80.36–84.22 / 122.68–125.88: remove scored bars, pack the
   // remaining rows bottom-up, then return the scored bars from the left.
@@ -98,7 +100,21 @@
     frames.push({transform:to,opacity:1,offset:1});return frames;
   }
   function twelveFrames(){return [{transform:'translate3d(-100%,0,0)'},{transform:'translate3d(20%,0,0)'}];}
-  function twelveLabelFrames(){return [{opacity:0,transform:'translate3d(0,100%,0)',offset:0},{opacity:0,transform:'translate3d(0,100%,0)',offset:.06},{opacity:1,transform:'translate3d(0,0,0)',offset:.16},{opacity:1,transform:'translate3d(0,0,0)',offset:.64},{opacity:0,transform:'translate3d(48%,0,0)',offset:.88},{opacity:0,transform:'translate3d(48%,0,0)',offset:1}];}
-  function countProgress(p){return Math.max(0,Math.min(1,p));}
+  // Swiss caption, 120.0–121.5. The last few pixels of the rise take
+  // longer than the first half. The exit accelerates under the yellow wash.
+  function twelveLabelFrames(){
+    const frame=(ms,x,y,opacity=1,easing='linear')=>({offset:ms/timing.twelve,opacity,easing,
+      transform:`translate3d(${x/4.91}%,${y/.56}%,0)`});
+    return [
+      frame(0,0,42,0),frame(100,0,42,0,easeOut),frame(180,0,18,1,easeOut),
+      frame(420,0,0),frame(1000,0,0,1,easeIn),
+      {offset:1300/timing.twelve,opacity:1},frame(1500,244,0,0),
+      frame(timing.twelve,244,0,0)
+    ];
+  }
+  function countProgress(p,publicVote=false){
+    const u=Math.max(0,Math.min(1,p));
+    return publicVote?u:u*u*(3-2*u);
+  }
   return Object.freeze({timing,publicTiming,palette,curtainColours,curtainWidths,curtainCover,curtainClear,curtainTail,curtainClearWidths,curtainPaneFrames,curtainColourFrames,entryDelay,entryFrames,entryLightFrames,rankPlan,reorderFrames,twelveFrames,twelveLabelFrames,countProgress});
 });

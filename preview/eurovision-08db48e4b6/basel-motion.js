@@ -41,20 +41,49 @@
       u*(1-u)*((1-u)*slope(i)-u*slope(i+1)))/12;
   }
   function heartFrames(){return [{clipPath:heart,transform:'scale(.2)',opacity:0,offset:0},{clipPath:heart,transform:'scale(.82)',opacity:1,offset:.18},{clipPath:heart,transform:'scale(.88)',opacity:1,offset:.62},{clipPath:square,transform:'scale(1)',opacity:1,offset:1}];}
-  function rankFrames(track,from,to,mobile=false,featured=false,batch=false){
+  // Both columns share the same departure queue. On the second ballot,
+  // Portugal, Germany, Poland and Italy clear before the left column starts.
+  // Slot numbers stay fixed. Compress only the gaps for large custom boards.
+  function batchDepartures(track,previous,next,featured,mobile){
+    const rows=track.geometry.rowsPerColumn;
+    const before=new Map(previous.map((id,index)=>[id,index]));
+    const fading=next.filter((id,to)=>{
+      const from=before.get(id);
+      return from!==to&&(featured.has(id)||(!mobile&&Math.floor(from/rows)!==Math.floor(to/rows)));
+    }).sort((a,b)=>before.get(b)-before.get(a));
+    const interval=Math.min(44,528/Math.max(1,fading.length-1));
+    return new Map(fading.map((id,i)=>[id,i*interval]));
+  }
+  // First movement relative to 165.00s, tracked from the flag faces at
+  // 25fps. A column-local stagger made the right rail arrive ~800ms late.
+  const launches=[[0,1660],[2,1537],[8,1127],[9,1079],[11,960],[17,628],
+    [18,577],[19,529],[20,480],[21,432],[22,392],[25,272]];
+  function launch(slot){
+    const i=launches.findIndex(([rank])=>rank>=slot);
+    if(i===0)return launches[0][1];
+    const [a,t]=launches[i-1],[b,u]=launches[i];
+    return t+(u-t)*(slot-a)/(b-a);
+  }
+  function rankFrames(track,from,to,mobile=false,featured=false,batch=false,departure,duration=timing.move){
     const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
     if(from===to)return [{transform:start,opacity:1},{transform:end,opacity:1}];
     const cross=!mobile&&Math.floor(from/track.geometry.rowsPerColumn)!==Math.floor(to/track.geometry.rowsPerColumn);
-    // Jury source165.00–166.96: old lower slots dissolve first; new lower
-    // slots fill first. Awarded rows can fall as well as rise in this group.
-    const slots=Math.min(13,mobile?track.geometry.count:track.geometry.rowsPerColumn);
-    const local=n=>Math.min(slots-1,n%(mobile?track.geometry.count:track.geometry.rowsPerColumn));
-    const out=batch?(slots-1-local(from))*.02:.08;
-    const back=batch?.52+(slots-1-local(to))*.024:.7;
-    if(featured||cross)return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:out},{transform:start,opacity:0,offset:out+.08},{transform:end,opacity:0,offset:back},{transform:end,opacity:1,offset:back+(batch?.08:.12)},{transform:end,opacity:1,offset:1}];
-    // 25fps tracking: Norway 511→865px in280ms; France/Finland/Austria
-    // follow the same fast launch and soft landing, staggered by destination.
-    const begin=batch?.452+(slots-1-local(to))*.028+(from===0?.04:0):.22,finish=batch?begin+.14:.82;
+    // In a complete jury group the first dissolves overlap the score read.
+    const lead=batch?duration-timing.move:0;
+    const rank=n=>n*25/Math.max(25,track.geometry.count-1);
+    if(featured||cross){
+      const out=batch?(departure??((25-rank(from))*20))/duration:.08;
+      const fade=batch?200/duration:.08;
+      const dest=rank(to);
+      const back=batch?Math.max(out+fade+40/duration,
+        (1700-65*Math.min(7,dest)-57*Math.max(0,dest-7)+lead)/duration):.7;
+      return [{transform:start,opacity:1,offset:0},
+        {transform:start,opacity:1,offset:out,easing:batch?'cubic-bezier(.333333,0,.666667,1)':'linear'},
+        {transform:start,opacity:0,offset:out+fade},
+        {transform:end,opacity:0,offset:back,easing:batch?'cubic-bezier(.333333,0,.666667,1)':'linear'},
+        {transform:end,opacity:1,offset:back+(batch?fade:.12)},{transform:end,opacity:1,offset:1}];
+    }
+    const begin=batch?(launch(rank(to))+lead)/duration:.22,finish=batch?begin+280/duration:.82;
     return [{transform:start,opacity:1,offset:0},{transform:start,opacity:1,offset:begin,easing:batch?'cubic-bezier(.199,.016,.326,1)':'cubic-bezier(.4,0,.2,1)'},{transform:end,opacity:1,offset:finish},{transform:end,opacity:1,offset:1}];
   }
   function badgeFrames(){return [{transform:'none',clipPath:'inset(0 0 100% 0)',opacity:0},{transform:'none',clipPath:'inset(0)',opacity:1}];}
@@ -64,10 +93,20 @@
   const heartGrowth=[.04,.215,.36,.48,.606,.69,.758,.815,.861,.894,.894,
     .936,.99,1.15,1.25,1.46,1.74,1.93,2.4,3.4];
   function twelveHeartFrames(){
+    // Carry the lobes' speed through each sampled scale and ease to zero
+    // velocity on both sides of the two-frame catch.
+    const velocity=heartGrowth.map((scale,i)=>{
+      if(!i)return heartGrowth[1]-scale;
+      if(i===heartGrowth.length-1)return scale-heartGrowth[i-1];
+      const a=scale-heartGrowth[i-1],b=heartGrowth[i+1]-scale;
+      return a&&b?2*a*b/(a+b):0;
+    });
     return heartGrowth.map((scale,i)=>{
       const offset=i/(heartGrowth.length-1);
       const tilt=24*(1-smooth(offset/.65)),rotation=-10*(1-smooth((offset-.6)/.4));
-      return {transform:`scale(${scale}) rotateY(${tilt}deg) rotate(${rotation}deg)`,opacity:i?1:0,offset};
+      const change=(heartGrowth[i+1]??scale)-scale;
+      const easing=change?`cubic-bezier(.333333,${velocity[i]/change/3},.666667,${1-velocity[i+1]/change/3})`:'linear';
+      return {transform:`scale(${scale}) rotateY(${tilt}deg) rotate(${rotation}deg)`,opacity:i?1:0,offset,easing};
     });
   }
   function twelveNumberFrames(){return [
@@ -248,5 +287,5 @@
       if(show&&handle===null)handle=requestAnimationFrame(paint);
     }};
   }
-  return Object.freeze({palette,timing,publicTiming,countProgress,background,heart,entryFrames,heartFrames,rankFrames,badgeFrames,twelveHeartFrames,twelveNumberFrames,surfaceFrame,capFrame,surfaceLayers,createSurface,heartPosition,createBackdrop});
+  return Object.freeze({palette,timing,publicTiming,countProgress,background,heart,entryFrames,heartFrames,batchDepartures,rankFrames,badgeFrames,twelveHeartFrames,twelveNumberFrames,surfaceFrame,capFrame,surfaceLayers,createSurface,heartPosition,createBackdrop});
 });

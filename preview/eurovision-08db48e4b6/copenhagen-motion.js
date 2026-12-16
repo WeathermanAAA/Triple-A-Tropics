@@ -34,7 +34,10 @@
   }
   function waveDelay(from,to,oldIndex){
     // In the five-row sample each neighbour follows 40ms after the last.
-    // Longer custom-roster moves use the same 160ms spread and 600ms glide.
+    // Montenegro, Italy, Finland, Iceland and Spain move 53px in 14
+    // intervals: four accelerating, six linear, four braking. The last
+    // displaced slat docks at 720ms, leaving a 40ms stationary tail.
+    // Longer custom rosters compress the starts into the same 160ms.
     return (Math.abs(from-oldIndex)-1)*Math.min(40,160/Math.max(1,Math.abs(to-from)-1));
   }
   function wrapFrames(track,from,to,oldIndex,newIndex,mobile){
@@ -51,8 +54,8 @@
         return {transform:p===0?start:p===1?end:interpolate(start,end,p),
           clipPath,offset:ms/timing.neighborMove,easing};
       };
-      return [frame(0,0,'linear'),frame(delay,0,easeIn),frame(delay+160,2/11,'linear'),
-        frame(delay+440,9/11,easeOut),frame(delay+600,1,'linear'),frame(timing.neighborMove,1,'linear')];
+      return [frame(0,0,'linear'),frame(delay,0,easeIn),frame(delay+160,1/5,'linear'),
+        frame(delay+400,4/5,easeOut),frame(delay+560,1,'linear'),frame(timing.neighborMove,1,'linear')];
     };
     return {outgoing:edgeFrames(path[0].transform,path[1].transform,false),
       incoming:edgeFrames(path.at(-2).transform,path.at(-1).transform,true)};
@@ -69,10 +72,10 @@
     const at=p=>!path?interpolate(start,end,p):p<.5?interpolate(start,path[1].transform,p*2):interpolate(path[3].transform,end,(p-.5)*2);
     return [{transform:start,offset:0},
       {transform:start,offset:offset(0),easing:easeIn},
-      {transform:at(2/11),offset:offset(160),easing:'linear'},
-      ...(path?path.slice(1,-1).map(frame=>({...frame,offset:offset(300)})):[]),
-      {transform:at(9/11),offset:offset(440),easing:easeOut},
-      {transform:end,offset:offset(600)},
+      {transform:at(1/5),offset:offset(160),easing:'linear'},
+      ...(path?path.slice(1,-1).map(frame=>({...frame,offset:offset(280)})):[]),
+      {transform:at(4/5),offset:offset(400),easing:easeOut},
+      {transform:end,offset:offset(560)},
       {transform:end,offset:1}];
   }
   return Object.freeze({timing,rowFrames,neighborFrames,wrapFrames});

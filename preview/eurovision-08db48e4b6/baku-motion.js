@@ -14,12 +14,17 @@
   // F.Y.R. Macedonia. Keep 29 sample positions on the shared 1120ms cue.
   const goldFlight=[0,.012,.028,.055,.097,.155,.232,.325,.43,.536,.624,
     .701,.771,.825,.866,.9,.929,.945,.963,.977,.991,.996,1,1,1,1,1,1,1];
-  function flightFrames(start,end,small=false){
+  // Albania's twelve to Greece, 8995.04–8996.32. The larger tile
+  // reaches the inlet early but retains its size until the final three frames.
+  const twelveFlight=[0,.012,.028,.055,.097,.155,.232,.328,.430,.532,.624,
+    .698,.766,.814,.850,.887,.915,.939,.956,.972,.988,.996,1];
+  function flightFrames(start,end,small=false,amount=8){
     const sx=start.left+start.width/2,sy=start.top+start.height/2,ex=end.left+end.width/2,ey=end.top+end.height/2;
-    const frames=[];
-    for(let i=0;i<=28;i++){
-      const t=i/28,p=small?smooth(Math.min(1,t/.86)):goldFlight[i];
-      const settle=t===1?1:smooth(Math.max(0,(t-.86)/.14));
+    const frames=[],path=amount===12?twelveFlight:goldFlight;
+    const count=amount===12?32:28,shrink=amount===12?29/32:.86;
+    for(let i=0;i<=count;i++){
+      const t=i/count,p=small?smooth(Math.min(1,t/.86)):path[i]??1;
+      const settle=t===1?1:smooth(Math.max(0,(t-shrink)/(1-shrink)));
       // The face stays upright and tray-sized through the bright crossing,
       // then contracts onto the flag inlet. No rotating or squashed lettering.
       const x=(lerp(sx,ex,p)-ex)/end.width*100,y=(lerp(sy,ey,p)-ey)/end.height*100;
@@ -29,6 +34,23 @@
   }
   function rowFrames(track,from,to,mobile){return [{transform:track.transformAt(from,mobile)},{transform:track.transformAt(to,mobile)}];}
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){return rowFrames(track,oldIndex,newIndex,mobile);}
+  // 8996.64–8997.56. Greece and the displaced boundary row travel on
+  // reciprocal diagonals. The sampled distance controls both axes and
+  // also keeps the one-place shifts in step with the crossing.
+  const crossing=[379,384,395,410,427,446,467,489,513,537,562,588,615,642,667,691,714,737,758,777,794,809,820,825];
+  function twelveRowFrames(track,from,to,mobile){
+    const start=track.transformAt(from,mobile),end=track.transformAt(to,mobile);
+    const [x0,y0]=start.match(/-?[\d.]+/g).map(Number),[x1,y1]=end.match(/-?[\d.]+/g).map(Number);
+    return crossing.map((x,i)=>{
+      const p=(x-379)/446,offset=i/(crossing.length-1);
+      return {offset,transform:offset===0?start:offset===1?end:`translate(${lerp(x0,x1,p)}%, ${lerp(y0,y1,p)}%)`};
+    });
+  }
+  const twelve=Object.freeze({
+    timing:Object.freeze({...timing,flight:1280,move:920,neighborMove:920,easing:'linear'}),
+    rowFrames:twelveRowFrames,
+    neighborFrames:(track,from,to,oldIndex,newIndex,mobile)=>twelveRowFrames(track,oldIndex,newIndex,mobile)
+  });
   function rankLightFrames(){
     // Only light the gold material, keeping the live name and score sharp.
     return [{filter:'brightness(1)',offset:0},{filter:'brightness(1.13)',offset:.18},
@@ -87,5 +109,5 @@
     }
     incoming[incoming.length-1].clipPath='inset(0)';return {incoming,outgoing};
   }
-  return Object.freeze({timing,flightFrames,smallFlightFrames,smallLightFrames,rowFrames,neighborFrames,panelFrames,rankLightFrames});
+  return Object.freeze({timing,flightFrames,smallFlightFrames,smallLightFrames,rowFrames,neighborFrames,panelFrames,rankLightFrames,twelve});
 });

@@ -292,3 +292,74 @@
     animation:jury-scenery 14s ease-in-out infinite alternate;
   }
 }
+
+/* The host feed stays in place above the recipient. In Kyiv and Lisbon
+   the second feed covers both the jury caption and its voting strip. */
+.jury-reaction-window {display:none}
+[data-theme="2017"] .score-row.twelve .flag-slot {overflow:hidden}
+[data-theme="2017"] .point-chip:last-child {transition:none}
+@media(min-width:651px) {
+  :is([data-theme="2017"],[data-theme="2018"],[data-theme="2019"]) .broadcast[data-phase="jury"] .on-air:has(.jury-reaction-window) {
+    overflow:visible;z-index:6;
+  }
+  .broadcast[data-phase="jury"] .on-air .jury-reaction-window {
+    display:grid;grid-template-rows:71% 29%;justify-items:center;align-items:center;
+    position:absolute;left:0;width:100%;z-index:4;overflow:hidden;pointer-events:none;
+    padding-top:.7cqw;text-align:center;
+  }
+  [data-theme="2017"] .jury-reaction-window {
+    top:66.666667%;height:41.212121%;
+    background:radial-gradient(circle at 105% 3%,transparent 27%,#cb1041 27.5% 29%,transparent 29.5%),
+      repeating-radial-gradient(circle at 105% 3%,#372590 0 1%,#18146a 1.3% 2.7%) right top / 34% 100% no-repeat,
+      linear-gradient(165deg,#090636,#0c1a7e);color:#fff;
+  }
+  [data-theme="2018"] .jury-reaction-window {
+    top:66.865672%;height:41.343284%;color:#d3eeee;
+    background:linear-gradient(#03225755,#06275b97),url('backgrounds/lisbon-2018-broadcast.jpg') center bottom/cover no-repeat #003b66;
+  }
+  [data-theme="2019"] .jury-reaction-window {
+    top:49.73822%;height:50.26178%;color:#fff;
+    background:url('backgrounds/telaviv-2019-ambient.svg') center/cover no-repeat,
+      radial-gradient(ellipse at 5% 104%,#097bd4,transparent 52%),linear-gradient(155deg,#050d25,#102d4a 58%,#060f2c);
+    border-top:.18cqw solid #071831;
+  }
+  [data-theme="2019"] .on-air:has(.jury-reaction-window) .country-card .main-flag {
+    transform:translateY(-62%) scale(.72);
+  }
+  .on-air .jury-reaction-window img.flag-image {
+    width:72%;height:100%;min-height:0;object-fit:contain;border:none;border-radius:0;
+    filter:drop-shadow(0 .16cqw .34cqw #03031b93);
+  }
+  .on-air .jury-reaction-window .panel-name {
+    max-width:94%;line-height:1.05;font-size:1.65cqw;font-weight:700;
+    text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 .06cqw .15cqw #0008;
+  }
+  .on-air .jury-reaction-window[data-long-name="true"] .panel-name {font-size:1.08cqw}
+}
+
+/* SVT holds the tall voting camera through the sort. Its lower edge
+   uncovers a second feed five frames before the pink twelve takes off. */
+@media(min-width:651px) {
+  [data-theme="2016"] .broadcast[data-phase="jury"] .on-air:has(> .country-card:not(.revealing)) {display:block}
+  [data-theme="2016"] .broadcast[data-phase="jury"] .on-air > .country-card:not(.revealing) {height:90.9%}
+  [data-theme="2016"] .broadcast[data-phase="jury"] .country-card:not(.revealing) ~ .entry-card {display:none}
+  [data-theme="2016"] .broadcast[data-phase="jury"] .country-card:not(.revealing) ~ .country-caption,
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) .country-caption {
+    display:grid;align-items:center;position:absolute;inset:93% 0 0;margin:0;min-height:0;
+    padding:.35cqw;background:#0a2035ba;text-align:center;font-size:1.3cqw;line-height:1.3;text-shadow:var(--sto-total-shadow);
+  }
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) .country-caption {opacity:0}
+  [data-theme="2016"] .on-air .stockholm-jury-camera {
+    position:absolute;inset:0 0 auto;clip-path:inset(0 0 32.453245% 0);pointer-events:none;
+  }
+  [data-theme="2016"] .stockholm-jury-camera .main-flag {transform:translateY(-28%) scale(.75)}
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) > .country-card.revealing,
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) > .entry-card {
+    position:absolute;inset:64.8% 0 0;
+  }
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) > .country-card.revealing:not(.has-photo),
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) > .country-card.has-photo ~ .entry-card {display:none}
+}
+@media(max-width:650px) {
+  [data-theme="2016"] .on-air .stockholm-jury-camera {display:none}
+}

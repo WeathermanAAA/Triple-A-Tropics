@@ -21,6 +21,8 @@
 @media(prefers-reduced-motion:reduce){[data-theme="2010"] .broadcast-panel::before{animation:none;will-change:auto}}
 [data-theme="2010"] .broadcast-content{inset:0;display:block}
 [data-theme="2010"] .scoreboard{position:absolute;left:10.833333%;top:13.703704%;width:51.25%;height:68.148148%;border:0;border-radius:0;background:none;overflow:clip;overflow-clip-margin:1cqw}
+/* The boundary plate drops about 98px below the rails during a high award. */
+[data-theme="2010"] .broadcast[data-phase="jury"][data-oslo-view="full"]:not(.roster-scroll) .scoreboard{overflow-clip-margin:6cqw}
 [data-theme="2010"] .score-row{background:transparent;box-shadow:none;overflow:visible;color:var(--oslo-ink)}
 [data-theme="2010"] .row-body{background:var(--oslo-plate);box-shadow:var(--oslo-rim);overflow:hidden;transform-origin:center}
 [data-theme="2010"] .row-body .country-name,[data-theme="2010"] .award-fill::before{left:15.8%;right:14.4%;padding:0;font-size:2.03125cqw;font-weight:400;letter-spacing:-.006cqw;transform:translateY(5.5%);line-height:1;overflow:hidden;text-overflow:ellipsis}

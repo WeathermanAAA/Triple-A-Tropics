@@ -4,6 +4,12 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const duration=760;
+  // DR's waiting twelve, 4.22–5.34 in the Germany/Poland extract. The
+  // stationary numeral is inside the cube. The light peaks four frames
+  // after the silhouette opens, passing across it as the cube closes.
+  const trayDuration=1120;
+  const trayTurn=[0,0,.04,.08,.14,.18,.24,.31,.38,.47,.56,.67,.79,.9,1,.97,.88,.76,.63,.49,.36,.25,.16,.09,.03,0,0,0,0];
+  const trayLight=[0,.02,.04,.05,.06,.08,.08,.09,.1,.11,.13,.15,.16,.15,.16,.24,.41,.64,.92,.87,.78,.56,.29,.14,.08,.05,.035,.02,0];
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const lerp=(a,b,t)=>a+(b-a)*t;
@@ -36,9 +42,10 @@
       {transform:'translate3d(0,0,0)',offset:1}
     ];
   }
-  function shape(t,dimensions){
+  function shape(t,dimensions,trayFrame=null){
     const {startHeight,startWidth=startHeight,endHeight,endWidth}=dimensions;
-    const rise=smooth((t-.13)/.37),fall=1-smooth((t-.61)/.35),turn=rise*fall;
+    const tray=trayFrame!==null;
+    const rise=smooth((t-.13)/.37),fall=1-smooth((t-.61)/.35),turn=tray?trayTurn[trayFrame]:rise*fall;
     const yaw=turn*Math.PI/4,pitch=-turn*Math.PI/4;
     // The original grows into a clear cube; it does not spin the number
     // edge-on. Its numerals stay readable on a separately facing glass plane.
@@ -49,7 +56,7 @@
     // Large-font and scrolling layouts keep the destination row at 31px.
     // Limit the extra lift there rather than clipping the cube at its peak.
     const lift=Math.min(startHeight*.545,Math.max(0,2.17*endHeight-(startHeight+endHeight)/2));
-    const unit=lerp(startHeight,endHeight,smooth(t))+lift*growth;
+    const unit=tray?startHeight:lerp(startHeight,endHeight,smooth(t))+lift*growth;
     const aspect=lerp(lerp(startWidth/startHeight,1,rise),endWidth/endHeight,smooth((t-.78)/.22));
     const depth=turn,cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
     const vertices=corners.map(([a,b,c])=>{
@@ -61,11 +68,13 @@
     });
     // The leading edge tips clockwise, levels out as the cube opens,
     // and counter-rolls a little at the trailing edge before docking.
-    const tilt=18*smooth((t-.035)/.27)*(1-smooth((t-.33)/.18))
+    const tilt=tray ?
+      -4*smooth(t/.43)*(1-smooth((t-.43)/.1))+13*smooth((t-.53)/.14)*(1-smooth((t-.67)/.22))
+      :18*smooth((t-.035)/.27)*(1-smooth((t-.33)/.18))
       -9*smooth((t-.54)/.19)*(1-smooth((t-.73)/.21));
     return {vertices,unit,aspect,turn,tilt};
   }
-  function tracks(dimensions){
+  function tracks(dimensions,tray=false){
     for(const key of ['startHeight','endHeight','endWidth'])if(!Number.isFinite(dimensions[key])||dimensions[key]<=0)throw new RangeError('Crystal dimensions must be positive.');
     const {endWidth,endHeight}=dimensions;
     // An oversized canvas keeps every bevel and glow inside its paint box;
@@ -80,9 +89,10 @@
     for(let i=0;i<edges.length;i++)layers.push({name:'edge',color:i<4?'#638dff':'#80fff9',frames:[]});
     const rotation=[],number=[],window=[],flare=[];
     const shine=t=>smooth((t-.07)/.18)*(1-smooth((t-.31)/.17));
-    for(let frame=0;frame<=38;frame++){
-      const t=frame/38,offset=t,{vertices,unit,aspect,turn,tilt}=shape(t,dimensions);
-      faces.forEach((f,i)=>layers[i].frames.push({clipPath:polygon(f.indices.map(index=>vertices[index])),opacity:f.alpha*(.35+.65*turn),offset}));
+    const steps=tray?trayTurn.length-1:38;
+    for(let frame=0;frame<=steps;frame++){
+      const t=frame/steps,offset=t,{vertices,unit,aspect,turn,tilt}=shape(t,dimensions,tray?frame:null);
+      faces.forEach((f,i)=>layers[i].frames.push({clipPath:polygon(f.indices.map(index=>vertices[index])),opacity:f.alpha*(tray?turn:.35+.65*turn),offset}));
       faces.forEach((f,i)=>{
         const quad=f.indices.map(index=>vertices[index]);
         const center=quad.reduce((p,q)=>[p[0]+q[0]/4,p[1]+q[1]/4],[0,0]);
@@ -114,10 +124,10 @@
       window.push({transform:`scale(${round(unit*aspect/endWidth*(1+.02*turn))},${round(unit/endHeight*(1+.02*turn))})`,opacity:1,offset});
       // A broad specular face rolls across the glass early in the flight,
       // then clears before the fully opened crystal approaches the recipient.
-      const glint=shine(t);
-      flare.push({transform:`scale(${round(unit*aspect/endWidth)},${round(unit/endHeight)})`,opacity:glint*.85,offset});
+      const glint=tray?trayLight[frame]:shine(t)*.85;
+      flare.push({transform:`scale(${round(unit*aspect/endWidth)},${round(unit/endHeight)})`,opacity:glint,offset});
     }
     return {layers,rotation,number,window,flare};
   }
-  return Object.freeze({duration,progress,flightFrames,shape,tracks});
+  return Object.freeze({duration,trayDuration,progress,flightFrames,shape,tracks});
 });

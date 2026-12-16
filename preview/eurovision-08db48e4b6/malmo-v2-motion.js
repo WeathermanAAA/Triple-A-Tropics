@@ -399,13 +399,19 @@
     (x,opacity)=>({transform:'translate3d('+x+'%,0,0)',opacity}));
   const badgeInk=path(trace([[0,100],[1,54],[2,19],[3,12],[5,7],[7,4],[10,2],[14,0],[15,0]]),
     y=>({transform:'translate3d(0,'+y+'%,0)'}));
-  function badge({row, layer, play}, start, points) {
+  // f1828–1863, Sweden's 12. The lower edge extends first. Tracking
+  // the two edges separately avoids a jump when the reflection passes.
+  const twelveRise=path(trace([[0,68,0],[1,65,2],[2,60,3],[3,52,4],[4,15,4],
+    [5,9,4],[6,6,4],[7,4,4],[25,4,4],[26,4,3],[28,4,2],
+    [29,2,2],[31,2,0],[32,1,0],[33,0,0],[35,0,0]]),
+    (top,bottom)=>({clipPath:'inset('+top*100/68+'% 0 '+bottom*100/68+'%)'}));
+  function badge({row, layer, play}, start, points, juryTwelve=false) {
     const tile = row.querySelector('.award-tile');
     const face = layer(tile,'badge');
     const ink = layer(face,'badge-ink',points);
     const flash = layer(face,'flash');
     return [
-      play(tile,start,start+35,badgeRise),
+      play(tile,start,start+35,juryTwelve?twelveRise:badgeRise),
       play(flash,start+20,start+34,badgeReflection),
       play(ink,start+25,start+40,badgeInk)
     ];
@@ -498,9 +504,21 @@
   // The row carries the translation. Its two surfaces rotate about the
   // same axis, leaving the flag upright as it tucks behind them. Travel
   // starts one frame apart but every position lands at f1501.
+  // Joint fit to the x/y centres of badges 1–8 and 10 after removing
+  // the fold's own offset. The short vertical lifts ease off sooner
+  // than the long cross-board flights, despite their common landing.
+  const travelCurves = [
+    [.572,.492],[.562,.448],[.563,.437],[.561,.441],[.530,.570],
+    [.544,.459],[.509,.544],[.541,.472],[.555,.446]
+  ].map(([a,b])=>'cubic-bezier('+a+',0,'+b+',1)');
   function transfer(row,base,travelFrames,clock,points) {
     const i = awardIndex(points), start = 2*i;
     const travel = 6.24+.99*i;
+    // The opening ballot has its own multi-stop path to keep the two
+    // groups separated. Only fit a curve to a direct transfer.
+    if(travelFrames.length===2){
+      travelFrames=[{...travelFrames[0],easing:travelCurves[i]},travelFrames[1]];
+    }
     row.style.transform = base;
     return scene(row,clock,0,fx=>{
       const tile = row.querySelector('.award-tile');
@@ -625,7 +643,7 @@
           [40,.11],[42,.22],[46,.47],[50,.80],...(jury?[[55,.90],[60,.97]]:[[54,.74],[60,0]])
         ],a=>({boxShadow:jury?'0 0 .5cqw rgba(250,242,255,'+a+')':
           '0 0 .46cqw rgba(255,110,234,'+(a*.45)+')'}))),
-        ...lettering(fx,0,true,jury), ...score(fx,18,{white:true,darkInk:jury}), ...badge(fx,20,points)
+        ...lettering(fx,0,true,jury), ...score(fx,18,{white:true,darkInk:jury}), ...badge(fx,20,points,jury)
       ]);
     });
   }

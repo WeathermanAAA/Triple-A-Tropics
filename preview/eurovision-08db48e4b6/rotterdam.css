@@ -130,3 +130,19 @@
  [data-theme="2021"] .broadcast[data-phase="final"] .broadcast-bottom{display:none}
  [data-theme="2021"] .broadcast[data-phase="final"] .scoreboard{left:auto}
 }
+
+/* The outgoing flag folds over the old jury. Keep the country name on
+   the navy plane so the closing facets cut across it on the way out. */
+.rotterdam-sting{display:none}
+@media(min-width:651px){
+ [data-theme="2021"] .rotterdam-sting{display:block;position:absolute;inset:0;isolation:isolate;z-index:40;pointer-events:none;contain:paint}
+ .rotterdam-sting :is(i,div,span){position:absolute;inset:0}
+ .rotterdam-sting-field{background:#0b062b;opacity:0}
+ .rotterdam-sting-title{display:grid;place-items:center;color:white;line-height:1;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
+ .rotterdam-sting-primary{background:var(--rt-primary)}
+ .rotterdam-sting-edge{background:var(--rt-edge)}
+ .rotterdam-sting-accent{background:var(--rt-accent)}
+ .rotterdam-sting-shade{background:color-mix(in srgb,var(--rt-primary) 73%,#060319)}
+ .rotterdam-sting-texture{background:repeating-linear-gradient(32deg,transparent 0 2.6cqw,#fff4 2.61cqw 2.66cqw),repeating-linear-gradient(135deg,transparent 0 3.7cqw,#fff3 3.71cqw 3.75cqw),color-mix(in srgb,var(--rt-edge) 87%,#1a133d)}
+ .rotterdam-sting-pink{background:#eb81d9}
+}
