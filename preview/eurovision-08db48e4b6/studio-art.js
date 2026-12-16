@@ -87,6 +87,7 @@
       const pin = add(plane,'ts-lv-pin');
       pin.style.left = camera.initialMarker[0]/19.2 + '%';
       pin.style.top = camera.initialMarker[1]/10.8 + '%';
+      pin.style.width = pin.style.height = 1.2/camera.planeEnd.scale + 'cqw';
       time.cue(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],
         at(lv.timing.swap),duration-at(lv.timing.swap),'cubic-bezier(.2,0,.25,1)');
       time.fade(pin,0,1,at(2240),280);
@@ -101,21 +102,17 @@
     const layers = lv.countryLayers(voter.id==='de' ? ['#e1da29','#b01b19','#000'] : colours);
     const title = add(intro,'lv2-country-title');
     title.style.fontSize = lv.titleSize(voter.name) + 'cqw';
+    // Both passes of the lettering share an origin. The native track
+    // masks the black pass as its white plate clears in the other direction.
+    const plate = add(title,'lv2-country-plate',null,'i');
     add(title,'',voter.name,'span');
-    const plate = add(title,'lv2-country-plate');
-    const face = add(plate,'lv2-country-title-face',voter.name,'span');
+    const face = add(title,'lv2-country-title-face',voter.name,'span');
     const frames = lv.countryFrames();
     record(title,frames.title);
     record(plate,frames.plate);
-    // Pin the black duplicate to the same position as the white letters
-    // underneath. The moving plate clips its own ink on both edges, even
-    // on titles of a different width from the Germany reference.
-    record(face,frames.plate.map(({offset,transform})=>({
-      offset, transform:'scaleX(-1) ' + transform + ' scaleX(-1)'
-    })));
-    const reveal = frames.face.filter(key=>key.offset<=49/93);
-    record(face,[...reveal,{...reveal.at(-1),offset:1}]);
-    time.fade(intro,1,0,duration-180,180);
+    record(face,frames.face);
+    intro.style.opacity = '1';
+    time.fade(map,1,0,duration-180,180,'forwards');
     return finish(field,ms=>lv.paintCountry(ctx,field.width,field.height,layers,ms));
   }
 
@@ -140,7 +137,7 @@
 
   function basel({intro, mix}, {voter, combined}, time, colours, ctx) {
     const art = root.ESCBaselV2Art;
-    const {at, record, finish} = shot(time,mix.hold,43*frame,154*frame,176*frame);
+    const {record, finish} = shot(time,mix.hold,43*frame,154*frame,196*frame);
     const field = add(intro,'ts-bv-country');
     field.dataset.theme = '2025-v2';
     const colour = art.themeColour(colours);
@@ -169,14 +166,22 @@
       frame*10,frame*33);
     const zoom = (node,poses)=>record(node,poses.map(([f,k])=>({
       offset:(f-1238)/176,transform:'scale('+k+')'
-    })));
+    })),176*frame);
     zoom(emblem,[[1238,.445],[1246,.459],[1248,.482],[1250,.52],[1252,.58],[1254,.74],[1256,.92],
       [1259,.989],[1263,1],[1300,.994],[1360,.96],[1396,.932],[1414,.93]]);
     zoom(flag,[[1238,.62],[1248,.65],[1250,.70],[1252,1.04],[1253,1.01],[1254,.82],[1256,.67],[1258,.61],[1259,0],[1414,0]]);
     zoom(core,[[1238,0],[1254,0],[1255,.27],[1256,.642],[1257,.8],[1259,1],[1414,1]]);
     time.fade(intro,0,1,0,frame*4);
     time.fade(hall,1,0,frame*30,frame*14);
-    time.fade(field,1,0,at(171*frame)-1,1);
+    // Carry the native 92.5 px heart lattice through the full trailing
+    // wave. Reveal the board directly behind its opaque seventh row.
+    const edge = y => (1409+7-(y+15)/92.5-1238)/196;
+    record(field,[
+      {offset:0,clipPath:'inset(0 0 0% 0)'},
+      {offset:edge(1080),clipPath:'inset(0 0 0% 0)'},
+      {offset:edge(0),clipPath:'inset(0 0 100% 0)'},
+      {offset:1,clipPath:'inset(0 0 100% 0)'}
+    ]);
     // Repaint both sides of the handoff when seeking backwards, including
     // the empty curtain before the wave rises from the bottom edge.
     let covered = false;
@@ -184,10 +189,10 @@
       const f = 1238 + ms/frame;
       // The moving heart texture keeps its native rate, even with a very
       // short reading hold. Only the handoff moves earlier.
-      if (f<1409) art.country(sheet,1238 + elapsed/frame,colour);
-      if (f>=1392) art.wipe(cover,f,1392,1409,1414);
+      if (f<1416) art.country(sheet,1238 + elapsed/frame,colour);
+      if (f>=1386) art.wipe(cover,f,1386,1409,1434);
       else if (covered) cover.start();
-      covered = f>=1392;
+      covered = f>=1386;
     });
   }
 

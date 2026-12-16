@@ -70,6 +70,27 @@ window.ESCStudio = (() => {
     const selection=()=>({...state.applied||model.defaults()});
     let tab='presets',scope='all',preview,refresh,saveTimer,version=0,gesture=null;
     const history={A:{back:[],forward:[]},B:{back:[],forward:[]}};
+    const changed=new Set();
+    // Keep draft autosaves distinct from applying a copy to the contest.
+    function saveStatus(saved){
+      const status=get('SaveState');
+      status.textContent='Draft '+state.choice+' · '+saved;
+      status.classList.toggle('ts-error',saved==='Unsaved');
+    }
+    function useStatus(){
+      const current=draft(),applied=state.applied;
+      const same=applied&&Object.keys(applied).every(key=>{
+        if(key==='name')return (current.name.trim()||'My theme')===applied.name;
+        if(key==='image'&&current.bg!=='custom')return true;
+        return current[key]===applied[key];
+      });
+      get('Restore').hidden=!applied;
+      get('Restore').disabled=!!same;
+      get('Restore').title=applied?'Load '+applied.name+' into draft '+state.choice:'';
+      get('Use').title='Apply draft '+state.choice+' to the simulator';
+      for(const b of get('Choices').children)b.title='Draft '+b.dataset.slot+' · '+(state[b.dataset.slot].name.trim()||'My theme');
+      return same;
+    }
     const other=()=>state.choice==='A'?'B':'A';
     const name=()=>{option.textContent='Custom · '+selection().name;};
     name();
@@ -80,12 +101,23 @@ window.ESCStudio = (() => {
     }
     function persist(){
       clearTimeout(saveTimer);
-      try{model.save(storage,state);return true;}
-      catch{message('This browser could not save your drafts. Export to keep a copy.',true);return false;}
+      if(!changed.size)return true;
+      try{
+        model.save(storage,state,changed);
+        changed.clear();saveStatus('Saved');
+        return true;
+      }catch{
+        saveStatus('Unsaved');
+        message('Storage unavailable. Export this draft to keep a copy.',true);
+        return false;
+      }
     }
-    function saveSoon(){
+    function saveSoon(key=state.choice){
+      changed.add(key);
+      saveStatus('Saving…');
+      useStatus();
       clearTimeout(saveTimer);
-      saveTimer=setTimeout(persist,300);
+      saveTimer=setTimeout(persist,250);
     }
     function buttons(){
       const {back,forward}=history[state.choice];
@@ -102,12 +134,12 @@ window.ESCStudio = (() => {
       forward.length=0;
       buttons();
     }
-    function show(text){
+    function show(text,change=state.choice){
       version++;
       gesture=null;
       redraw();
       preview.render();
-      saveSoon();
+      saveSoon(change);
       message(text);
     }
     function travel(direction){
@@ -130,8 +162,19 @@ window.ESCStudio = (() => {
       draft()[key]=value;
       saveSoon();
       if(key==='name')return;
+      const help={
+        hold:'Reading time sets the pause before the bars move.',
+        lift:value==='yes'?'The recipient lifts before moving into place.':'The recipient stays flat during the move.',
+        done:'Received is the permanent bar colour after a public award.',
+        layout:'Portrait mode stacks the jury panel above the scoreboard.',
+        rail:'The 12 flies from this rail to the recipient.',
+        hi:'Highlight marks the 12 and the active televote recipient.',
+        lo:'Points controls the smaller badges and the jury rail.',
+        gradient:'Gradient strength controls how much of this colour appears.',
+        reaction:value==='none'?'The jury ends on the scoreboard.':'The recipient appears after the bars settle.'
+      };
       message(model.received(draft())!==draft().done?'Received bars use a contrasting shade for readability.':
-        'Draft '+state.choice+' · Choose Use theme when you’re ready.');
+        help[key]||'Apply theme to use draft '+state.choice+' in your contest.');
       cancelAnimationFrame(refresh);
       if(tab==='motion'&&key!=='hold')preview.motion(key);
       else refresh=requestAnimationFrame(()=>key==='hold'?preview.render():preview.design(key));
@@ -146,7 +189,7 @@ window.ESCStudio = (() => {
       for(const key of ['bar','gradient','lo','hi'])tile.style.setProperty('--mini-'+key,mix[key]);
       for(const [i,[flag,country,points]] of [['se','Sweden','183'],['no','Norway','171'],['fr','France','168']].entries()){
         const row=el('span'),img=el('img');
-        img.src='flags/'+flag+'.svg';img.alt='';
+        img.src=window.ESCStudioScene.flagSource(flag,mix.flags);img.alt='';
         if(id==='lv2')row.append(el('b','','0'+(i+1)));
         row.append(img,el('strong','',country));
         if(i===1)row.append(el('em','','12'));
@@ -164,6 +207,12 @@ window.ESCStudio = (() => {
         for(const b of list.children){
           const mix=model.combine(draft(),b.dataset.id,scope);
           b.setAttribute('aria-pressed',Object.keys(mix).every(k=>k==='name'||mix[k]===draft()[k]));
+          b.querySelector('small').textContent=scope==='motion'?{
+            bv2:'Heart wipe and recipient card',mv2:'Map zoom and folding awards',lv2:'Map and ribbon flight',
+            lisbon:'Rising points and a flip',oslo:'Rolling points and an arc'}[b.dataset.id]:
+            scope==='design'?{bv2:'Heart flags and violet bars',mv2:'Gloss flags and light beams',
+              lv2:'Bold ranks and yellow totals',lisbon:'Ocean blue and mint',oslo:'Round badges and purple bars'}[b.dataset.id]:
+            descriptions[b.dataset.id];
         }
         explain.textContent={all:'Start with a preset, then customise any part.',
           motion:'Keep your design and try a different set of animations.',
@@ -182,6 +231,7 @@ window.ESCStudio = (() => {
         b.append(miniature(id,mix),title);
         b.onclick=()=>{
           if(b.getAttribute('aria-pressed')!=='true'){
+            gesture=null;
             record();
             state[state.choice]=model.combine(draft(),id,scope);
             version++;
@@ -196,11 +246,6 @@ window.ESCStudio = (() => {
       }
       sync();
       host.append(picker,explain,list,el('p','ts-credit','V2 concepts by Erwin Rietveld'));
-      if(state.applied){
-        const restore=el('button','ts-restore','Load applied theme');
-        restore.onclick=()=>replace({...state.applied},'Loaded the theme currently selected in the simulator.');
-        host.append(restore);
-      }
       return host;
     }
     function select(key){
@@ -260,11 +305,30 @@ window.ESCStudio = (() => {
       const field=el('fieldset','ts-group'),row=el('div','ts-colours');
       field.append(el('legend','','Colours'),row);
       for(const [key,title] of Object.entries({bar:'Bar',gradient:'Gradient',done:'Received',lo:'Points',hi:'Highlight'})){
-        const label=el('label'),input=el('input');
+        const pair=el('div'),label=el('label'),input=el('input'),hex=el('input');
         input.type='color';input.value=draft()[key];
-        continuous(input,key,()=>input.value);
+        hex.type='text';hex.maxLength=7;hex.spellcheck=false;
+        hex.setAttribute('aria-label',title+' hex colour');
+        hex.title='Six hexadecimal digits, with or without #';
+        hex.value=input.value.slice(1);
+        hex.onfocus=()=>hex.select();
+        continuous(input,key,()=>{hex.value=input.value.slice(1);return input.value;});
+        hex.oninput=()=>{
+          const valid=/^#?[0-9a-f]{6}$/i.test(hex.value);
+          hex.setAttribute('aria-invalid',!valid);
+          if(!valid)return;
+          input.value='#'+hex.value.slice(-6);
+          edit(key,input.value,hex);
+        };
+        hex.onblur=()=>{
+          if(hex.getAttribute('aria-invalid')==='true')message('Enter six hex digits. Kept the previous '+title.toLowerCase()+' colour.',true);
+          hex.removeAttribute('aria-invalid');
+          hex.value=input.value.slice(1);gesture=null;
+        };
+        hex.onkeydown=e=>{if(e.key==='Enter')hex.blur();};
         label.append(input,el('span','',title));
-        row.append(label);
+        pair.append(label,hex);
+        row.append(pair);
       }
       return field;
     }
@@ -311,7 +375,7 @@ window.ESCStudio = (() => {
       cancelAnimationFrame(refresh);
       for(const b of get('Choices').children)b.setAttribute('aria-pressed',b.dataset.slot===state.choice);
       get('Name').value=draft().name;
-      buttons();renderOptions(false);
+      buttons();useStatus();renderOptions(false);
     }
     async function importFile(file){
       if(!file)return;
@@ -325,11 +389,16 @@ window.ESCStudio = (() => {
     }
     function init(){
       preview=window.ESCStudioPreview.create(catalog,draft,reduced);
-      for(const b of get('Tabs').children)b.onclick=()=>{tab=b.dataset.tab;renderOptions();};
+      for(const b of get('Tabs').children)b.onclick=()=>{
+        tab=b.dataset.tab;
+        renderOptions();
+        message({motion:'Preview any animation with its play button.',style:'Choose a colour or enter its six-digit hex code.',
+          presets:'Apply a whole preset or just its motion or design.',layout:'Use the phone button to check the portrait layout.'}[tab]);
+      };
       for(const b of get('Choices').children)b.onclick=()=>{
         if(state.choice===b.dataset.slot)return;
         state.choice=b.dataset.slot;
-        show('Comparing draft '+state.choice+' at the same point in the reveal.');
+        show('Comparing draft '+state.choice+' at the same point in the reveal.','choice');
       };
       continuous(get('Name'),'name',()=>{
         const input=get('Name');
@@ -337,16 +406,20 @@ window.ESCStudio = (() => {
         if(input.value!==clean)input.value=clean;
         return input.value;
       });
+      get('Restore').onclick=()=>{
+        if(state.applied)replace({...state.applied},'Loaded the last applied theme. Undo returns to your previous draft.');
+      };
       get('Reset').onclick=()=>replace(model.defaults(state.choice),'Draft reset. Undo restores your last edit.');
       get('Undo').onclick=()=>travel('undo');
       get('Redo').onclick=()=>travel('redo');
       get('Copy').onclick=()=>{
         const mix={...draft()};
         state.choice=other();
+        changed.add('choice');
         replace(mix,'Now editing the copy in '+state.choice+'. Undo restores the previous draft here.');
       };
       dialog.addEventListener('keydown',e=>{
-        if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target!==get('Name')){
+        if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input[type="text"]')){
           e.preventDefault();travel(e.shiftKey?'redo':'undo');
         }
         if(e.key==='Escape'&&dialog.classList.contains('ts-expanded')){
@@ -354,8 +427,11 @@ window.ESCStudio = (() => {
         }
       });
       get('Use').onclick=()=>{
-        state.applied=model.validate(draft());
-        if(state.applied.bg!=='custom')state.applied.image='';
+        version++;
+        state.applied=model.publication(draft());
+        changed.add('applied');
+        changed.add('choice');
+        changed.add(state.choice);
         name();
         const saved=persist();
         dialog.close();
@@ -363,8 +439,7 @@ window.ESCStudio = (() => {
         if(!saved)document.getElementById('status').textContent='Theme applied for this session. Export a copy to keep it.';
       };
       get('Export').onclick=()=>{
-        const mix=model.validate(draft());
-        if(mix.bg!=='custom')mix.image='';
+        const mix=model.publication(draft());
         const blob=new Blob([model.encode(mix)],{type:'application/json'});
         const link=el('a');
         link.href=URL.createObjectURL(blob);
@@ -377,6 +452,8 @@ window.ESCStudio = (() => {
       dialog.addEventListener('dragover',e=>e.preventDefault());
       dialog.addEventListener('drop',e=>{e.preventDefault();importFile(e.dataTransfer.files[0]);});
       get('Close').onclick=()=>dialog.close();
+      window.addEventListener('pagehide',persist);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();});
       dialog.onclose=()=>{
         version++;
         cancelAnimationFrame(refresh);
@@ -389,7 +466,10 @@ window.ESCStudio = (() => {
       pause();
       if(!preview)init();
       redraw();
-      message('Drafts A and B autosave here. Use theme applies a copy to your contest.');
+      saveStatus(changed.size?'Unsaved':storage?'Saved locally':'Session only');
+      message(useStatus()?'This draft matches your last applied theme.':
+        state.applied?'Last applied · '+state.applied.name+' · Apply to update your contest.':
+        'Compare drafts A and B. Apply theme to use one in your contest.');
       dialog.showModal();preview.open();
     }
     document.getElementById('studioButton').addEventListener('click',open);

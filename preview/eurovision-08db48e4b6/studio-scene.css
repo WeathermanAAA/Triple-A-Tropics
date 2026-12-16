@@ -8,6 +8,7 @@
   --ts-shadow:color-mix(in srgb,var(--hi) var(--ts-glow),transparent);
   --ts-light:color-mix(in srgb,var(--lo) var(--ts-glow),transparent);
   --ts-wash:color-mix(in srgb,var(--ts-gradient) var(--ts-blend),transparent);
+  --ts-plate-wash:color-mix(in srgb,var(--ts-gradient) var(--ts-plate-blend),transparent);
   --ts-shape:inset(0);
   container:studio-stage / size;
   isolation:isolate;
@@ -83,11 +84,15 @@
 .ts-stage .ts-board { height:100%;width:100% }
 .ts-stage .row { width:var(--w);height:var(--h);isolation:isolate;font-size:var(--ts-name-size) }
 .ts-stage .surface { display:flex;align-items:center;overflow:hidden;transform-origin:0 0 }
-.ts-stage .base {
+.ts-stage .ts-flag-seat {
+  position:relative;height:100%;display:flex;align-items:center;flex:none;
+}
+.ts-stage .ts-flag-bed {position:absolute;inset:0}
+.ts-stage .ts-flag-bed,.ts-stage .base {
   background-color:var(--bar);
-  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%);
   opacity:var(--ts-opacity);
 }
+.ts-stage .base {background-image:linear-gradient(140deg,transparent 24%,var(--ts-plate-wash) 106%)}
 .ts-stage .wash {
   background:var(--hi);
   transform-origin:right;
@@ -101,6 +106,8 @@
 .ts-stage .marked .surface { color:var(--ts-awarded-ink) }
 .ts-stage .done .base { background-color:var(--done) }
 .ts-stage .done .surface { color:var(--marked) }
+.ts-stage.ts-winner .row:first-child .base { background-color:var(--hi);--ts-plate-wash:transparent }
+.ts-stage.ts-winner .row:first-child .surface { color:var(--ink) }
 .ts-stage .active { z-index:5 }
 .ts-stage .active .surface { overflow:visible }
 .ts-stage :is(.nm,.score,.box,.flag) { position:relative;z-index:1;flex-shrink:0 }
@@ -108,7 +115,7 @@
 .ts-stage.wide .flag { height:78%;aspect-ratio:5/3;margin-left:.36cqw }
 .ts-stage .nm,.ts-stage .ts-caption-name { display:flex;align-items:center;min-width:0;flex:1;letter-spacing:-.018em;overflow:hidden }
 .ts-stage .nm { height:100%;margin:0 .4cqw 0 var(--ts-gutter) }
-.ts-stage .ts-spelling { display:block;white-space:pre;transform-origin:left center }
+.ts-stage .ts-spelling { display:block;flex:none;white-space:pre;transform-origin:left center }
 .ts-stage .ts-two-lines { font-size:1.07cqw;line-height:1.07 }
 .ts-stage .score {
   height:100%;width:var(--ts-score-width);
@@ -122,7 +129,7 @@
   grid-template:100% / 100%;
 }
 .ts-stage .score>div { align-self:stretch;grid-area:1/1;display:grid;align-items:center }
-.ts-stage .score.ts-four { font-size:.94em;padding-right:.5cqw }
+.ts-stage .score.ts-four { font-size:min(.94em,1.57cqw);padding-right:.5cqw }
 .ts-stage .box,.ts-stage .ts-flight {
   font-weight:780;
   font-variant-numeric:tabular-nums;
@@ -159,14 +166,12 @@
 .ts-stage.ts-public[data-ts-shape="diamond"] .box { font-size:1.25cqw }
 .ts-stage.ts-public[data-ts-shape="diamond"] .box.ts-four { font-size:1.02cqw }
 .ts-stage.arc :is(.turn i,.chip.hot) {
-  border-radius:50%;
-  clip-path:none;
   box-shadow:inset 0 0 .23cqw #fff9,0 0 .95cqw var(--ts-shadow);
   background:linear-gradient(150deg,#fff8,transparent 46%,#0003),var(--hi);
 }
 
 /* Alternate finishes use the same inner slots and travel path. */
-.ts-stage[data-ts-bars="glass"] .base::after {
+.ts-stage[data-ts-bars="glass"] :is(.base,.ts-flag-bed)::after {
   content:"";position:absolute;inset:0;
   background:linear-gradient(172deg,#ffffff35 0%,#ffffff07 46%,transparent 47%),linear-gradient(#ffffff1c,transparent 55%,#0003);
   box-shadow:inset 0 .075cqw #ffffff6b,inset 0 -.095cqw #0006;
@@ -178,7 +183,7 @@
   letter-spacing:-.035em;
   font-size:.93em;
 }
-.ts-stage[data-ts-bars="liverpool"] .flag { height:100%;margin:0 }
+.ts-stage[data-ts-bars="liverpool"][data-ts-flags="wide"] .row .flag { height:100%;margin:0 }
 .ts-stage[data-ts-bars="liverpool"] .score {
   text-align:center;
   padding:0;
@@ -231,7 +236,7 @@
 .ts-stage.ts-concept .surface {overflow:visible}
 .ts-stage.ts-concept .nm {text-transform:uppercase}
 .ts-stage.ts-concept .box {min-width:0}
-.ts-stage.ts-concept .score {padding-right:.93cqw}
+.ts-stage:is([data-ts-bars="lv2"],[data-ts-bars="mv2"]) .score:not(.ts-four) {padding-right:.93cqw}
 .ts-stage.ts-concept .badge {background:var(--hi);color:var(--ink)}
 .ts-stage[data-ts-font="lv2"] {--ts-name-size:1.76cqw;--ts-air-size:1.74cqw;font-feature-settings:"cv01" 1}
 .ts-stage[data-ts-font="lv2"] :is(.nm,.score,.box,.ts-flight) {letter-spacing:0;font-weight:700}
@@ -263,6 +268,7 @@
   margin-right:calc(-1 * var(--ts-rank));left:.365cqw;
 }
 .ts-stage .ts-rank-digit>* {grid-area:1/1;display:grid;place-items:center;height:100%}
+.ts-stage.ts-three-rank .ts-rank-digit {font-size:min(.9em,1.68cqw)}
 .ts-stage .ts-rank-digit~.ts-face .nm {margin-left:calc(var(--ts-rank) + .66cqw)}
 .ts-stage[data-ts-bars="lv2"]:not(.ts-public) .box {aspect-ratio:78/64}
 .ts-stage[data-ts-bars="lv2"].ts-public .surface>.box {
@@ -274,7 +280,7 @@
    plate. The badge keeps the same centre for small awards and twelve. */
 .ts-stage[data-ts-bars="mv2"] {--ts-score-width:5.65cqw;--ts-gutter:1.12cqw}
 .ts-stage[data-ts-bars="mv2"] .base {
-  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%),
+  background-image:linear-gradient(140deg,transparent 24%,var(--ts-plate-wash) 106%),
     linear-gradient(#10064030,#ffffff41 3%,#d0cbff38 7%,#c6c2ff29 14%,#aaa3ff1f 25%,transparent 50%,#10006738 76%,#1306556e);
   box-shadow:0 .08cqw .18cqw #0d123a38;
 }
@@ -288,7 +294,7 @@
 .ts-stage[data-ts-bars="bv2"] .ts-heart {margin-right:-1.72cqw}
 .ts-stage[data-ts-bars="bv2"] .ts-heart+.ts-face .nm {margin-left:3.02cqw}
 .ts-stage[data-ts-bars="bv2"] .base {
-  background-image:linear-gradient(140deg,transparent 24%,var(--ts-wash) 106%),
+  background-image:linear-gradient(140deg,transparent 24%,var(--ts-plate-wash) 106%),
     linear-gradient(#16034249,#db6bff19 3%,#d23fff30 7%,#c43cff27 14%,transparent 50%,#16034226 76%,#8a34e525 96%,#6e2cf01a);
   box-shadow:0 .08cqw .22cqw #1b10384a;
 }
@@ -333,6 +339,9 @@
     repeating-radial-gradient(ellipse 86% 55% at 28% 20%,transparent 0 5%,color-mix(in srgb,var(--lo) 8%,transparent) 5.08% 5.28%,transparent 5.4% 6%),
     radial-gradient(ellipse at 5% 100%,var(--ts-light),transparent 58%);
 }
+/* Fade strong lighting back to the selected plate beneath the lettering. */
+.ts-stage .ts-panel-art {mask-image:linear-gradient(#000 40%,#0003 78%)}
+.ts-stage .ts-intro-art {mask-image:linear-gradient(#000 18%,#0003 50% 78%,#000)}
 .ts-stage .ts-panel-flag { grid-row:1;width:77%;height:65%;object-fit:contain;filter:drop-shadow(0 .38cqw .68cqw #0003) }
 .ts-stage .ts-panel-name {
   grid-row:2;
@@ -343,6 +352,7 @@
   overflow-wrap:anywhere;text-wrap:balance;
 }
 .ts-stage .ts-panel-name.ts-long { font-size:1.52cqw }
+.ts-stage .ts-panel-name.ts-extra-long {font-size:1.34cqw}
 .ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-name {
   grid-row:1/3;
   align-self:center;
@@ -390,7 +400,7 @@
 .ts-stage[data-ts-progress="right"] .ts-caption { order:1 }
 .ts-stage .chip {
   display:grid;place-items:center;
-  height:100%;
+  height:100%;flex:none;
   aspect-ratio:1;
   font-size:1.93cqw;font-weight:780;
   background:var(--lo);color:var(--points);
@@ -433,16 +443,19 @@
     grid-template-rows:60% 40%;
   }
   .ts-stage[data-ts-panel="right"] .ts-panel {grid-template-columns:minmax(0,1fr) 28%}
+  .ts-stage .ts-panel-art {mask-image:none;opacity:.24}
   .ts-stage .ts-panel-flag {grid-area:1/1/3/2;height:78%;width:90%}
   .ts-stage[data-ts-panel="right"] .ts-panel-flag {grid-column:2}
   .ts-stage .ts-panel-name {grid-row:1;font-size:4.3cqw;padding:0 1.7cqw;align-self:center}
   .ts-stage .ts-panel-name.ts-long {font-size:2.65cqw}
+  .ts-stage .ts-panel-name.ts-extra-long {font-size:2.35cqw}
   .ts-stage .ts-panel-tag {grid-row:2;font-size:2.5cqw;padding:0 1.7cqw}
-  .ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-name {grid-column:1/3;font-size:5cqw}
+  .ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-name {grid-area:1/1/2/3;font-size:4.5cqw;padding:0}
+  .ts-stage .ts-panel:not(:has(.ts-panel-flag)) .ts-panel-tag {grid-column:1/-1;justify-content:center}
   .ts-stage .chip {height:5.15cqw;font-size:3cqw}
   .ts-stage[data-ts-shape="diamond"] .chip {font-size:2.45cqw}
   .ts-stage :is(.ts-caption,.ts-phase) {height:100%;font-size:2.5cqw}
-  .ts-stage .ts-caption-flag {height:40%}
+  .ts-stage .ts-caption-flag {height:40%;flex:none}
   .ts-stage .ts-tally {font-size:1.98cqw}
   .ts-stage .ts-meter {height:.58cqw}
   .ts-stage[data-ts-panel="wide"]:not(.ts-public,.ts-winner) .ts-caption {
@@ -450,10 +463,11 @@
   }
   .ts-stage .ts-caption-flag {max-width:95%}
   .ts-stage[data-ts-panel="wide"]:not(.ts-public,.ts-winner) .ts-caption-flag {height:auto;width:5cqw}
-  .ts-stage .ts-tally {grid-column:1/-1}
+  .ts-stage[data-ts-panel="wide"]:not(.ts-public,.ts-winner) .ts-tally {grid-area:2/1/3/-1}
   .ts-stage .ts-reading {flex:1}
   .ts-stage .ts-meter+.ts-reading {flex:0}
   .ts-stage .ts-two-lines {font-size:2.1cqw}
+  .ts-stage[data-ts-bars="liverpool"][data-ts-flags="wide"] .row .flag {height:78%;margin-left:.36cqw}
   .ts-stage.ts-public .box {width:8.4cqw;font-size:2.8cqw}
   .ts-stage.ts-public .box.ts-four {font-size:2.35cqw}
   .ts-stage[data-ts-shape="diamond"] :is(.box,.ts-flight) {font-size:2.4cqw}
@@ -467,7 +481,8 @@
   .ts-stage.ts-concept .ts-tally {font-size:1.78cqw}
   .ts-stage[data-ts-bars="bv2"] .ts-heart {margin-right:-3.44cqw}
   .ts-stage[data-ts-bars="bv2"] .ts-heart+.ts-face .nm {margin-left:4.45cqw}
-  .ts-stage.ts-concept .score.ts-four {font-size:.83em}
+  .ts-stage .score.ts-four {font-size:.83em}
+  .ts-stage.ts-three-rank .ts-rank-digit {font-size:.9em}
   .ts-stage[data-ts-font="bv2"] .score.ts-four {font-size:1.15em}
   .ts-stage.ts-concept.ts-public .box.ts-four {font-size:2.06cqw}
   .ts-stage.ts-concept.ts-public[data-ts-shape="diamond"] .box.ts-four {font-size:1.72cqw}

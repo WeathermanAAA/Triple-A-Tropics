@@ -28,22 +28,26 @@
     return el;
   }
 
-  function flag(parent, country, cls, folder='flags-native') {
+  // Keep the small gallery previews, live board and rehearsal on one set
+  // of cuts, including the countries with dedicated Malmö artwork.
+  function flagSource(id, style) {
+    return root.ESCFlags.board(boards[style] || (style === 'wide' ? '2014' : '2021'), id);
+  }
+
+  function flag(parent, country, cls, style) {
     if (!country || !/^[a-z]{2}$/.test(country.id)) return;
     const img = add(parent, cls, null, 'img');
     img.alt = '';
     img.draggable = false;
-    img.src = root.ESCFlags.source(folder, country.id);
+    img.src = style ? flagSource(country.id,style) : root.ESCFlags.source('flags-native',country.id);
   }
 
   // The three concept boards use different artwork, not one file stretched
   // into three aspect ratios. The eleven Malmö cuts replace the square set.
   function boardFlag(surface, entry, style) {
-    if (style === 'bv2') return flag(add(surface,'ts-heart'),entry,'flag','flags');
-    if (style === 'mv2') return flag(add(surface,'ts-gloss'),entry,'flag',
-      root.ESCFlags.folder('2024-v2',entry.id));
-    const folder = style === 'lv2' ? 'flags-2023-v2' : style === 'wide' ? 'flags-2014' : 'flags-2021';
-    flag(surface,entry,'flag',folder);
+    const seat = style === 'bv2' ? add(surface,'ts-heart') :
+      style === 'mv2' ? add(surface,'ts-gloss') : surface;
+    flag(seat,entry,'flag',style);
   }
 
   function stop(media) {
@@ -120,19 +124,47 @@
     return set.frame;
   }
 
+  // A dark fill and a light gradient can make the score disappear while the
+  // name stays readable. Test the far end of the plate too. Only the rendered
+  // tint is limited, leaving the author's colours and other effects intact.
+  function plateColours(mix) {
+    const rgb = hex => hex === '#fff' ? [255,255,255] : hex.slice(1).match(/../g).map(n=>parseInt(n,16));
+    function luminance(colour) {
+      const [r,g,b] = colour.map(n=>{
+        const value = n/255;
+        return value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4;
+      });
+      return .2126*r + .7152*g + .0722*b + .05;
+    }
+    const contrast = (a,b) => Math.max(a,b) / Math.min(a,b);
+    const target = rgb(mix.gradient);
+    const edge = (base,percent) => luminance(base.map((v,i)=>v+(target[i]-v)*percent/100));
+    const fills = [...new Set([mix.bar,mix.done,mix.awarded])].map(hex=>({
+      base:rgb(hex), ink:luminance(rgb(root.ESCStudioModel.ink(hex)))
+    }));
+    let blend = mix.blend;
+    while (blend > 0 && fills.some(({base,ink})=>contrast(ink,edge(base,blend)) < 3.5)) {
+      blend = Math.max(0,blend-5);
+    }
+    const accent = luminance(rgb(mix.lo));
+    const accentTotal = mix.bars === 'lv2' && contrast(accent,luminance(rgb(mix.hi))) >= 3 &&
+      fills.every(({base})=>contrast(accent,luminance(base)) >= 3 && contrast(accent,edge(base,blend)) >= 3);
+    return {blend,accentTotal};
+  }
+
   function style(stage, mix) {
     const ink = root.ESCStudioModel.ink;
-    const figure = boards[mix.bars] && [mix.bar,mix.awarded,mix.done,mix.hi].every(c=>ink(c)!==ink(mix.lo));
+    const {blend,accentTotal} = plateColours(mix);
     // The original cyan and magenta blocks carry white figures. Custom
     // colours use the studio's automatic light/dark contrast calculation.
-    const tile = c => (c === '#509fe0' && mix.bars === 'bv2') ||
-      (c === '#da2feb' && mix.bars === 'mv2') ? '#fff' : ink(c);
+    const tile = c => (c === '#4c9fe5' && mix.bars === 'bv2') ||
+      (c === '#e64cf4' && mix.bars === 'mv2') ? '#fff' : ink(c);
     const values = {
       bar:mix.bar, done:mix.done, hi:mix.hi, lo:mix.lo,
       ink:tile(mix.hi), text:ink(mix.bar), marked:ink(mix.done), points:tile(mix.lo),
       'ts-awarded':mix.awarded, 'ts-awarded-ink':ink(mix.awarded),
       'ts-font':fonts[mix.font], 'ts-inset':mix.inset+'%', 'ts-gradient':mix.gradient,
-      'ts-blend':mix.blend+'%', 'ts-opacity':mix.opacity/100,
+      'ts-blend':mix.blend+'%', 'ts-plate-blend':blend+'%', 'ts-opacity':mix.opacity/100,
       'ts-glow':mix.glow+'%', 'ts-particles':mix.particles/100
     };
     for (const [key,value] of Object.entries(values)) stage.style.setProperty('--'+key,value);
@@ -143,28 +175,36 @@
     stage.classList.toggle('wide',mix.flags==='wide');
     stage.classList.toggle('arc',mix.flight==='oslo');
     stage.classList.toggle('ts-concept',!!boards[mix.bars]);
-    stage.classList.toggle('ts-accent-total',mix.bars === 'lv2' && figure);
+    stage.classList.toggle('ts-accent-total',accentTotal);
   }
 
-  // Break exceptionally long territory names at the most balanced word boundary.
-  // The following fitting pass compresses only text that would overlap the points.
+  // Choose a balanced word boundary only when the actual lettering needs it.
+  // The available width changes with the flag, rank, typeface and badge.
   function label(parent, cls, name, labels) {
     const node = add(parent,cls), text = add(node,'ts-spelling',name,'span');
-    if (name.length > 23) {
-      const breaks = [...name.matchAll(/ /g)].map(m=>m.index);
-      const at = breaks.sort((a,b)=>Math.abs(a-name.length/2)-Math.abs(b-name.length/2))[0];
-      if (at != null) {
-        text.textContent = name.slice(0,at)+'\n'+name.slice(at+1);
-        text.classList.add('ts-two-lines');
-      }
-    }
-    labels.push([node,text]);
+    const breaks = cls==='nm' && name.length>10 ? [...name.matchAll(/ /g)].map(m=>m.index) : [];
+    const at = breaks.sort((a,b)=>Math.abs(a-name.length/2)-Math.abs(b-name.length/2))[0];
+    labels.push({node,text,name,at});
   }
   function fit(labels) {
-    // Batch geometry reads. No layout queries during the animation itself.
-    const widths = labels.map(([node,text])=>[node.clientWidth,text.offsetWidth]);
+    // Batch the two measurements. Neither reads animated transforms. Reset
+    // previous breaks when the preview grows or the selected font finishes.
+    for (const {text,name} of labels) if (text.classList.contains('ts-two-lines')) {
+      text.textContent = name;
+      text.classList.remove('ts-two-lines');
+    }
+    const widths = labels.map(({node,text})=>[node.clientWidth,text.offsetWidth]);
+    const wrapped = [];
+    labels.forEach(({text,name,at},i)=>{
+      const [available,needed] = widths[i];
+      if (at == null || !available || needed * .74 <= available) return;
+      text.textContent = name.slice(0,at)+'\n'+name.slice(at+1);
+      text.classList.add('ts-two-lines');
+      wrapped.push(i);
+    });
+    for (const i of wrapped) widths[i][1] = labels[i].text.offsetWidth;
     widths.forEach(([available,needed],i)=>{
-      if (available && needed) labels[i][1].style.transform =
+      if (available && needed) labels[i].text.style.transform =
         needed > available-1 ? 'scaleX('+Math.max(.1,(available-1)/needed)+')' : '';
     });
   }
@@ -201,6 +241,7 @@
     style(stage,mix);
     stage.classList.toggle('ts-public',tele);
     stage.classList.toggle('ts-winner',winner);
+    stage.classList.toggle('ts-three-rank',ranks && order.length >= 100);
     const field = add(frame,'ts-field');
     const viewport = add(field,'ts-window');
     const board = add(viewport,'ts-board');
@@ -220,7 +261,13 @@
       const surface = add(row,'surface');
       const separateFace = boards[mix.bars] || (turns && recipient === id);
       if (!separateFace) add(surface,'base');
-      boardFlag(surface,entry,mix.flags);
+      // Other plates normally extend under the flag. When Malmö turns just
+      // the printed face, keep the stationary piece beneath that flag too.
+      if (separateFace && !boards[mix.bars]) {
+        const seat = add(surface,'ts-flag-seat');
+        add(seat,'ts-flag-bed');
+        boardFlag(seat,entry,mix.flags);
+      } else boardFlag(surface,entry,mix.flags);
       if (ranks) add(surface,'ts-rank-digit',String(position+1).padStart(2,'0'));
       const rankBox = ranks && tele ? add(surface,'box') : null;
       // Malmö turns the entire printed face around its horizontal axis
@@ -261,14 +308,15 @@
       add(panel,'ts-panel-art');
       flag(panel,country,'ts-panel-flag');
       const panelName = add(panel,'ts-panel-name',country?.name || title);
-      if (panelName.textContent.length > 24) panelName.classList.add('ts-long');
+      if (panelName.textContent.length > 20) panelName.classList.add('ts-long');
+      if (panelName.textContent.length > 32) panelName.classList.add('ts-extra-long');
       add(panel,'ts-panel-tag',country && !winner ? title : 'Grand Final');
     }
 
     const footer = add(frame,'ts-footer');
     const caption = add(footer,'ts-caption');
     if (mix.layout === 'wide') {
-      flag(caption,country,'ts-caption-flag','flags-2014');
+      flag(caption,country,'ts-caption-flag','wide');
       label(caption,'ts-caption-name',country?.name || 'Grand Final',labels);
     } else if (winner) {
       const credit = [country.artist,country.song].filter(Boolean).join(' · ');
@@ -309,5 +357,5 @@
     return {stage,board,footer,track,rows,chips,mix,intro,tallyBefore,tallyAfter,focus};
   }
 
-  root.ESCStudioScene = Object.freeze({render,clear});
+  root.ESCStudioScene = Object.freeze({render,clear,flagSource});
 })(window);

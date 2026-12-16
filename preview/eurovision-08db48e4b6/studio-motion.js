@@ -126,7 +126,8 @@
     const tele = scene.kind === 'public';
     const moves = {
       vienna: [vi.timing.move, vi.rowFrames, vi.timing.easing],
-      lisbon: [lis.timing.move, lis.rowFrames, lis.timing.moveEase],
+      lisbon: twelve ? [lis.timing.twelveMove,lis.rowFrames,lis.timing.twelveMoveEase]
+                     : [lis.timing.move, lis.rowFrames, lis.timing.moveEase],
       turin: [tu.timing.move, tu.rankFrames, 'linear'],
       rotterdam: [(tele ? rot.publicTiming : rot.timing).move, rot.rowFrames, 'linear'],
       telaviv: twelve ? [ta.timing.twelveMove, ta.rowFrames, 'linear']
@@ -135,10 +136,10 @@
     const concept = v2(mix.rank), lv = root.ESCLiverpoolV2;
     const slots = track.geometry.rowsPerColumn;
     const lag = twelve && mix.rank === 'lv2' ? lv.timing.recipientLag : 0;
+    const step = mix.rank === 'lv2' ? lv.timing.move : tele ? 720 : 620;
     if (concept) {
       const distance = featured ? Math.max(Math.abs(from-to),Math.abs(from%slots-to%slots)) : 1;
-      const travel = (mix.rank === 'lv2' ? lv.timing.move : tele ? 720 : 620)
-        + Math.min(500,Math.max(0,distance-1)*28);
+      const travel = step + Math.min(500,Math.max(0,distance-1)*28);
       moves.lv2 = [travel,lv.rankFrames,'linear'];
       moves.mv2 = [travel,(track,i,end)=>lv.rankFrames(track,i,end).map(f=>
         f.easing ? {...f,easing:'cubic-bezier(.5573,0,.44317,1)'} : f),'linear'];
@@ -150,33 +151,43 @@
       duration = Math.max(...order.map((id,i) => vi.moveDuration(track, i, destination.get(id), false)));
     }
 
-    // Follow the engine order, including unrelated countback changes. Only
-    // the neighbors displaced by one recipient need Vienna's slot wave.
+    // The native V2 one-place exchange keeps its measured speed on a long
+    // climb. Schedule both copies of a crossing and the changing rank from
+    // the same local window, including Basel's multi-keyframe movement.
     order.forEach((id, i) => {
       const end = destination.get(id);
       if (end === i) return;
       const row = rows.get(id);
-      const delay = start + (id === featured ? lag : 0);
+      let delay = start + (id === featured ? lag : 0), span = duration;
+      if (concept && featured && id !== featured) {
+        const stops = lv.displacement([{offset:0,origin:true},{offset:1}],i,end,from,to,step,duration);
+        const begin = stops.findLast(key=>key.origin).offset;
+        delay += begin * duration;
+        span = duration * (stops.find(key=>!key.origin).offset - begin);
+      }
       const wrap = concept && featured && featured !== id && Math.abs(end-i) === 1
         && Math.floor(i/slots) !== Math.floor(end/slots);
       if (wrap || (mix.rank === 'vienna' && featured && featured !== id)) {
-        const bleed = mix.bars === 'bv2' ? 10 : mix.bars === 'mv2' ? 6 : 0;
+        const bleed = mix.flags === 'bv2' ? 10 : mix.bars === 'mv2' ? 7 : mix.bars === 'bv2' ? 5 : 0;
         const pair = wrap ? lv.wrapFrames(track,i,end,bleed) : vi.wrapFrames(track, from, to, i, end, false);
         if (pair) {
           const echo = row.cloneNode(true);
           echo.setAttribute('aria-hidden', 'true');
           board.append(echo);
           pair.incoming.at(-1).transform = track.transformAt(end);
-          cue(echo, pair.outgoing, start, duration);
-          cue(row, pair.incoming, start, duration);
+          if (!wrap && bleed) for (const key of [...pair.incoming,...pair.outgoing]) {
+            if (key.clipPath==='inset(0)') key.clipPath='inset(-'+bleed+'% 0)';
+          }
+          cue(echo, pair.outgoing, delay, span);
+          cue(row, pair.incoming, delay, span);
         } else {
           const wave = vi.neighborFrames(track, from, to, i, end, false);
           cue(row, wave, start, duration, wave.length === 2 ? ease : 'linear');
         }
       } else {
-        cue(row, frames(track, i, end, false, twelve), delay, duration, ease);
+        cue(row, frames(track, i, end, false, twelve), delay, span, ease);
       }
-      rankNumber(row, end, cue, delay + duration);
+      rankNumber(row, end, cue, delay + span);
     });
     return duration + lag;
   }
@@ -197,12 +208,19 @@
     return knots.map(([t,...values])=>({offset:(t-start)/(end-start),...pose(...values)}));
   }
 
-  function malmoBadge(box, digit, cue, start) {
-    cue(box, sampled([[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],
-      [20,100],[23,103.33],[25,106.67],[30,110],[31,113.3334]], h=>{
+  function malmoBadge(box, digit, cue, start, twelve=false) {
+    // f1828–1863. The returning twelve extends its lower lip first. The
+    // compact badges keep their centred expansion into the same final box.
+    const rise = twelve ? sampled([[0,68,0],[1,65,2],[2,60,3],[3,52,4],[4,15,4],
+      [5,9,4],[6,6,4],[7,4,4],[25,4,4],[26,4,3],[28,4,2],[29,2,2],
+      [31,2,0],[32,1,0],[33,0,0],[35,0,0]],(top,bottom)=>({
+        clipPath:'inset('+top*100/68+'% 0 '+bottom*100/68+'%)'
+      })) : sampled([[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],
+      [20,100],[21,101.67],[23,103.33],[25,106.67],[30,110],[31,113.3334],[35,113.3334]], h=>{
       const margin = Math.max(0,(100-h*60/68)/2);
       return {clipPath:'inset('+(h<100?100-(h*60+400)/68:margin)+'% 0 '+(h<100?400/68:margin)+'% 0)'};
-    }),start,31*frame);
+    });
+    cue(box,rise,start,35*frame);
     const light = add(add(box,'ts-glint-mask'),'ts-badge-light');
     cue(light,sampled([[0,-75,0],[2,-53,.66],[6,-20,.93],[9,12,1],[12,48,.68],[14,75,0]],
       (x,opacity)=>({transform:'translateX('+x+'%)',opacity})),start+20*frame,14*frame);
@@ -210,13 +228,18 @@
       y=>({transform:'translateY('+y+'%)'})),start+25*frame,15*frame);
   }
 
+  const baselMasks = new Map();
   function baselBadge(box, cue, start, tele) {
-    const sizes = tele ? [[0,0],[2,17],[5,78],[8,141],[10,260]]
-      : [[0,96],[1,102],[3,112],[5,123],[7,148],[8,166],[9,188],[10,212],[11,230]];
-    cue(box,sampled(sizes,size=>({
-      clipPath:tele ? root.ESCBaselV2Motion.mask(size,76,66,76,33)
-        : root.ESCBaselV2Motion.mask(size,48,66,97,33)
-    })),start,sizes.at(-1)[0]*frame);
+    // f1503–1514. Both tiles uncover from the score-cap side. Growing a
+    // heart inside the public box exposed the amount before the leading edge.
+    if (!baselMasks.has(tele)) {
+      const sizes = [96,100,104,108,116,122,132,146,164,184,207,230];
+      baselMasks.set(tele,sizes.map(size=>({
+        clipPath:tele ? root.ESCBaselV2Motion.mask(96+(size-96)*76/48,76,66,125,33)
+          : root.ESCBaselV2Motion.mask(size,48,66,97,33)
+      })));
+    }
+    cue(box,baselMasks.get(tele),start,11*frame);
   }
 
   function batchBadge(box, points, variant, cue, start) {
@@ -242,21 +265,14 @@
 
   function juryPlan(view, scene, list, {cue, fade, finish}) {
     const {mix, rows, chips} = view;
-    const {ink} = root.ESCStudioModel;
     const lis = root.ESCLisbon, rot = root.ESCRotterdam, tu = root.ESCTurin;
     const variants = {
-      rise: [lis.riseFrames(0, 105), lis.timing.rise, lis.timing.listStagger, lis.timing.easing],
+      rise: [lis.riseFrames(0, 105), lis.timing.rise, lis.timing.listStagger, lis.timing.riseEase],
       slide: [tu.badgeFrames(), tu.timing.badge, tu.timing.listStagger, 'linear'],
       roll: [rot.entryBadgeFrames(), rot.timing.listIn, rot.timing.listStagger, 'linear']
     };
-    const [entrance, duration, stagger, ease] = variants[mix.batch] || [[]];
+    const [entrance, duration, stagger, ease] = variants[mix.batch] || [];
     const awarded = mix.awarded || mix.done;
-    // Clip a lateral entrance to its own slot rather than letting the
-    // coloured plate pass in front of the neighboring total.
-    const frames = mix.batch === 'rise' ? entrance : entrance.map(frame => {
-      const shift = parseFloat(frame.transform.slice('translate3d('.length));
-      return {...frame, clipPath:'inset(0 ' + shift + '% 0 0)'};
-    });
     const start = 450;
     let hold = start;
     list.sort((a,b) => b[1] - a[1]).forEach(([id, points], i) => {
@@ -271,7 +287,11 @@
       let landed;
       if (v2(mix.batch)) landed = batchBadge(box,points,mix.batch,cue,at);
       else {
-        cue(box, frames, at, duration, ease);
+        // Only move the ink and coloured face inside the reserved slot.
+        // Moving the slot itself bleeds into the next bar on heart layouts.
+        box.classList.add('ts-arrival');
+        box.replaceChildren();
+        cue(add(box,'ts-batch-plate',points), entrance, at, duration, ease);
         landed = at + duration;
       }
       hold = Math.max(hold,landed + 120);
@@ -279,7 +299,7 @@
       if (chip) fade(chip, 1, .25, at, 160);
       const change = landed - 220;
       cue(row.querySelector('.base'), [{backgroundColor:mix.bar}, {backgroundColor:awarded}], change, 280);
-      cue(row.querySelector('.surface'), [{color:ink(mix.bar)}, {color:ink(awarded)}], change + 60, 150);
+      cue(row.querySelector('.surface'), [{color:'var(--text)'}, {color:'var(--ts-awarded-ink)'}], change + 60, 150);
       rollTotal(row, scene.scores[id], points, cue, change + 40);
     });
     const move = hold + mix.hold;
@@ -313,7 +333,10 @@
         const n = Math.min(1,Math.max(0,(nativeInk-1)*34/15));
         const w = x*(1+(sx*78/116-1)*n), h = y*(1+(sy*64/86-1)*n);
         const size = 1 + ((ratio || 1)*sy-1)*n;
-        plate.push({offset,transform:transform.replace(scale,'scale('+w+','+h+')')});
+        // Retain the same route through a viewport resize. The stage and
+        // mount are sized in percentages, so travel must be relative too.
+        const [tx,ty] = transform.match(/-?[\d.]+(?=px)/g).map(Number);
+        plate.push({offset,transform:'translate3d('+100*tx/last.width+'%,'+100*ty/last.height+'%,0) scale('+w+','+h+')'});
         ink.push({offset,transform:'scale('+size/w+','+size/h+')'});
       });
     } else {
@@ -325,7 +348,7 @@
         [43,543,58],[45,531,54],[48,521,48]];
       plate = sampled(samples,(x,w)=>{
         const d = (x-521)/890;
-        return {transform:'translate3d('+dx*d+'px,'+dy*d+'px,0) scale('+w/48*(1+(sx-1)*d)+','+w/48*(1+(sy-1)*d)+')'};
+        return {transform:'translate3d('+100*dx*d/last.width+'%,'+100*dy*d/last.height+'%,0) scale('+w/48*(1+(sx-1)*d)+','+w/48*(1+(sy-1)*d)+')'};
       });
       ink = sampled(samples,x=>{
         const d = (x-521)/890, size = 1+((ratio||1)*sy-1)*d;
@@ -361,31 +384,38 @@
       height:last.height / bounds.height * 100 + '%'
     });
     const air = add(mount, 'air'), turn = add(air, 'turn');
-    if (v2(mix.flight)) {
-      const duration = conceptFlight(mix.flight,air,turn,first,last,ratio,cue,start);
-      source.style.opacity = '0';
-      fade(air,1,0,start+duration,1);
-      fade(badge,0,1,start+duration,1);
-      return start + duration;
+    function handoff(duration) {
+      // Keep the real tray on screen right up to departure. Swapping the
+      // plate when building the plan made the last tile jump on a seek.
+      const cut = (node,from,to,at)=>cue(node,[{opacity:from},{opacity:to}],at,1,'steps(1,end)');
+      cut(source,1,0,start);
+      cut(mount,0,1,start);
+      cut(air,1,0,start+duration);
+      cut(badge,0,1,start+duration);
+      return start+duration;
     }
+    if (v2(mix.flight)) return handoff(conceptFlight(mix.flight,air,turn,first,last,ratio,cue,start));
     const provider = {oslo:root.ESCOslo, lisbon:root.ESCLisbon, telaviv:root.ESCTelAviv}[mix.flight];
     const duration = provider.timing.flight;
     const room = Math.max(0, bounds.top + bounds.height * .98 - first.top - first.height);
     const frames = provider === root.ESCOslo ? provider.flightFrames(first, last, bounds, false, room)
       : provider.flightFrames(first, last, bounds);
     const easing = provider === root.ESCLisbon ? provider.timing.flightEase : 'linear';
-    for (let i = 0; i < 2; i++) {
-      const ink = add(add(turn, '', '', 'i'), '', 12, 'span');
-      if (Number.isFinite(ratio) && ratio > 0 && ratio !== 1) {
-        cue(ink, [{transform:'scale(' + ratio + ')'}, {transform:'scale(1)'}], start, duration, easing);
-      }
+    // In a mix, a square tray can target a tall Basel box or wide Liverpool
+    // slot. Counter-stretch the numeral only and keep the plate's arc intact.
+    const ink = frames.map(({transform,offset},i)=>{
+      const [x,y] = transform.match(/scale\(([^)]+)\)/)[1].split(',').map(Number);
+      const t = offset ?? i/(frames.length-1);
+      const size = 1 + ((ratio || 1)-1)*(1-t);
+      return {offset:t,transform:'scale('+size*y/x+','+size+')'};
+    });
+    for (let i = 0; i < (provider===root.ESCTelAviv ? 2 : 1); i++) {
+      const numeral = add(add(turn, '', '', 'i'), '', 12, 'span');
+      cue(numeral,ink,start,duration,easing);
     }
     cue(air, frames, start, duration, easing);
     if (provider === root.ESCTelAviv) cue(turn, provider.flightTurnFrames(), start, duration);
-    source.style.opacity = '0';
-    fade(air, 1, 0, start + duration, 1);
-    fade(badge, 0, 1, start + duration, 1);
-    return start + duration;
+    return handoff(duration);
   }
 
   function publicBadge({tallyBefore, tallyAfter, mix}, box, badge, digit, {cue, fade}, start) {
@@ -450,7 +480,7 @@
     cue(face,hinge(back,true),change,30*frame,'linear','forwards');
     // No stray edge when a later lift applies its own perspective.
     fade(panel,1,0,change+22*frame,1);
-    malmoBadge(box,digit,cue,change+20*frame);
+    malmoBadge(box,digit,cue,change+20*frame,!tele);
     return change;
   }
 
@@ -559,7 +589,15 @@
         draw(from+ms/frame);
       };
     }
-    paint(cover,2214,2256,f=>art.wipe(cover,f,2214,2238,2256));
+    // The new Basel shutter never covers the entire stage at once. Follow
+    // its opaque row just as the source reaction does, in both seek directions.
+    const card = panel.querySelector('.ts-card');
+    card.style.clipPath = 'inset(100% 0 0)';
+    paint(cover,2214,2256,f=>{
+      const edge = ((2238+5-f)*92.5-15)/1080;
+      card.style.clipPath = 'inset('+Math.max(0,Math.min(100,100*edge))+'% 0 0)';
+      art.wipe(cover,f,2214,2238,2256);
+    });
     // The second ink emerges behind the first as each heart recoils.
     paint(wave,2260,2395,f=>{
       wave.start();
@@ -592,8 +630,9 @@
       const img = add(heart,'flag','','img');
       img.alt = '';
       img.dataset.country = recipient.id;
-      img.src = 'flags/'+recipient.id+'.svg';
-      arena.style.setProperty('--spill','url("flags/'+recipient.id+'.svg")');
+      const url = root.ESCFlags.source('flags',recipient.id);
+      img.src = url;
+      arena.style.setProperty('--spill','url("'+url+'")');
     }
     const name = add(card,'ts-card-name',recipient.name);
     const line = add(card,'ts-card-line','12 points from '+scene.voter.name);
@@ -613,7 +652,8 @@
     // f2238. Both lines are legible from f2271 for 108 clear frames.
     const swap = start+24*frame, ready = swap+33*frame;
     const duration = 108*frame, exit = ready+duration;
-    fade(card,0,1,swap-1,1);
+    if (animated) card.style.opacity = '1';
+    else fade(card,0,1,swap-180,180);
     fade(card,1,0,exit,16*frame,'forwards');
     if (animated) {
       cardHearts(panel,recipient.id,cue,swap);
@@ -653,7 +693,7 @@
     const box = surface.querySelector('.box');
     const wash = add(base, 'wash'), badge = add(box, 'badge'), digit = add(badge, 'digit', amount);
     const start = 450;
-    if (!tele && v2(mix.flight)) badge.classList.add('ts-landed');
+    if (!tele) badge.classList.add('ts-landed');
     const concept = v2(tele ? mix.badge : mix.flight)
       ? conceptAward(view,scene,active,amount,wash,badge,digit,time,start) : null;
     const arrival = concept?.arrival ?? (tele ? publicBadge(view, box, badge, digit, time, start)
@@ -673,8 +713,8 @@
       cue(wash, [{transform:'scaleX(0)'}, {transform:'scaleX(1)'}], arrival, 360, 'ease-in-out');
       rollTotal(active, scene.scores[id], amount, cue, arrival + 100);
     }
-    const original = ink(mix.bar), normal = tele ? ink(mix.done) : original;
-    const hotInk = ink(concept?.highlight || mix.hi);
+    const original = 'var(--text)', normal = tele ? 'var(--marked)' : original;
+    const hotInk = concept && concept.highlight!==mix.hi ? ink(concept.highlight) : 'var(--ink)';
     const number = surface.querySelector('.ts-rank-digit');
     const inks = [['.score',concept?.scoreAt ?? arrival+44], ['.nm',concept?.nameAt ?? arrival+209]];
     if (number) {
@@ -691,7 +731,12 @@
       cue(label, [{color:original}, {color:hotInk}], at, 48);
       cue(label, [{color:hotInk}, {color:normal}], retire + 110, 120, 'linear', 'forwards');
     }
-    if (tele) cue(base, [{backgroundColor:mix.bar}, {backgroundColor:mix.done}], retire - 30, 25);
+    if (tele) {
+      const received = [{backgroundColor:mix.bar}, {backgroundColor:mix.done}];
+      cue(base,received,retire-30,25);
+      const seat = surface.querySelector('.ts-flag-bed');
+      if (seat) cue(seat,received,retire,380);
+    }
     fade(wash, 1, 0, retire, 380, concept?'forwards':'both');
     fade(badge, 1, 0, retire, 380, 'forwards');
 
@@ -701,7 +746,7 @@
       if (!row.classList.contains('marked')) continue;
       fade(row.querySelector('.box'), 1, 0, retire, 380);
       cue(row.querySelector('.base'), [{backgroundColor:mix.awarded||mix.done}, {backgroundColor:mix.bar}], retire, 380);
-      cue(row.querySelector('.surface'), [{color:ink(mix.awarded||mix.done)}, {color:original}], retire, 380);
+      cue(row.querySelector('.surface'), [{color:'var(--ts-awarded-ink)'}, {color:original}], retire, 380);
     }
     const segments = [
       ['Ready',0], [tele ? 'Badge' : 'Flight',start], [lift ? 'Lift' : 'Fill',arrival],
@@ -711,8 +756,24 @@
       : finish(retire+1050,segments,start);
   }
 
+  // The stock winner banner is hidden on a composed board. Reveal the
+  // winner in the author's own panel and footer while keeping every score.
+  function winnerPlan({stage,rows,mix,footer}, scene, {cue,finish}) {
+    const panel = stage.querySelector('.ts-panel');
+    const ease = 'cubic-bezier(.33,0,.18,1)';
+    const wipe = (node,from,delay)=>cue(node,
+      [{clipPath:'inset('+from+')'},{clipPath:'inset(0)'}],delay,550-delay,ease);
+    if (panel) wipe(panel,mix.layout==='left'?'0 0 0 100%':'0 100% 0 0',0);
+    wipe(footer,mix.rail==='top'?'100% 0 0':'0 0 100%',panel?110:0);
+    const row = rows.get(scene.order[0]);
+    cue(row.querySelector('.base'),[{backgroundColor:mix.done},{backgroundColor:mix.hi}],0,550,ease);
+    cue(row.querySelector('.surface'),[{color:'var(--marked)'},{color:'var(--ink)'}],125,230,ease);
+    return finish(1450,[['Winner',0],['Hold',550]],550);
+  }
+
   function plan(view, scene) {
     const time = timeline();
+    if (scene.kind === 'winner') return winnerPlan(view,scene,time);
     if (scene.kind === 'intro') return v2(view.mix.intro)
       ? root.ESCStudioArt.intro(view,scene,time) : introPlan(view, scene, time);
     const list = Object.entries(scene.awards || {});

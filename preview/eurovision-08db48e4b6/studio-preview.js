@@ -8,17 +8,25 @@ window.ESCStudioPreview = (() => {
   const tele=[428,403,389,374,332,309,278,242,226,205,188,176,171,154,151,144,123,119,101,97,82,66,57,53,42,36];
   const small={se:10,fr:7,fi:8,ua:6,es:5,pt:4,ie:3,pl:2,lv:1};
 
-  function sample(kind,entries,reduced){
+  function sample(kind,entries,reduced,juryId='dk',publicPoints=251){
     const pub=kind==='public',winner=kind==='winner';
     const scores=Object.fromEntries(lineup.map((id,i)=>[id,(pub||winner?tele:jury)[i]-
       (kind==='jury'||kind==='intro' ? small[id]||0 : 0)]));
-    if(winner)scores.is+=251;
-    const awards=pub?{is:251}:kind==='jury'?small:kind==='twelve'?{no:12}:{};
+    if(winner)scores.is+=publicPoints;
+    // Let authors try every flag and long country name. Swap the rehearsal
+    // roles when a chosen voter would otherwise receive its own points.
+    const swap=id=>id===juryId?'dk':id==='dk'?juryId:id;
+    const field=lineup.map(swap);
+    [scores[juryId],scores.dk]=[scores.dk,scores[juryId]];
+    if(scores.dk===undefined)delete scores.dk;
+    const lower=Object.fromEntries(Object.entries(small).map(([id,p])=>[swap(id),p]));
+    const awards=pub?{[swap('is')]:publicPoints}:kind==='jury'?lower:kind==='twelve'?{[swap('no')]:12}:{};
     const total=id=>scores[id]+(awards[id]||0);
-    const order=[...lineup].sort((a,b)=>scores[b]-scores[a]);
-    return {kind, entries, reduced, scores, order, awards, prior:kind==='twelve'?small:{},
+    const order=field.sort((a,b)=>scores[b]-scores[a]);
+    return {kind, entries, reduced, scores, order, awards, prior:kind==='twelve'?lower:{},
+      voterIds:order,
       after:[...order].sort((a,b)=>total(b)-total(a)),
-      voter:winner?null:entries.get(pub?'is':'dk'),phase:pub?'public':winner?'final':'jury',
+      voter:winner?null:entries.get(pub?swap('is'):juryId),phase:pub?'public':winner?'final':'jury',
       revealed:new Set(pub?order.slice(16):winner?order:[]), voters:37,index:23,count:pub?10:winner?26:23};
   }
 
@@ -26,11 +34,26 @@ window.ESCStudioPreview = (() => {
     const entries=new Map(catalog.map(c=>[c.id,c]));
     const stage=get('Preview'), seek=get('Seek'), play=get('Play'), segments=get('Segments');
     let kind='twelve',playing=false,time=0,duration=1,effects=[],painters=[],steps=[],frame,active=-1;
-    let tour=false;
+    const dialog=document.getElementById('studio'),voter=get('Voter'),points=get('Points');
+    for(const entry of [...catalog].sort((a,b)=>a.name.localeCompare(b.name,'en'))){
+      voter.add(new Option(entry.name,entry.id));
+    }
+    voter.value='dk';
+    let tour=false,size,resizeFrame,open=false;
+    // Plans capture the actual tray, column and mask dimensions. Resizing a
+    // window mid-flight requires retargeting the plan, even for paused frames.
+    const observer=window.ResizeObserver && new ResizeObserver(()=>{
+      if(!open || size===dimensions())return;
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame=requestAnimationFrame(()=>{if(open&&size!==dimensions())render();});
+    });
+    const dimensions=()=>stage.clientWidth+'x'+stage.clientHeight;
     const sequence=()=>[...(getMix().intro==='none'?[]:['intro']),'jury','twelve','public','winner'];
     function setTour(enabled){
       tour=enabled;
       get('Tour').setAttribute('aria-pressed',enabled);
+      get('Tour').textContent=enabled?'Stop all':'Play all';
+      get('Tour').setAttribute('aria-label',enabled?'Stop all':'Play all');
     }
     const seconds=t=>(t/1000).toFixed(2)+' s';
     function stop(){
@@ -41,6 +64,9 @@ window.ESCStudioPreview = (() => {
     function update(){
       for(const {onFrame,delay=0,duration} of painters)onFrame(Math.min(duration,Math.max(0,time-delay)));
       seek.value=time;
+      const back=get('BackFrame'),forward=get('NextFrame');
+      if(back.disabled!==(time<=0))back.disabled=time<=0;
+      if(forward.disabled!==(time>=duration))forward.disabled=time>=duration;
       get('Needle').style.left=time/duration*100+'%';
       get('Now').textContent=seconds(time);
       seek.setAttribute('aria-valuetext',seconds(time)+' of '+seconds(duration));
@@ -94,14 +120,44 @@ window.ESCStudioPreview = (() => {
       const preserve=scene===kind&&!reset&&i>=0;
       kind=scene;
       stop();
-      const sampleFrame=sample(kind,entries,prefersReduced());
-      const view=window.ESCStudioScene.render(stage,getMix(),sampleFrame);
+      size=dimensions();
+      const mix=getMix();
+      const sampleFrame=sample(kind,entries,prefersReduced(),voter.value,Number(points.value));
+      get('Sample').hidden=kind==='public'||kind==='winner';
+      get('PublicSample').hidden=kind!=='public';
+      get('WinnerSample').hidden=kind!=='winner';
+      const outgoing=[];
+      if(kind==='intro' && mix.intro!=='none' && !sampleFrame.reduced){
+        // Preserve the exhausted jury rail behind the curtain just as the
+        // player does. Both poses are seekable in either direction.
+        const previous=window.ESCStudioScene.render(stage,mix,{...sampleFrame,kind:'idle',
+          voter:entries.get(voter.value==='it'?'fr':'it'),index:sampleFrame.index-1});
+        for(const [n,chip] of previous.chips){
+          if(n===12)chip.style.opacity='0';
+          else chip.classList.add('used');
+        }
+        outgoing.push(stage.querySelector('.ts-field'),previous.footer);
+      }
+      const view=window.ESCStudioScene.render(stage,mix,sampleFrame);
       const plan=window.ESCStudioMotion.plan(view,sampleFrame);
+      const cover=plan.segments.find(([name])=>name==='Hold')?.[1];
+      if(kind==='intro' && !plan.duration)view.intro.hidden=true;
+      if(outgoing.length && cover>0){
+        const frame=stage.querySelector('.ts-frame');
+        const incoming=[frame.querySelector('.ts-field'),view.footer];
+        frame.append(...outgoing);
+        for(const node of outgoing)node.hidden=true;
+        plan.tracks.push({duration:plan.duration,onFrame(ms){
+          if(incoming[0].hidden===(ms<cover))return;
+          for(const node of incoming)node.hidden=ms<cover;
+          for(const node of outgoing)node.hidden=ms>=cover;
+        }});
+      }
       duration=plan.duration||1800;
       steps=plan.duration?plan.segments:[[kind==='winner'?'Final result':'Cut',0]];
       const tracks=[{node:null,frames:[],duration},...plan.tracks];
       painters=tracks.filter(track=>track.onFrame);
-      effects=tracks.map(({node,frames,duration,delay=0,easing='linear',fill='both'})=>{
+      effects=tracks.filter(track=>track.frames).map(({node,frames,duration,delay=0,easing='linear',fill='both'})=>{
         const animation=new Animation(new KeyframeEffect(node,frames,{duration,delay,easing,fill}),document.timeline);
         // Later settle cues replace the same properties. Retain the earlier
         // lifts and ink for reverse seeking and for every subsequent loop.
@@ -122,7 +178,7 @@ window.ESCStudioPreview = (() => {
         segments.append(span);
       });
       active=-1;
-      seek.max=duration;
+      seek.max=Math.ceil(duration);
       get('End').textContent='/ '+seconds(duration);
       const j=steps.findIndex(([name])=>name===cue);
       const mapped=!preserve?null:j<0?phase*duration:
@@ -130,18 +186,30 @@ window.ESCStudioPreview = (() => {
       const hold=steps.find(([n])=>n==='Hold');
       jump(mapped??(!playing&&hold?hold[1]:0),playing);
     }
+    voter.onchange=()=>render();
+    points.onchange=()=>render();
     play.onclick=()=>jump(time>=duration?0:time,!playing);
+    get('BackFrame').onclick=()=>jump(time-40);
+    get('NextFrame').onclick=()=>jump(time+40);
+    get('Device').onclick=()=>{
+      const phone=dialog.classList.toggle('ts-phone');
+      get('Device').setAttribute('aria-pressed',phone);
+      get('Device').title=phone?'Return to widescreen':'Preview phone layout';
+      render();
+    };
     get('Again').onclick=()=>jump(0,true);
     get('Rate').onchange=()=>jump(time,playing);
     seek.oninput=()=>jump(+seek.value);
     get('Full').onclick=()=>{
-      const enlarged=document.getElementById('studio').classList.toggle('ts-expanded');
+      const enlarged=dialog.classList.toggle('ts-expanded');
+      get('Full').setAttribute('aria-label',enlarged?'Restore editor':'Expand preview');
       get('Full').setAttribute('aria-pressed',enlarged);
       render();
     };
     get('Tour').onclick=()=>{
       setTour(!tour);
       if(tour){playing=true;render(sequence()[0],true);}
+      else jump(time);
     };
     for(const b of get('Scenes').children)b.onclick=()=>{
       setTour(false);
@@ -156,16 +224,35 @@ window.ESCStudioPreview = (() => {
       }
     });
     return {
-      open(){setTour(false);playing=!prefersReduced();render('twelve',true);},
-      close(){stop();playing=false;window.ESCStudioScene.clear(stage);},
+      open(){
+        open=true;
+        observer?.observe(stage);
+        setTour(false);
+        playing=!prefersReduced();
+        render('twelve',true);
+      },
+      close(){
+        open=false;
+        observer?.disconnect();
+        cancelAnimationFrame(resizeFrame);
+        stop();playing=false;
+        get('Full').setAttribute('aria-label','Expand preview');
+        window.ESCStudioScene.clear(stage);
+      },
       render,
       design(key){
         // A fullscreen intro or winner can conceal the author's edits. Show
         // the relevant board, preserving a paused playhead on the same scene.
-        const rail=['rail','progress','shape','hi','lo'].includes(key);
+        const rail=['rail','shape','hi','lo'].includes(key);
         const target=key==='done'?'public':kind==='intro'||kind==='winner'||(kind==='public'&&rail)?'twelve':kind;
-        if(target!==kind)setTour(false);
-        render(target);
+        const covered=kind==='twelve'&&getMix().reaction==='bv2'&&
+          ['Clear','Card','Return'].includes(steps[active]?.[0]);
+        setTour(false);
+        render(target,covered);
+        if(covered || (!playing && key==='hi' && !['Lift','Fill','Hold','Move','Settle'].includes(steps[active]?.[0]))){
+          const hold=steps.find(([name])=>name==='Hold');
+          if(hold)jump(hold[1],false);
+        }
       },
       replay(){playing=!prefersReduced();render(tour?sequence()[0]:kind,true);},
       motion(key,force=false){
@@ -179,5 +266,5 @@ window.ESCStudioPreview = (() => {
       }
     };
   }
-  return {create};
+  return {create,sample};
 })();

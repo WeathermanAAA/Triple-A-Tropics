@@ -179,17 +179,38 @@
   function load(storage) {
     try {
       const text = storage?.getItem(storageKey);
-      if (text) return checkedState(JSON.parse(text));
+      if (text) {
+        const saved = JSON.parse(text);
+        // One invalid image or obsolete value should only affect its own slot.
+        const recover = (key, fallback) => {
+          try {return validate(saved?.[key]);} catch {return fallback;}
+        };
+        return {
+          A: recover('A',defaults()), B: recover('B',defaults('B')),
+          applied: recover('applied',null), choice: saved?.choice === 'B' ? 'B' : 'A'
+        };
+      }
     } catch {
       // Private browsing and corrupt drafts must not prevent voting.
     }
     return {A: defaults(), B: defaults('B'), choice: 'A', applied: null};
   }
 
-  function save(storage, state) {
-    // One atomic write keeps the previous drafts intact if the quota is full.
-    storage.setItem(storageKey, JSON.stringify(checkedState(state)));
+  function save(storage, state, changed) {
+    // A second tab can have its own contest and drafts open. Closing an
+    // untouched editor must never put its old copy of a theme back on air.
+    const next = changed ? load(storage) : state;
+    if (changed) for (const key of ['A','B','choice','applied']) {
+      if (changed.has(key)) next[key] = state[key];
+    }
+    storage.setItem(storageKey, JSON.stringify(checkedState(next)));
   }
 
-  return Object.freeze({defaults, presets, preset, combine, validate, encode, decode, ink, received, load, save});
+  function publication(mix) {
+    const copy = validate(mix);
+    if (copy.bg !== 'custom') copy.image = '';
+    return copy;
+  }
+
+  return Object.freeze({defaults, presets, preset, combine, validate, encode, decode, ink, received, load, save, publication});
 });

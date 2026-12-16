@@ -105,9 +105,8 @@
   clip-path:polygon(0 0,100% 0,100% 100%,4.5% 100%);pointer-events:none;
 }
 @media(min-width:651px){
-  /* The 12 is centred at x566 on the widened face, 4px beyond the
-     regular badge. Keep the extra clearance for four-digit results. */
-  [data-theme="2024-v2"] .score-row.twelve:not(:has(.score-total[data-digits="4"])) .award-tile{right:19.148936%}
+  /* Widen only the white face. The pink badge and its animated numeral
+     stay on the 1–10 column, independent of the total's digit count. */
   [data-theme="2024-v2"] .score-row.twelve .row-body{transform:translateX(.576923%) scaleX(1.01153846)}
   [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total,.m24v-total-ink){translate:-.33cqw 0}
   [data-theme="2024-v2"] .score-row.twelve .row-body :is(.score-total[data-digits="4"],.score-total[data-digits="4"] ~ .m24v-total-ink){translate:0 0}

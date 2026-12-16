@@ -38,22 +38,36 @@
   // beside the total, so a switch between these layouts must wait for landing.
   const rowAwardThemes=new Set(['2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2']);
   let queuedTheme=null,studioMix;
-  const studio=window.ESCStudio.create({catalog:data.catalog,pause,reduced:()=>reduced,
-    onApply:()=>chooseTheme('studio',true)});
-  function chooseTheme(theme,refresh=false){
+  const themeKey='eurovision-scoreboard-theme',studioPrompt=$('setupStudio').textContent;
+  function setupThemeLink(theme){
+    $('setupStudio').textContent=theme==='studio'?
+      'edit '+studio.selection().name+' in Theme Studio':studioPrompt;
+  }
+  const studio=window.ESCStudio.create({catalog:data.catalog,pause,
+    reduced:()=>$('settingsDialog').open?$('reducedMotion').checked:reduced,
+    onApply:()=>chooseTheme('studio')});
+  function chooseTheme(theme){
     const live=document.documentElement.dataset.theme;
+    // The same dropdown entry can now represent a different mix. Compare with
+    // the immutable on-air copy, including when undoing a queued theme switch.
+    const refresh=theme==='studio'&&live===theme&&
+      Object.entries(studio.selection()).some(([key,value])=>studioMix[key]!==value);
     const inBallot=pendingBoard||['jury-single','jury-twelve'].includes(events?.[cursor]?.type);
     if(theme===live&&!refresh){queuedTheme=null;}
     else if((busy||inBallot)&&(rowAwardThemes.has(theme)&&!rowAwardThemes.has(live)||
       theme==='studio'||live==='studio'||theme.endsWith('-v2')||live.endsWith('-v2'))){
       queuedTheme=theme;
-      $('theme').value=theme;
     }else{
       queuedTheme=null;
       applyTheme(theme);
     }
     $('theme').title=queuedTheme?(phase==='jury'?'Applies after this jury':'Applies after this reveal'):'';
     $('themePending').textContent=$('theme').title;
+    $('theme').value=queuedTheme||document.documentElement.dataset.theme;
+    setupThemeLink($('theme').value);
+    // Persist the user's selection on Apply, even if the current ballot
+    // still needs to finish. Reloading starts a new contest at a safe cut.
+    try{localStorage.setItem(themeKey,$('theme').value);}catch{}
   }
   function applyQueuedTheme(){
     if(!queuedTheme)return;
@@ -62,9 +76,13 @@
     $('theme').title='';$('themePending').textContent='';
     applyTheme(theme);
   }
-  function applyTheme(value,save=true) {
+  function applyTheme(value) {
     const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2','studio'].includes(value)?value:'2016';
     if(document.documentElement.dataset.theme!==theme)clearJuryReaction();
+    if(document.documentElement.dataset.theme==='studio'&&phase==='public'){
+      const ordinal={'2023':'liverpoolPublicOrdinal','2024':'malmo24PublicOrdinal','2025':'baselPublicOrdinal'}[theme];
+      if(ordinal)$('broadcast').dataset[ordinal]=String(Math.max(1,publicCount));
+    }
     if(theme==='studio')studioMix=studio.selection();
     else if(document.documentElement.dataset.theme==='studio')window.ESCStudioScene.clear($('studioLive'));
     if(document.documentElement.dataset.theme==='2023-v2'&&theme!=='2023-v2')clearLiverpoolV2();
@@ -111,11 +129,11 @@
     if(theme!=='2024')clearMalmo24();
     syncBackdrop();
     if(theme==='studio')showStudioBoard();
-    if(save)try{localStorage.setItem('eurovision-scoreboard-theme',theme);}catch{}
   }
   let savedTheme='2016';
-  try{savedTheme=localStorage.getItem('eurovision-scoreboard-theme')||'2016';}catch{}
-  applyTheme(savedTheme,false);
+  try{savedTheme=localStorage.getItem(themeKey)||'2016';}catch{}
+  applyTheme(savedTheme);
+  setupThemeLink($('theme').value);
   const ranked = () => engine.rank(contest,scores,{phase:phase === 'jury' ? 'jury' : 'final',previousOrder:order,juryCount});
   const byId = id => contest.contestants.find(c => c.id === id);
   function countryLabel(c) {const theme=document.documentElement.dataset.theme;if(theme==='2024-v2'||theme==='2025-v2')return c.name.toUpperCase();return ['2009','2010','2011','2012','2017','2018','2021','2022','2025'].includes(theme)?(['2017','2018'].includes(theme)&&c.id==='nl'?'The Netherlands':c.id==='ba'?(['2011','2012'].includes(theme)?'Bosnia & Herzegovina':'Bosnia&Herzegovina'):c.name):c.id==='nl'?'THE NETHERLANDS':c.name.toUpperCase();}
@@ -4192,7 +4210,11 @@
       if(!await retirePublicAward(c.id,clock,token))return;
       setStatus(`${c.name} · ${value} public points · ${scores[c.id]} total`);
     } else if(event.type === 'winner') {
-      phase='final'; if(!await batchReorder(clock,token))return;const winner=order[0];
+      phase='final';
+      const custom=document.documentElement.dataset.theme==='studio';
+      if(custom)order=ranked();
+      else if(!await batchReorder(clock,token))return;
+      const winner=order[0];
       focusAward(winner.id);
       setFeatured(winner,[winner.artist,winner.song].filter(Boolean).join(' · ')||'Grand Final winner','WINNER OF EUROVISION',scores[winner.id]);
       $('countryCaption').textContent=contest.mode==='historical'?`${contest.city} ${contest.year}`:'Grand Final';
@@ -4202,9 +4224,16 @@
       $('winnerBanner').style.setProperty('--winner-letters',String(winner.name.length));
       $('winnerBanner').dataset.longName=String(winner.name.length>16);
       $('winnerBanner').hidden=false;
-      if(!await clock.animate($('winnerBanner'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:550,easing:'linear'})||token!==runToken)return;
-      tone('winner');setStatus(`Winner: ${[winner.name,winner.artist,`${scores[winner.id]} points`].filter(Boolean).join(' · ')}`);
-      await clock.wait(900);
+      if(custom){
+        // Keep the standard metadata for a later theme switch but animate
+        // the visible Studio result, using the same cue as rehearsal.
+        if(!await studioCue(studioScene('winner',null),clock,token,'winner'))return;
+      }else{
+        if(!await clock.animate($('winnerBanner'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:550,easing:'linear'})||token!==runToken)return;
+        tone('winner');
+      }
+      setStatus(`Winner: ${[winner.name,winner.artist,`${scores[winner.id]} points`].filter(Boolean).join(' · ')}`);
+      if(!custom)await clock.wait(900);
     }
   }
   // The studio previews and the on-air board share geometry, cues and assets.
@@ -4215,23 +4244,53 @@
       order:ids(order),after:ids(after),voterIds:ids(contest.voters),entries:new Map(contest.contestants.map(c=>[c.id,c])),
       index:onAirJury,count:phase==='jury'?juryCount:publicCount,voters:contest.voters.length};
   }
-  function showStudioBoard() {
+  function showStudioBoard(prior={}) {
     if(!contest||document.documentElement.dataset.theme!=='studio')return;
-    const voter=phase==='jury'?contest.voters[onAirJury]:null;
-    const scene=studioScene(phase==='final'?'winner':'idle',voter);
-    window.ESCStudioScene.render($('studioLive'),studioMix,scene);
+    // Never reveal the next public recipient when entering from another
+    // theme. Reconstruct the last completed shot, including a zero award.
+    const voter=phase==='jury'?contest.voters[onAirJury]:
+      phase==='public'&&publicCount?byId(contest.televoteOrder[publicCount-1]):null;
+    const scene=studioScene(phase==='final'?'winner':'idle',voter,{},prior);
+    const view=window.ESCStudioScene.render($('studioLive'),studioMix,scene);
+    if(phase==='jury'&&juryCount>onAirJury){
+      for(const [amount,chip] of view.chips){
+        if(amount===12)chip.style.opacity='0';
+        else chip.classList.add('used');
+      }
+    }
   }
   async function studioCue(scene,clock,token,soundKind) {
-    const view=window.ESCStudioScene.render($('studioLive'),studioMix,scene);
+    const stage=$('studioLive');
+    const outgoing=scene.kind==='intro'&&scene.index>0&&!reduced
+      ?[stage.querySelector('.ts-field'),stage.querySelector('.ts-footer')]:null;
+    const view=window.ESCStudioScene.render(stage,studioMix,scene);
     const plan=window.ESCStudioMotion.plan(view,scene);
     if(!plan.duration)return true;
     const jobs=plan.tracks.map(({node,frames,duration,delay,easing,onFrame})=>
-      clock.animate(node,frames,{duration,delay,easing,onFrame,commitStyles:false},true));
+      clock.animate(node,frames,{duration,delay,easing,onFrame,commitStyles:false}));
+    // Hold the previous delegation and exhausted points rail until the
+    // intro covers the board. The cut pauses and cancels with the curtain.
+    if(outgoing?.every(Boolean)){
+      const cover=plan.segments.find(([name])=>name==='Hold')?.[1];
+      if(cover>0){
+        const frame=stage.querySelector('.ts-frame');
+        const incoming=[frame.querySelector('.ts-field'),view.footer];
+        incoming.forEach(node=>node.remove());
+        frame.append(...outgoing);
+        jobs.push(clock.wait(cover).then(ok=>{
+          if(!ok||token!==runToken)return false;
+          outgoing.forEach(node=>node.remove());
+          frame.append(...incoming);
+          return true;
+        }));
+      }
+    }
     if(soundKind)jobs.push(clock.wait(reduced?0:plan.soundAt).then(ok=>{
       if(ok&&token===runToken)tone(soundKind,'2016');
       return ok;
     }));
-    jobs.push(clock.wait(reduced?(soundKind?studioMix.hold:0):plan.duration));
+    const reading=soundKind==='winner'?900:soundKind?studioMix.hold:0;
+    jobs.push(clock.wait(reduced?reading:plan.duration));
     if((await Promise.all(jobs)).includes(false)||token!==runToken)return false;
     if(plan.staticCard){
       // Reduced motion collapses the animation tracks, but keeps the reading hold.
@@ -4246,10 +4305,10 @@
   }
   async function performStudio(event,token,clock) {
     if(event.type==='public-start'||event.type==='winner'){
-      // Keep the standard winner metadata and final tie breaks for theme changes.
-      if(event.type==='public-start')phase='public';
-      else {phase='final';order=ranked();}
-      showStudioBoard();
+      if(event.type==='public-start'){
+        phase='public';
+        showStudioBoard();
+      }
       await perform(event,token,clock);
       return;
     }
@@ -4291,6 +4350,9 @@
       setFeatured(voter,voter.song,'THE PUBLIC GIVES',awards[id]);
       setStatus(voter.name+' · '+awards[id]+' public points · '+scores[id]+' total');
     }
+    // Leave a single clean row per entry for manual stops and long pauses.
+    // The shared scene retains the backdrop clock, scroll and label fitting.
+    if(jury||!queuedTheme)showStudioBoard(jury?awards:{});
   }
   async function advance() {
     if(busy||cursor>=events.length)return;
@@ -4676,10 +4738,12 @@
     else for(const id of draftFinalistIds)if(draftOdds[id]===undefined)draftOdds[id]=engine.tierOdds('mix',draftFinalistIds.length);
     buildOddsEditor();updateMode();updatePresetNote();
   }});
+  const openStudio=window.location?.search && new URLSearchParams(window.location.search).get('studio')==='1';
   let draw=linkedDraw(window.location?.search);
   if(draw){
     simulation=draw;
     reset(draw);
+    if(openStudio)$('studioButton').click();
     return;
   }
   let restored=false;
@@ -4730,7 +4794,6 @@
       juryOrder:'suspense',appeal:{},surprise:+sliders[0],split:+sliders[1],
       ...engine.getOddsProfile(data,preset,oddsSeed,finalistIds)};
   }
-  const openStudio=window.location?.search && new URLSearchParams(window.location.search).get('studio')==='1';
   if(!restored){
     beginEmptyContest();
     if(!openStudio)openSettings();

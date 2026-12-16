@@ -1,4 +1,12 @@
 /* Additional printed faces only. Every motion is driven by the shared cue list. */
+.ts-stage .batch .box.ts-arrival {overflow:hidden}
+.ts-stage .batch .box.ts-arrival::before {content:none}
+.ts-stage .ts-batch-plate {
+  position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;color:var(--points);
+}
+.ts-stage .ts-batch-plate::before {
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--lo);clip-path:var(--ts-shape);
+}
 .ts-stage .ts-batch-digit {
   display:grid;place-items:center;width:100%;height:100%;overflow:hidden;
 }
@@ -39,6 +47,10 @@
 .ts-stage .wash.ts-turn-wash {background-image:linear-gradient(#ffffff6b,transparent 50%,#1b235414)}
 .ts-stage .wash.ts-blue-wash {background-image:linear-gradient(#02163612,#0216365e)}
 .ts-stage .badge.ts-landed {background:var(--hi);color:var(--ink)}
+.ts-stage.arc .badge.ts-landed {
+  background:linear-gradient(150deg,#fff8,transparent 46%,#0003),var(--hi);
+  box-shadow:inset 0 0 .23cqw #fff9;
+}
 
 /* Basel V2 recipient shot. A stage-local sibling of the entire field,
    so the curtain can cover the rail and both banks in one pass. */

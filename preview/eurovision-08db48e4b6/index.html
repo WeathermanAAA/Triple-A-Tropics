@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="malmo-v2.css?v=20261215-air">
   <link rel="stylesheet" href="malmo-v2-map.css?v=20261213-v2-smooth">
   <link rel="stylesheet" href="malmo-v2-lights.css?v=20261215-plates">
-  <link rel="stylesheet" href="malmo-v2-fx.css?v=20261215-motion">
+  <link rel="stylesheet" href="malmo-v2-fx.css?v=20261215-studio2">
   <link rel="stylesheet" href="malmo-v2-overview.css?v=20261213-v2-smooth">
   <link rel="stylesheet" href="basel-v2.css?v=20261215-plates">
   <link rel="stylesheet" href="basel-v2-art.css?v=20261215-plates">
@@ -41,10 +41,10 @@
   <link rel="stylesheet" href="midyears-finish.css?v=20261215-motion">
   <link rel="stylesheet" href="modern-finish.css?v=20261215-plates">
   <link rel="stylesheet" href="score-finish.css?v=20261215-air">
-  <link rel="stylesheet" href="studio-scene.css?v=20261215-air">
-  <link rel="stylesheet" href="studio-art.css?v=20261215-air">
-  <link rel="stylesheet" href="studio-awards.css?v=20261215-air">
-  <link rel="stylesheet" href="studio.css?v=20261215-air">
+  <link rel="stylesheet" href="studio-scene.css?v=20261215-studio2">
+  <link rel="stylesheet" href="studio-art.css?v=20261215-studio2">
+  <link rel="stylesheet" href="studio-awards.css?v=20261215-studio2">
+  <link rel="stylesheet" href="studio.css?v=20261215-studio2">
 </head>
 <body>
   <main>
@@ -227,19 +227,20 @@
       <div class="ts-brand">
         <svg width="29" height="26" viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M2 10V18M8 5V23M15 1V27M22 6V22M28 11V17"/></svg>
         <h2 id="tsTitle">Theme Studio</h2>
+        <span id="tsSaveState" role="status"></span>
       </div>
       <div class="ts-files">
         <button type="button" id="tsLoad">Import</button>
         <input type="file" hidden accept=".json,application/json" id="tsOpen">
         <button type="button" id="tsExport">Export</button>
-        <button type="button" id="tsUse" class="ts-primary">Use theme</button>
+        <button type="button" id="tsUse" class="ts-primary">Apply theme</button>
         <button type="button" id="tsClose" class="ts-icon" aria-label="Close Theme Studio" title="Close">✕</button>
       </div>
     </div>
     <div class="ts-workspace">
       <section class="ts-monitor" aria-label="Theme preview">
         <div class="ts-scene-bar">
-          <button id="tsTour" aria-label="Play all" aria-pressed="false" title="Play all five sample scenes in order">Play all</button>
+          <button id="tsTour" aria-label="Play all" aria-pressed="false" title="Play the sample scenes in order">Play all</button>
           <div id="tsScenes" class="ts-switch" role="group" aria-label="Preview scene">
             <button data-scene="intro">Intro</button>
             <button data-scene="jury">1–10</button>
@@ -248,22 +249,27 @@
             <button data-scene="winner">Winner</button>
           </div>
         </div>
-        <div id="tsPreview"></div>
+        <div class="ts-screen"><div id="tsPreview"></div></div>
         <div class="ts-transport">
           <button id="tsPlay" autofocus class="ts-primary" aria-label="Play"></button>
           <button id="tsAgain" class="ts-icon" aria-label="Restart preview" title="Restart preview"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button>
+          <button class="ts-icon ts-step" id="tsBackFrame" title="Previous frame (←)" aria-label="Previous frame"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h2v12H2zm12 0L5 8l9 6z"/></svg></button>
+          <button class="ts-icon ts-step" id="tsNextFrame" title="Next frame (→)" aria-label="Next frame"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M14 2h-2v12h2zM2 2l9 6-9 6z"/></svg></button>
           <span class="ts-stamp"><b id="tsNow"></b> <span id="tsEnd"></span></span><span id="tsChapter"></span>
           <label class="ts-loop"><input type="checkbox" checked id="tsLoop">Loop</label>
           <select aria-label="Preview speed" id="tsRate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+          <button id="tsDevice" class="ts-icon" aria-label="Phone layout" aria-pressed="false" title="Preview phone layout"><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><rect x="5" y="1" width="10" height="18" rx="2"/><path d="M8 16h4"/></svg></button>
           <button id="tsFull" class="ts-icon" aria-label="Expand preview" title="Expand or restore preview"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 7V1H7M13 1H19V7M1 13V19H7M13 19H19V13"/></svg></button>
         </div>
         <div class="ts-track"><div id="tsSegments"></div><i id="tsNeedle"></i><input type="range" id="tsSeek" aria-label="Seek within preview" step="1" min="0" value="0"></div>
-        <div class="ts-hints"><span>Drag to scrub · ← → step 40 ms · Space to play</span><span>Sample scores</span></div>
+        <div class="ts-hints"><span>Drag to scrub · ← → step 40 ms</span><label id="tsSample">Sample jury <select id="tsVoter" aria-label="Sample jury"></select></label>
+          <label id="tsPublicSample" hidden>Sample televote <select id="tsPoints" aria-label="Sample televote"><option value="251">251 points</option><option value="0">Zero points</option><option value="1000">1,000 points</option></select></label>
+          <span id="tsWinnerSample" hidden>Sample final result</span></div>
       </section>
       <section class="ts-inspector" aria-label="Edit theme">
         <div class="ts-mix">
           <div id="tsChoices" class="ts-switch" role="group" aria-label="Compare mixes">
-            <button data-slot="A" title="Compare mix A">A</button><button data-slot="B" title="Compare mix B">B</button>
+            <button data-slot="A" aria-label="Draft A" title="Compare draft A">A</button><button data-slot="B" aria-label="Draft B" title="Compare draft B">B</button>
           </div>
           <input type="text" maxlength="36" id="tsName" aria-label="Theme name" placeholder="My theme">
           <button id="tsUndo" class="ts-icon" title="Undo" aria-label="Undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 10L9 16M3 10H15A6 6 0 0 1 21 16V20"/></svg></button>
@@ -271,7 +277,7 @@
         </div>
         <div id="tsTabs" role="group" aria-label="Theme controls"><button data-tab="presets">Presets</button><button data-tab="motion">Motion</button><button data-tab="layout">Layout</button><button data-tab="style">Style</button></div>
         <div id="tsOptions"></div>
-        <div class="ts-actions"><button id="tsCopy">Copy A to B</button><button id="tsReset">Reset draft</button></div>
+        <div class="ts-actions"><button id="tsCopy">Copy A to B</button><button id="tsRestore" hidden>Load applied</button><button id="tsReset">Reset draft</button></div>
         <div id="tsMessage" role="status"></div>
       </section>
     </div>
@@ -285,13 +291,13 @@
   <script src="basel-v2-motion.js?v=20261215-motion"></script>
   <script src="basel-v2.js?v=20261215-air"></script>
   <script src="flag-source.js?v=20261215-plates"></script>
-  <script src="studio-model.js?v=20261215-air"></script>
-  <script src="studio-scene.js?v=20261215-plates"></script>
-  <script src="studio-art.js?v=20261215-plates"></script>
-  <script src="studio-motion.js?v=20261215-air"></script>
-  <script src="studio-preview.js?v=20261215-air"></script>
-  <script src="studio.js?v=20261215-air"></script>
+  <script src="studio-model.js?v=20261215-studio2"></script>
+  <script src="studio-scene.js?v=20261215-studio2"></script>
+  <script src="studio-art.js?v=20261215-studio2"></script>
+  <script src="studio-motion.js?v=20261215-studio2"></script>
+  <script src="studio-preview.js?v=20261215-studio2"></script>
+  <script src="studio.js?v=20261215-studio2"></script>
   <script src="lettering.js?v=20261215-air"></script>
-  <script src="app.js?v=20261215-motion"></script>
+  <script src="app.js?v=20261215-studio2"></script>
 </body>
 </html>
