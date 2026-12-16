@@ -257,16 +257,16 @@
     }
     return 0;
   }
-  function lettering({body,layer,play},start,white=false,darkInk=white) {
+  function lettering({body,layer,play},start,white=false) {
     const name=body.querySelector('.country-name'), text=name.textContent;
     const outline=layer(body,'outline');
     const ink=layer(body,'name-ink'), count=Array.from(text).length;
     const hollow=run(outline,Array.from(text).slice(0,9).join(''),!white), solid=run(ink,text,true);
-    if(darkInk)outline.classList.add('m24v-dark');
+    if(white)outline.classList.add('m24v-dark');
     const rise=white?2:8, crest=white?9:14, erase=white?11:17;
     // The word is complete several frames before tracking settles.
     const spacing=white?whiteSpacing:blueSpacing;
-    const spread=awardSpacing(text,darkInk,white&&!darkInk,spacing[0][1]);
+    const spread=awardSpacing(text,white,false,spacing[0][1]);
     const write=spacing[0][0], end=spacing.at(-1)[0];
     const fillAt=white?Array.from({length:count},(_,i)=>write+Math.floor(11*i/Math.max(1,count-1))):null;
     const cues=[
@@ -289,7 +289,7 @@
     ];
     // The blue list's pearl washes across the type. The white twelve
     // carries a separate set of reflections *behind* the black ink.
-    if(!darkInk)cues.push(play(layer(body,'glint'),start+8,start+25,path([
+    if(!white)cues.push(play(layer(body,'glint'),start+8,start+25,path([
       [8,100,.95],[10,97,.9],[12,92,.87],[14,84,.81],
       [15,76,.76],[16,46,.51],[17,15,.25],[19,4,.16],[21,0,.1],[25,0,0]
     ],(x,opacity)=>({transform:'translate3d('+x+'%,0,0)',opacity}))));
@@ -643,7 +643,10 @@
           [40,.11],[42,.22],[46,.47],[50,.80],...(jury?[[55,.90],[60,.97]]:[[54,.74],[60,0]])
         ],a=>({boxShadow:jury?'0 0 .5cqw rgba(250,242,255,'+a+')':
           '0 0 .46cqw rgba(255,110,234,'+(a*.45)+')'}))),
-        ...lettering(fx,0,true,jury), ...score(fx,18,{white:true,darkInk:jury}), ...badge(fx,20,points,jury)
+        // The overview already introduced the names. Turn the existing
+        // solid label back into view with the plum face, as in Studio.
+        ...(jury ? lettering(fx,0,true) : []),
+        ...score(fx,18,{white:true,darkInk:jury}), ...badge(fx,20,points,jury)
       ]);
     });
   }

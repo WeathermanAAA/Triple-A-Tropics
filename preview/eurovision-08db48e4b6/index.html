@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="malmo-v2.css?v=20261215-air">
   <link rel="stylesheet" href="malmo-v2-map.css?v=20261213-v2-smooth">
   <link rel="stylesheet" href="malmo-v2-lights.css?v=20261215-plates">
-  <link rel="stylesheet" href="malmo-v2-fx.css?v=20261215-studio2">
+  <link rel="stylesheet" href="malmo-v2-fx.css?v=20261215-mixes">
   <link rel="stylesheet" href="malmo-v2-overview.css?v=20261213-v2-smooth">
   <link rel="stylesheet" href="basel-v2.css?v=20261215-plates">
   <link rel="stylesheet" href="basel-v2-art.css?v=20261215-plates">
@@ -41,10 +41,10 @@
   <link rel="stylesheet" href="midyears-finish.css?v=20261215-motion">
   <link rel="stylesheet" href="modern-finish.css?v=20261215-plates">
   <link rel="stylesheet" href="score-finish.css?v=20261215-air">
-  <link rel="stylesheet" href="studio-scene.css?v=20261215-studio2">
+  <link rel="stylesheet" href="studio-scene.css?v=20261215-mixes">
   <link rel="stylesheet" href="studio-art.css?v=20261215-studio2">
-  <link rel="stylesheet" href="studio-awards.css?v=20261215-studio2">
-  <link rel="stylesheet" href="studio.css?v=20261215-studio2">
+  <link rel="stylesheet" href="studio-awards.css?v=20261215-mixes">
+  <link rel="stylesheet" href="studio.css?v=20261215-mixes">
 </head>
 <body>
   <main>
@@ -262,8 +262,10 @@
           <button id="tsFull" class="ts-icon" aria-label="Expand preview" title="Expand or restore preview"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 7V1H7M13 1H19V7M1 13V19H7M13 19H19V13"/></svg></button>
         </div>
         <div class="ts-track"><div id="tsSegments"></div><i id="tsNeedle"></i><input type="range" id="tsSeek" aria-label="Seek within preview" step="1" min="0" value="0"></div>
-        <div class="ts-hints"><span>Drag to scrub · ← → step 40 ms</span><label id="tsSample">Sample jury <select id="tsVoter" aria-label="Sample jury"></select></label>
-          <label id="tsPublicSample" hidden>Sample televote <select id="tsPoints" aria-label="Sample televote"><option value="251">251 points</option><option value="0">Zero points</option><option value="1000">1,000 points</option></select></label>
+        <div class="ts-hints"><span id="tsGuide">Drag to scrub · ← → step 40 ms</span>
+          <label id="tsLineupOption" hidden title="Rehearse your contestants and voting countries with sample scores"><input type="checkbox" id="tsLineup">My lineup</label>
+          <label id="tsSample"><span>Sample jury</span> <select id="tsVoter" aria-label="Sample jury"></select></label>
+          <label id="tsPublicSample" hidden><span>Sample televote</span> <select id="tsPoints" aria-label="Sample televote"><option value="251">251 points</option><option value="0">Zero points</option><option value="1000">1,000 points</option></select></label>
           <span id="tsWinnerSample" hidden>Sample final result</span></div>
       </section>
       <section class="ts-inspector" aria-label="Edit theme">
@@ -285,19 +287,20 @@
   <script src="data.js"></script><script src="country-catalog.js"></script><script src="odds-archive.js?v=20261203-markets1"></script><script src="replay-archive.js?v=20261203-replay1"></script><script src="voting-order.js?v=20261207-super-suspense"></script><script src="engine.js?v=20261213-odds-balance"></script><script src="motion.js?v=20261215-motion"></script><script src="rank-motion.js?v=20261213-basel-v2"></script><script src="timings.js?v=20261215-motion"></script><script src="vienna-motion.js?v=20261215-motion"></script><script src="copenhagen-motion.js?v=20261215-motion"></script><script src="copenhagen-crystal.js?v=20261215-motion"></script><script src="moscow-motion.js?v=20261215-motion"></script><script src="dusseldorf-motion.js?v=20261215-motion"></script><script src="oslo-motion.js?v=20261215-motion"></script><script src="lisbon-motion.js?v=20261215-motion"></script><script src="baku-motion.js?v=20261215-motion"></script><script src="kyiv-motion.js?v=20261215-motion"></script><script src="photos.js"></script><script src="roster-editor.js"></script><script src="sound.js"></script><script src="telaviv-motion.js?v=20261215-motion"></script><script src="particles.js?v=20261215-air"></script><script src="liverpool-v2-geography.js?v=20261213-v2-smooth"></script><script src="liverpool-v2-country.js?v=20261213-v2-smooth"></script><script src="liverpool-v2-motion.js?v=20261215-motion"></script><script src="liverpool-motion.js?v=20261215-motion"></script><script src="liverpool-country-mask.js"></script><script src="rotterdam-motion.js?v=20261215-motion"></script><script src="malmo-motion.js?v=20261215-motion"></script><script src="turin-motion.js?v=20261215-motion"></script><script src="turin-country.js?v=20261203-replay2"></script><script src="basel-motion.js?v=20261215-motion"></script><script src="malmo2024-motion.js?v=20261215-motion"></script><script src="malmo-v2-map.js?v=20261215-air"></script>
   <script src="liverpool-v2-overview.js?v=20261213-v2-smooth"></script>
   <script src="malmo-v2-lights.js?v=20261215-air"></script>
-  <script src="malmo-v2-motion.js?v=20261215-motion"></script>
+  <script src="malmo-v2-motion.js?v=20261215-mixes"></script>
   <script src="malmo-v2-overview.js?v=20261215-air"></script>
   <script src="basel-v2-art.js?v=20261215-motion"></script>
-  <script src="basel-v2-motion.js?v=20261215-motion"></script>
+  <script src="basel-v2-motion.js?v=20261215-mixes"></script>
   <script src="basel-v2.js?v=20261215-air"></script>
   <script src="flag-source.js?v=20261215-plates"></script>
   <script src="studio-model.js?v=20261215-studio2"></script>
-  <script src="studio-scene.js?v=20261215-studio2"></script>
+  <script src="studio-scene.js?v=20261215-mixes"></script>
   <script src="studio-art.js?v=20261215-studio2"></script>
-  <script src="studio-motion.js?v=20261215-studio2"></script>
-  <script src="studio-preview.js?v=20261215-studio2"></script>
-  <script src="studio.js?v=20261215-studio2"></script>
+  <script src="studio-motion.js?v=20261215-mixes"></script>
+  <script src="studio-playback.js?v=20261215-mixes"></script>
+  <script src="studio-preview.js?v=20261215-mixes"></script>
+  <script src="studio.js?v=20261215-mixes"></script>
   <script src="lettering.js?v=20261215-air"></script>
-  <script src="app.js?v=20261215-studio2"></script>
+  <script src="app.js?v=20261215-mixes"></script>
 </body>
 </html>

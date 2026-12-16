@@ -29,6 +29,9 @@
       cue(node, [{opacity:from}, {opacity:to}], delay, duration, 'linear', fill);
     }
     function finish(duration = 0, segments = [], soundAt = null) {
+      // A mixed cue can carry a longer light pass or a staggered rank
+      // exchange than the selected award's native reading hold.
+      for (const track of tracks) duration = Math.max(duration,track.delay+track.duration);
       return {duration, segments, tracks, soundAt};
     }
     return {cue, fade, finish};
@@ -208,23 +211,27 @@
     return knots.map(([t,...values])=>({offset:(t-start)/(end-start),...pose(...values)}));
   }
 
+  // Fit the source measurements before projecting a hinge or remapping
+  // a plate onto a differently shaped slot. Keep the exact frame times.
+  const traced = (knots, pose) => sampled(root.ESCMalmoV2Motion.trace(knots),pose);
+
   function malmoBadge(box, digit, cue, start, twelve=false) {
     // f1828–1863. The returning twelve extends its lower lip first. The
     // compact badges keep their centred expansion into the same final box.
-    const rise = twelve ? sampled([[0,68,0],[1,65,2],[2,60,3],[3,52,4],[4,15,4],
+    const rise = twelve ? traced([[0,68,0],[1,65,2],[2,60,3],[3,52,4],[4,15,4],
       [5,9,4],[6,6,4],[7,4,4],[25,4,4],[26,4,3],[28,4,2],[29,2,2],
       [31,2,0],[32,1,0],[33,0,0],[35,0,0]],(top,bottom)=>({
         clipPath:'inset('+top*100/68+'% 0 '+bottom*100/68+'%)'
-      })) : sampled([[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],
+      })) : traced([[0,0],[1,3],[2,8],[3,18],[4,81],[5,92],[6,97],[8,100],
       [20,100],[21,101.67],[23,103.33],[25,106.67],[30,110],[31,113.3334],[35,113.3334]], h=>{
       const margin = Math.max(0,(100-h*60/68)/2);
       return {clipPath:'inset('+(h<100?100-(h*60+400)/68:margin)+'% 0 '+(h<100?400/68:margin)+'% 0)'};
     });
     cue(box,rise,start,35*frame);
     const light = add(add(box,'ts-glint-mask'),'ts-badge-light');
-    cue(light,sampled([[0,-75,0],[2,-53,.66],[6,-20,.93],[9,12,1],[12,48,.68],[14,75,0]],
+    cue(light,traced([[0,-75,0],[2,-53,.66],[6,-20,.93],[9,12,1],[12,48,.68],[14,75,0]],
       (x,opacity)=>({transform:'translateX('+x+'%)',opacity})),start+20*frame,14*frame);
-    cue(digit,sampled([[0,100],[1,54],[2,19],[3,12],[5,7],[7,4],[10,2],[15,0]],
+    cue(digit,traced([[0,100],[1,54],[2,19],[3,12],[5,7],[7,4],[10,2],[14,0],[15,0]],
       y=>({transform:'translateY('+y+'%)'})),start+25*frame,15*frame);
   }
 
@@ -240,6 +247,30 @@
       })));
     }
     cue(box,baselMasks.get(tele),start,11*frame);
+  }
+
+  // f2122–2178. Only the cast shadow travels with the tile. Keep the
+  // light pools fixed to the face, even when the entire row is lifted.
+  function baselAward(wash, out, next, cue, start, arrival) {
+    const {sweep,rollOut,rollIn} = root.ESCBaselV2Motion;
+    const roll = (y,easing)=>({transform:'translateY('+y*100/60+'%)',easing});
+    wash.classList.add('ts-blue-wash');
+    cue(wash,sampled(sweep,(x,easing)=>({clipPath:'inset(0 0 0 '+x*100/420+'%)',easing})),start,5*frame);
+    const shadow = add(wash,'ts-basel-cast');
+    cue(shadow,traced([[16,100,0],[18,65,.36],[21,18,.88],[24,0,1],
+      [28,0,.94],[34,0,.68],[40,6,.33],[48,26,0]],(x,opacity)=>({transform:'translateX('+x+'%)',opacity})),
+      start+16*frame,32*frame);
+    for (const [x,y,peak,level] of [[362,-3,6,.75],[111,-2,13,.82],[47,0,35,.69],[246,14,35,.88],[85,59,42,.94]]) {
+      const pool = add(wash,'ts-basel-light');
+      pool.style.left = x*100/420+'%';
+      pool.style.top = y*100/60+'%';
+      const begin = Math.max(0,peak-9);
+      cue(pool,sampled([[begin,0],[peak,level],[peak+12,0]],opacity=>({opacity,easing:'ease-in-out'})),
+        start+begin*frame,(peak+12-begin)*frame);
+    }
+    // The old last stroke clears the cap as the travelling face lands.
+    cue(out,sampled(rollOut,roll),start+22*frame,8*frame);
+    cue(next,sampled(rollIn,roll),arrival,17*frame);
   }
 
   function batchBadge(box, points, variant, cue, start) {
@@ -296,7 +327,7 @@
       }
       hold = Math.max(hold,landed + 120);
       const chip = chips.get(points);
-      if (chip) fade(chip, 1, .25, at, 160);
+      if (chip) fade(chip, 1, .26, at, 160);
       const change = landed - 220;
       cue(row.querySelector('.base'), [{backgroundColor:mix.bar}, {backgroundColor:awarded}], change, 280);
       cue(row.querySelector('.surface'), [{color:'var(--text)'}, {color:'var(--ts-awarded-ink)'}], change + 60, 150);
@@ -340,12 +371,9 @@
         ink.push({offset,transform:'scale('+size/w+','+size/h+')'});
       });
     } else {
-      // Basel f2104–2152. Distance accelerates after the size peaks.
-      const samples = [[0,1411,48],[4,1406,51],[8,1397,56],[12,1381,64],[16,1356,72],
-        [20,1320,79],[22,1295,81],[24,1263,82],[26,1222,84],[28,1168,85],[29,1135,86],
-        [30,1093,86],[31,1039,84],[32,971,84],[33,886,83],[34,797,82],[35,728,80],
-        [36,678,77],[37,641,74],[38,612,73],[39,591,70],[40,575,66],[41,562,64],
-        [43,543,58],[45,531,54],[48,521,48]];
+      // Basel f2104–2152. Reuse the live plate's actual measurements.
+      // Size crests at +28 before the steepest part of the run at +33.
+      const samples = root.ESCMalmoV2Motion.trace(root.ESCBaselV2Motion.flight,4);
       plate = sampled(samples,(x,w)=>{
         const d = (x-521)/890;
         return {transform:'translate3d('+100*dx*d/last.width+'%,'+100*dy*d/last.height+'%,0) scale('+w/48*(1+(sx-1)*d)+','+w/48*(1+(sy-1)*d)+')'};
@@ -403,9 +431,15 @@
     const easing = provider === root.ESCLisbon ? provider.timing.flightEase : 'linear';
     // In a mix, a square tray can target a tall Basel box or wide Liverpool
     // slot. Counter-stretch the numeral only and keep the plate's arc intact.
-    const ink = frames.map(({transform,offset},i)=>{
-      const [x,y] = transform.match(/scale\(([^)]+)\)/)[1].split(',').map(Number);
-      const t = offset ?? i/(frames.length-1);
+    const scaleAt = key=>key.transform.match(/scale\(([^)]+)\)/)[1].split(',').map(Number);
+    // Lisbon's glide has only two native endpoints. The inverse of a
+    // changing aspect ratio is nonlinear, so two inverse scales still
+    // distort the digits in the middle. Sample in eased plate space.
+    const stretch = frames.length === 2 ? Array.from({length:33},(_,i)=>{
+      const t = i/32;
+      return [t, 1+(first.width/last.width-1)*(1-t), 1+(first.height/last.height-1)*(1-t)];
+    }) : frames.map((key,i)=>[key.offset ?? i/(frames.length-1),...scaleAt(key)]);
+    const ink = stretch.map(([t,x,y])=>{
       const size = 1 + ((ratio || 1)-1)*(1-t);
       return {offset:t,transform:'scale('+size*y/x+','+size+')'};
     });
@@ -467,7 +501,7 @@
       [10,65,-6.12],[12,76,-5.5],[14,85,-3.5],[17,89,-.66],[19,90,0],[23,90,0]];
     const back = [[0,0,0],[1,0,.35],[2,11,.6],[4,19,1.5],[6,29,2],[8,37,2.12],
       [10,46,1.95],[12,53,1.65],[16,68,.6],[18,77,0],[20,84,0],[22,90,0],[30,90,0]];
-    const hinge = (poses,next)=>sampled(poses,(angle,tilt)=>{
+    const hinge = (poses,next)=>traced(poses,(angle,tilt)=>{
       const turn = angle-(next?90:0);
       const y = -50*Math.sin(turn*Math.PI/180);
       return {transform:'rotateZ('+tilt+'deg) translateY('+y+'%) rotateX('+turn+'deg)'};
@@ -547,15 +581,10 @@
       const sweep = start+(tele?0:18*frame);
       arrival = tele ? sweep+30*frame : flight(view,box,badge,time,start);
       ready = arrival+17*frame;
-      nameAt = sweep+125;
-      scoreAt = sweep+20;
+      nameAt = sweep+3*frame;
+      scoreAt = sweep+frame;
       if (tele) baselBadge(box,cue,arrival,true);
-      wash.classList.add('ts-blue-wash');
-      cue(wash,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],sweep,11*frame,'cubic-bezier(.33,0,.26,1)');
-      cue(add(wash,'ts-basel-light'),sampled([[0,100,0],[11,78,.42],[23,58,.55],
-        [36,32,.44],[46,9,.21],[56,-20,0]],(x,opacity)=>({transform:'translateX('+x+'%)',opacity})),sweep,56*frame);
-      cue(out,[{transform:'translateY(0)'},{transform:'translateY(-102%)'}],sweep+22*frame,8*frame,'cubic-bezier(.48,0,.73,.56)');
-      cue(next,[{transform:'translateY(102%)'},{transform:'translateY(0)'}],arrival,17*frame,'cubic-bezier(.23,.45,.38,1)');
+      baselAward(wash,out,next,cue,sweep,arrival);
     }
     if (tele && view.tallyBefore && view.tallyAfter) {
       fade(view.tallyBefore,1,0,arrival+120,140);
@@ -721,15 +750,27 @@
       // The Liverpool public badge shares the rank slot. Round and diamond
       // silhouettes also need to cover the old ink at the exposed corners.
       if (tele || mix.flight==='mv2') {
-        fade(number,1,0,start-80,80);
+        // In a mixed Basel public reveal the rank stays legible for the
+        // entire wash. Malmö must clear it just before the face turns.
+        const mode = tele ? mix.badge : mix.flight;
+        const cover = mode==='bv2' ? arrival : mode==='mv2' ? start+10*frame : start;
+        fade(number,1,0,cover-80,80);
+        // Never cross-fade two amounts in the same slot. The tile itself
+        // keeps the same 380 ms fade as every other badge on the board.
+        if (tele) fade(digit,1,0,retire,240,'forwards');
         fade(number,0,1,retire+260,120,'forwards');
         cue(number,[{color:original},{color:normal}],retire,200);
       } else inks.push(['.ts-rank-digit',concept?.nameAt ?? arrival+295]);
     }
     for (const [cls, at] of inks) {
       const label = surface.querySelector(cls);
-      cue(label, [{color:original}, {color:hotInk}], at, 48);
-      cue(label, [{color:hotInk}, {color:normal}], retire + 110, 120, 'linear', 'forwards');
+      // Keep Liverpool's accent from the plate through the public turn.
+      // Only Malmö's white jury face needs to switch to dark ink.
+      const accent = cls==='.score' && view.stage.classList.contains('ts-accent-total');
+      const resting = accent ? 'var(--lo)' : original;
+      const printed = accent && (tele || mix.flight!=='mv2') ? resting : hotInk;
+      cue(label, [{color:resting}, {color:printed}], at, 48);
+      cue(label, [{color:printed}, {color:accent ? resting : normal}], retire + 110, 120, 'linear', 'forwards');
     }
     if (tele) {
       const received = [{backgroundColor:mix.bar}, {backgroundColor:mix.done}];

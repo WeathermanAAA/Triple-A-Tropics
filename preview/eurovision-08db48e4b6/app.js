@@ -43,7 +43,22 @@
     $('setupStudio').textContent=theme==='studio'?
       'edit '+studio.selection().name+' in Theme Studio':studioPrompt;
   }
-  const studio=window.ESCStudio.create({catalog:data.catalog,pause,
+  // Only pass the two rosters. Standings, votes, odds and seed never
+  // leave the player, even if the editor opens over a paused reveal.
+  function studioLineup(){
+    const setup=$('settingsDialog').open;
+    if(setup&&document.querySelector('input[name="mode"]:checked').value!=='historical'){
+      if(draftFinalistIds.length<11||!draftVoterIds.length)return null;
+      return {finalistIds:[...draftFinalistIds],voterIds:[...draftVoterIds],combined:false};
+    }
+    const field=setup?engine.getReplayArchive(data,draftReplay.replayYear):contest;
+    if(!field)return null;
+    const ids=list=>list.map(c=>c.id);
+    const finalistIds=ids(field.contestants).filter(id=>!setup||!draftReplay.omittedIds.includes(id));
+    if(finalistIds.length<11||!field.voters.length)return null;
+    return {finalistIds,voterIds:ids(field.voters),combined:field.format==='combined'};
+  }
+  const studio=window.ESCStudio.create({catalog:data.catalog,pause,lineup:studioLineup,
     reduced:()=>$('settingsDialog').open?$('reducedMotion').checked:reduced,
     onApply:()=>chooseTheme('studio')});
   function chooseTheme(theme){
@@ -4251,57 +4266,12 @@
     const voter=phase==='jury'?contest.voters[onAirJury]:
       phase==='public'&&publicCount?byId(contest.televoteOrder[publicCount-1]):null;
     const scene=studioScene(phase==='final'?'winner':'idle',voter,{},prior);
-    const view=window.ESCStudioScene.render($('studioLive'),studioMix,scene);
-    if(phase==='jury'&&juryCount>onAirJury){
-      for(const [amount,chip] of view.chips){
-        if(amount===12)chip.style.opacity='0';
-        else chip.classList.add('used');
-      }
-    }
+    window.ESCStudioPlayback.rest($('studioLive'),studioMix,scene,phase==='jury'&&juryCount>onAirJury);
   }
   async function studioCue(scene,clock,token,soundKind) {
-    const stage=$('studioLive');
-    const outgoing=scene.kind==='intro'&&scene.index>0&&!reduced
-      ?[stage.querySelector('.ts-field'),stage.querySelector('.ts-footer')]:null;
-    const view=window.ESCStudioScene.render(stage,studioMix,scene);
-    const plan=window.ESCStudioMotion.plan(view,scene);
-    if(!plan.duration)return true;
-    const jobs=plan.tracks.map(({node,frames,duration,delay,easing,onFrame})=>
-      clock.animate(node,frames,{duration,delay,easing,onFrame,commitStyles:false}));
-    // Hold the previous delegation and exhausted points rail until the
-    // intro covers the board. The cut pauses and cancels with the curtain.
-    if(outgoing?.every(Boolean)){
-      const cover=plan.segments.find(([name])=>name==='Hold')?.[1];
-      if(cover>0){
-        const frame=stage.querySelector('.ts-frame');
-        const incoming=[frame.querySelector('.ts-field'),view.footer];
-        incoming.forEach(node=>node.remove());
-        frame.append(...outgoing);
-        jobs.push(clock.wait(cover).then(ok=>{
-          if(!ok||token!==runToken)return false;
-          outgoing.forEach(node=>node.remove());
-          frame.append(...incoming);
-          return true;
-        }));
-      }
-    }
-    if(soundKind)jobs.push(clock.wait(reduced?0:plan.soundAt).then(ok=>{
-      if(ok&&token===runToken)tone(soundKind,'2016');
-      return ok;
-    }));
-    const reading=soundKind==='winner'?900:soundKind?studioMix.hold:0;
-    jobs.push(clock.wait(reduced?reading:plan.duration));
-    if((await Promise.all(jobs)).includes(false)||token!==runToken)return false;
-    if(plan.staticCard){
-      // Reduced motion collapses the animation tracks, but keeps the reading hold.
-      const {node,duration}=plan.staticCard;
-      node.style.opacity='1';
-      const read=await clock.wait(duration);
-      node.style.opacity='0';
-      if(!read||token!==runToken)return false;
-    }
-    if(scene.kind==='twelve'||scene.kind==='public')view.focus(Object.keys(scene.awards)[0],scene.after);
-    return true;
+    const sound=soundKind?()=>{if(token===runToken)tone(soundKind,'2016');}:null;
+    const ok=await window.ESCStudioPlayback.live($('studioLive'),studioMix,scene,clock,sound);
+    return ok&&token===runToken;
   }
   async function performStudio(event,token,clock) {
     if(event.type==='public-start'||event.type==='winner'){
@@ -4397,7 +4367,8 @@
     refreshGeometry();layout();updateProgress();
     if(cursor>=events.length)playing=false;
     if(!playing)clock.pause();updateControls();
-    if(playing&&await clock.wait(1000)&&token===runToken&&playing)advance();
+    const gap=publicTheme==='studio'?window.ESCStudioPlayback.gap:1000;
+    if(playing&&await clock.wait(gap)&&token===runToken&&playing)advance();
   }
   function pause() {playing=false;motion.pause();soundPlayer.stop();updateControls();}
   function togglePlay() {

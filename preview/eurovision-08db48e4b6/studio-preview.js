@@ -1,5 +1,5 @@
-// This fixed rehearsal has both a six-place jump and a cross-column televote.
-// It deliberately has no access to the seed, contest or voting controller.
+// Rehearse with the example cast or a copy of the lineup. Neither path
+// reads the contest's odds, seed, ballots or standings.
 window.ESCStudioPreview = (() => {
   'use strict';
   const get=id=>document.getElementById('ts'+id);
@@ -7,38 +7,117 @@ window.ESCStudioPreview = (() => {
   const jury=[183,169,168,167,166,164,162,159,155,152,149,143,136,130,118,114,98,94,88,85,71,65,61,53,38,24];
   const tele=[428,403,389,374,332,309,278,242,226,205,188,176,171,154,151,144,123,119,101,97,82,66,57,53,42,36];
   const small={se:10,fr:7,fi:8,ua:6,es:5,pt:4,ie:3,pl:2,lv:1};
+  const rank=(field,scores)=>[...field].sort((a,b)=>scores[b]-scores[a]);
 
-  function sample(kind,entries,reduced,juryId='dk',publicPoints=251){
-    const pub=kind==='public',winner=kind==='winner';
-    const scores=Object.fromEntries(lineup.map((id,i)=>[id,(pub||winner?tele:jury)[i]-
-      (kind==='jury'||kind==='intro' ? small[id]||0 : 0)]));
-    if(winner)scores.is+=publicPoints;
+  function example(juryId,publicStage){
     // Let authors try every flag and long country name. Swap the rehearsal
     // roles when a chosen voter would otherwise receive its own points.
     const swap=id=>id===juryId?'dk':id==='dk'?juryId:id;
     const field=lineup.map(swap);
-    [scores[juryId],scores.dk]=[scores.dk,scores[juryId]];
-    if(scores.dk===undefined)delete scores.dk;
+    const voterIds=['cy','rs',...lineup,...'mt az am md ro si al bg ge'.split(' ')].map(swap);
     const lower=Object.fromEntries(Object.entries(small).map(([id,p])=>[swap(id),p]));
-    const awards=pub?{[swap('is')]:publicPoints}:kind==='jury'?lower:kind==='twelve'?{[swap('no')]:12}:{};
-    const total=id=>scores[id]+(awards[id]||0);
-    const order=field.sort((a,b)=>scores[b]-scores[a]);
-    return {kind, entries, reduced, scores, order, awards, prior:kind==='twelve'?lower:{},
-      voterIds:order,
-      after:[...order].sort((a,b)=>total(b)-total(a)),
-      voter:winner?null:entries.get(pub?swap('is'):juryId),phase:pub?'public':winner?'final':'jury',
-      revealed:new Set(pub?order.slice(16):winner?order:[]), voters:37,index:23,count:pub?10:winner?26:23};
+    const scores=Object.fromEntries(field.map((id,i)=>[id,publicStage?tele[i]:jury[i]-(lower[id]||0)]));
+    return {scores,field,voterIds,lower,twelve:swap('no'),recipient:swap('is'),seen:field.slice(16)};
   }
 
-  function create(catalog, getMix, prefersReduced){
+  function currentLineup({finalistIds:field,voterIds},juryId,publicStage){
+    const scores=Object.fromEntries(field.map(id=>[id,0]));
+    const index=voterIds.indexOf(juryId);
+    // Rotate the top six awards through a close lead group and spread
+    // the others across the field. Each prior jury contributes 58 points.
+    const rotate=(ids,n)=>ids.slice(n).concat(ids.slice(0,n));
+    const leaders=field.slice(0,11),rest=field.slice(11);
+    function ballot(i){
+      const eligible=id=>id!==voterIds[i];
+      const front=rotate(leaders,i*7%11).filter(eligible);
+      const back=rotate(rest,i*5%Math.max(1,rest.length)).filter(eligible);
+      const picks=[...front.slice(0,6),...back,...front.slice(6)];
+      [12,10,8,7,6,5,4,3,2,1].forEach((n,j)=>scores[picks[j]]+=n);
+    }
+    for(let i=0;i<index;i++)ballot(i);
+    // Keep the rehearsed awards on the first screen in both columns,
+    // even if the remaining countries occupy a long scrolling board.
+    const pitch=Math.ceil(field.length/2);
+    const order=rank(field,scores);
+    const visible=order.filter((id,i)=>id!==juryId&&i%pitch<13);
+    // During early ballots the lower points can push the recipient nine
+    // rows down. Start nearer the top until it has a ten-point cushion.
+    const [twelve]=visible.splice(scores[visible[6]]<10?2:6,1);
+    const lower=Object.fromEntries([1,2,3,4,5,6,7,8,10].map((n,i)=>
+      [visible[Math.round(i*(visible.length-1)/8)],n]));
+    if(!publicStage)return {scores,field:order,voterIds,lower,twelve};
+
+    for(const [id,n] of Object.entries(lower))scores[id]+=n;
+    scores[twelve]+=12;
+    for(let i=index+1;i<voterIds.length;i++)ballot(i);
+    // Rehearse an unrevealed second-column score with several completed
+    // neighbours. The last award remains adjustable, including zero.
+    const seen=rank(order,scores).slice(-Math.min(10,Math.floor(field.length*.4)));
+    seen.forEach((id,i)=>scores[id]+=Math.min(i*7,10*(voterIds.length-Number(voterIds.includes(id)))));
+    const sorted=rank(order,scores);
+    const recipient=sorted.slice(pitch).find(id=>!seen.includes(id)&&id!==juryId)
+      ||sorted.find(id=>!seen.includes(id)&&id!==juryId);
+    return {scores,field:sorted,voterIds,recipient,seen};
+  }
+
+  function sample(kind,entries,reduced,juryId='dk',publicPoints=251,roster=null){
+    const pub=kind==='public',winner=kind==='winner',combined=!!roster?.combined;
+    const publicStage=pub||(winner&&!combined);
+    if(roster&&!roster.voterIds.includes(juryId))juryId=roster.voterIds[0];
+    const {scores,field,voterIds,lower,twelve,recipient,seen}=roster
+      ?currentLineup(roster,juryId,publicStage):example(juryId,publicStage);
+    const index=voterIds.indexOf(juryId);
+    let order=rank(field,scores);
+    if(kind==='twelve'||(winner&&combined)){
+      for(const [id,n] of Object.entries(lower))scores[id]+=n;
+      order=rank(order,scores);
+    }
+    if(winner){
+      if(combined)scores[twelve]+=12;
+      else scores[recipient]+=publicPoints;
+      order=rank(order,scores);
+    }
+    const awards=pub?{[recipient]:publicPoints}:kind==='jury'?lower:kind==='twelve'?{[twelve]:12}:{};
+    const total=id=>scores[id]+(awards[id]||0);
+    return {kind, entries, reduced, scores, order, awards, prior:kind==='twelve'?lower:{},combined,voterIds,
+      after:[...order].sort((a,b)=>total(b)-total(a)),
+      voter:winner?null:entries.get(pub?recipient:juryId),phase:pub?'public':winner?'final':'jury',
+      revealed:new Set(pub?seen:winner?order:[]), voters:voterIds.length,index,count:pub?seen.length:winner?order.length:index};
+  }
+
+  function create(catalog, getMix, prefersReduced, getRoster=()=>null){
     const entries=new Map(catalog.map(c=>[c.id,c]));
     const stage=get('Preview'), seek=get('Seek'), play=get('Play'), segments=get('Segments');
     let kind='twelve',playing=false,time=0,duration=1,effects=[],painters=[],steps=[],frame,active=-1;
     const dialog=document.getElementById('studio'),voter=get('Voter'),points=get('Points');
-    for(const entry of [...catalog].sort((a,b)=>a.name.localeCompare(b.name,'en'))){
-      voter.add(new Option(entry.name,entry.id));
+    const playback=window.ESCStudioPlayback, lineupToggle=get('Lineup');
+    const all=[...catalog].sort((a,b)=>a.name.localeCompare(b.name,'en'));
+    let roster=null,available=null,parkAt,resting,scene,mix;
+    const portrait=matchMedia('(max-width:650px) and (orientation:portrait)');
+    let deviceOverride=false;
+    function setDevice(phone){
+      dialog.classList.toggle('ts-phone',phone);
+      get('Device').setAttribute('aria-pressed',phone);
+      get('Device').title=phone?'Return to widescreen':'Preview phone layout';
     }
-    voter.value='dk';
+    portrait.addEventListener('change',()=>{
+      if(open&&!deviceOverride)setDevice(portrait.matches);
+    });
+    const loadVoters=()=>{
+      roster=lineupToggle.checked?available:null;
+      const ids=roster?.voterIds;
+      const selected=voter.value||'dk';
+      voter.replaceChildren();
+      for(const entry of all)if(!ids||ids.includes(entry.id))voter.add(new Option(entry.name,entry.id));
+      voter.value=ids&&!ids.includes(selected)?ids[0]:selected;
+      get('Guide').textContent=roster?'Sample scores · '+roster.finalistIds.length+' finalists':'Drag to scrub · ← → step 40 ms';
+      get('LineupOption').title=roster?'Using your lineup with fictional scores.':'Rehearse your lineup with sample scores.';
+    };
+    lineupToggle.onchange=()=>{
+      setTour(false);
+      loadVoters();
+      render(roster?.combined&&kind==='public'?'winner':kind);
+    };
     let tour=false,size,resizeFrame,open=false;
     // Plans capture the actual tray, column and mask dimensions. Resizing a
     // window mid-flight requires retargeting the plan, even for paused frames.
@@ -48,7 +127,7 @@ window.ESCStudioPreview = (() => {
       resizeFrame=requestAnimationFrame(()=>{if(open&&size!==dimensions())render();});
     });
     const dimensions=()=>stage.clientWidth+'x'+stage.clientHeight;
-    const sequence=()=>[...(getMix().intro==='none'?[]:['intro']),'jury','twelve','public','winner'];
+    const sequence=()=>[...(getMix().intro==='none'?[]:['intro']),'jury','twelve',...(roster?.combined?[]:['public']),'winner'];
     function setTour(enabled){
       tour=enabled;
       get('Tour').setAttribute('aria-pressed',enabled);
@@ -62,7 +141,17 @@ window.ESCStudioPreview = (() => {
       effects=[];painters=[];
     }
     function update(){
-      for(const {onFrame,delay=0,duration} of painters)onFrame(Math.min(duration,Math.max(0,time-delay)));
+      if(!resting&&time>=parkAt){
+        playback.settle(stage,mix,scene);
+        resting=true;
+      }else if(!resting){
+        for(const track of painters){
+          const position=Math.min(track.duration,Math.max(0,time-(track.delay||0)));
+          if(track.sampled===position)continue;
+          track.sampled=position;
+          track.onFrame(position);
+        }
+      }
       seek.value=time;
       const back=get('BackFrame'),forward=get('NextFrame');
       if(back.disabled!==(time<=0))back.disabled=time<=0;
@@ -94,6 +183,10 @@ window.ESCStudioPreview = (() => {
     }
     function jump(t,resume=false){
       if(!effects.length)return;
+      if(resting&&t<parkAt){
+        playing=resume;
+        return render(kind,false,t);
+      }
       cancelAnimationFrame(frame);
       time=Math.min(duration,Math.max(0,t));
       playing=resume;
@@ -110,55 +203,47 @@ window.ESCStudioPreview = (() => {
       update();
       if(playing)frame=requestAnimationFrame(tick);
     }
-    function render(scene=kind,reset=false){
+    function render(target=kind,reset=false,seekTo=null){
       // Preserve the fraction of the active cue rather than absolute time
       // when comparing motions of different lengths.
       const i=steps.findLastIndex(([,offset])=>offset<=time);
       const cue=steps[i]?.[0];
       const phase=time/duration;
       const fraction=i<0?0:(time-steps[i][1])/Math.max(1,(steps[i+1]?.[1]??duration)-steps[i][1]);
-      const preserve=scene===kind&&!reset&&i>=0;
-      kind=scene;
+      const preserve=target===kind&&!reset&&i>=0;
+      kind=target;
       stop();
       size=dimensions();
-      const mix=getMix();
-      const sampleFrame=sample(kind,entries,prefersReduced(),voter.value,Number(points.value));
+      mix=getMix();
+      scene=sample(kind,entries,prefersReduced(),voter.value,Number(points.value),roster);
       get('Sample').hidden=kind==='public'||kind==='winner';
       get('PublicSample').hidden=kind!=='public';
       get('WinnerSample').hidden=kind!=='winner';
-      const outgoing=[];
-      if(kind==='intro' && mix.intro!=='none' && !sampleFrame.reduced){
-        // Preserve the exhausted jury rail behind the curtain just as the
-        // player does. Both poses are seekable in either direction.
-        const previous=window.ESCStudioScene.render(stage,mix,{...sampleFrame,kind:'idle',
-          voter:entries.get(voter.value==='it'?'fr':'it'),index:sampleFrame.index-1});
-        for(const [n,chip] of previous.chips){
-          if(n===12)chip.style.opacity='0';
-          else chip.classList.add('used');
-        }
-        outgoing.push(stage.querySelector('.ts-field'),previous.footer);
+      get('PublicSample').title=roster?.combined?'Sample only. This contest uses a combined vote.':'';
+      let previous;
+      if(kind==='intro'&&scene.index>0&&mix.intro!=='none'&&!scene.reduced){
+        const outgoing={...scene,kind:'idle',voter:entries.get(scene.voterIds[scene.index-1]),index:scene.index-1};
+        playback.rest(stage,mix,outgoing,true);
+        previous=playback.outgoing(stage);
       }
-      const view=window.ESCStudioScene.render(stage,mix,sampleFrame);
-      const plan=window.ESCStudioMotion.plan(view,sampleFrame);
-      const cover=plan.segments.find(([name])=>name==='Hold')?.[1];
-      if(kind==='intro' && !plan.duration)view.intro.hidden=true;
-      if(outgoing.length && cover>0){
-        const frame=stage.querySelector('.ts-frame');
-        const incoming=[frame.querySelector('.ts-field'),view.footer];
-        frame.append(...outgoing);
-        for(const node of outgoing)node.hidden=true;
-        plan.tracks.push({duration:plan.duration,onFrame(ms){
-          if(incoming[0].hidden===(ms<cover))return;
-          for(const node of incoming)node.hidden=ms<cover;
-          for(const node of outgoing)node.hidden=ms>=cover;
+      const {plan}=playback.prepare(stage,mix,scene,previous);
+      resting=false;
+      duration=parkAt=plan.duration||1800;
+      steps=plan.duration?[...plan.segments]:[['Cut',0]];
+      if(tour&&kind!=='intro'&&kind!=='winner'){
+        steps.push(['Next',duration]);
+        duration+=playback.gap;
+      }
+      if(plan.staticCard){
+        const {node,start}=plan.staticCard;
+        plan.tracks.push({duration:parkAt,onFrame(ms){
+          node.style.opacity=ms>=start?'1':'0';
         }});
       }
-      duration=plan.duration||1800;
-      steps=plan.duration?plan.segments:[[kind==='winner'?'Final result':'Cut',0]];
       const tracks=[{node:null,frames:[],duration},...plan.tracks];
       painters=tracks.filter(track=>track.onFrame);
-      effects=tracks.filter(track=>track.frames).map(({node,frames,duration,delay=0,easing='linear',fill='both'})=>{
-        const animation=new Animation(new KeyframeEffect(node,frames,{duration,delay,easing,fill}),document.timeline);
+      effects=tracks.filter(track=>track.frames).map(({node,frames,duration,delay=0,easing='linear'})=>{
+        const animation=new Animation(new KeyframeEffect(node,frames,{duration,delay,easing,fill:'forwards'}),document.timeline);
         // Later settle cues replace the same properties. Retain the earlier
         // lifts and ink for reverse seeking and for every subsequent loop.
         animation.persist?.();
@@ -184,7 +269,7 @@ window.ESCStudioPreview = (() => {
       const mapped=!preserve?null:j<0?phase*duration:
         steps[j][1]+fraction*((steps[j+1]?.[1]??duration)-steps[j][1]);
       const hold=steps.find(([n])=>n==='Hold');
-      jump(mapped??(!playing&&hold?hold[1]:0),playing);
+      jump(seekTo??mapped??(!playing&&hold?hold[1]:0),playing);
     }
     voter.onchange=()=>render();
     points.onchange=()=>render();
@@ -192,9 +277,8 @@ window.ESCStudioPreview = (() => {
     get('BackFrame').onclick=()=>jump(time-40);
     get('NextFrame').onclick=()=>jump(time+40);
     get('Device').onclick=()=>{
-      const phone=dialog.classList.toggle('ts-phone');
-      get('Device').setAttribute('aria-pressed',phone);
-      get('Device').title=phone?'Return to widescreen':'Preview phone layout';
+      deviceOverride=true;
+      setDevice(!dialog.classList.contains('ts-phone'));
       render();
     };
     get('Again').onclick=()=>jump(0,true);
@@ -226,6 +310,11 @@ window.ESCStudioPreview = (() => {
     return {
       open(){
         open=true;
+        if(!deviceOverride)setDevice(portrait.matches);
+        available=getRoster();
+        get('LineupOption').hidden=!available;
+        if(!available)lineupToggle.checked=false;
+        loadVoters();
         observer?.observe(stage);
         setTour(false);
         playing=!prefersReduced();
@@ -236,6 +325,7 @@ window.ESCStudioPreview = (() => {
         observer?.disconnect();
         cancelAnimationFrame(resizeFrame);
         stop();playing=false;
+        available=roster=scene=mix=null;
         get('Full').setAttribute('aria-label','Expand preview');
         window.ESCStudioScene.clear(stage);
       },

@@ -333,3 +333,16 @@ body:has(#studio[open]){overflow:hidden}
 @media(max-width:650px) and (orientation:portrait){
   html[data-theme="studio"] #broadcast:not([data-phase="setup"]){aspect-ratio:4/5}
 }
+
+#studio #tsLineupOption {cursor:pointer;color:#d8e6f5;gap:6px}
+#tsLineupOption input {margin:0;accent-color:var(--ts-accent)}
+#studio #tsLineupOption:has(:checked) {color:var(--ts-accent)}
+@container ts-monitor (width < 670px) {
+  #studio .ts-hints:has(#tsLineupOption:not([hidden])) {justify-content:space-between}
+  #studio #tsGuide {display:none}
+}
+@container ts-monitor (width < 475px) {
+  #tsLineupOption:not([hidden]) ~ label span {display:none}
+  #tsLineupOption:not([hidden]) ~ label::before {content:"Sample";color:var(--ts-muted)}
+  #studio .ts-hints:has(#tsLineupOption:not([hidden])) select {max-width:39cqw}
+}

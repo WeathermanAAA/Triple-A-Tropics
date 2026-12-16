@@ -341,7 +341,7 @@
   }
 
   return {
-    enter,mask,
+    enter,mask,flight,rollOut,rollIn,sweep,
     twelve:(row,clock,commit,sourceTile)=>award(row,clock,commit,true,sourceTile),
     publicAward:(row,clock,commit)=>award(row,clock,commit,false)
   };

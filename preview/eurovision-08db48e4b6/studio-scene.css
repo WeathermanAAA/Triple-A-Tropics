@@ -112,7 +112,14 @@
 .ts-stage .active .surface { overflow:visible }
 .ts-stage :is(.nm,.score,.box,.flag) { position:relative;z-index:1;flex-shrink:0 }
 .ts-stage .flag { height:100%;width:auto;aspect-ratio:1;display:block }
-.ts-stage.wide .flag { height:78%;aspect-ratio:5/3;margin-left:.36cqw }
+.ts-stage .ts-facets {
+  position:relative;isolation:isolate;z-index:2;flex:none;min-width:0;height:78%;aspect-ratio:5/3;margin-left:.36cqw;
+}
+.ts-stage .ts-facets .flag { width:100%;height:100%;object-fit:contain }
+.ts-stage .ts-facets::after {
+  content:"";position:absolute;inset:0;z-index:2;
+  background:url("flags-2014/facets.svg") center/100% 100% no-repeat;
+}
 .ts-stage .nm,.ts-stage .ts-caption-name { display:flex;align-items:center;min-width:0;flex:1;letter-spacing:-.018em;overflow:hidden }
 .ts-stage .nm { height:100%;margin:0 .4cqw 0 var(--ts-gutter) }
 .ts-stage .ts-spelling { display:block;flex:none;white-space:pre;transform-origin:left center }
@@ -130,25 +137,45 @@
 }
 .ts-stage .score>div { align-self:stretch;grid-area:1/1;display:grid;align-items:center }
 .ts-stage .score.ts-four { font-size:min(.94em,1.57cqw);padding-right:.5cqw }
-.ts-stage .box,.ts-stage .ts-flight {
+.ts-stage :is(.box,.ts-flight,.chip) {
   font-weight:780;
   font-variant-numeric:tabular-nums;
   font-size:var(--ts-air-size);
+  line-height:1;
 }
-.ts-stage .box { height:100%;aspect-ratio:1;display:grid;place-items:center }
+.ts-stage .box { height:100%;aspect-ratio:1;display:grid;place-items:center;min-width:0 }
 .ts-stage.ts-public .box { width:5cqw;aspect-ratio:auto }
 .ts-stage.ts-public .box.ts-four { font-size:1.31cqw }
-.ts-stage :is(.batch,.marked) .box { color:var(--points);isolation:isolate }
-.ts-stage :is(.batch,.marked) .box::before {
-  content:"";position:absolute;inset:0;z-index:-1;background:var(--lo);clip-path:var(--ts-shape);
+/* Clip only the painted plate. Numerals retain a rectangular reveal window
+   and the light follows the silhouette instead of ending at a tile edge. */
+.ts-stage :is(.chip,.turn i,.badge,.batch .box,.marked .box) {
+  isolation:isolate;
+  color:var(--points);
 }
-.ts-stage .badge {
-  display:grid;
-  place-items:center;
-  overflow:hidden;
-  background:var(--ink);color:var(--hi);
+.ts-stage :is(.chip,.turn i,.badge,.batch .box,.marked .box)::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:var(--ts-tile-sheen,none),var(--ts-tile,var(--lo));
   clip-path:var(--ts-shape);
 }
+.ts-stage .chip {position:relative}
+.ts-stage .badge {display:grid;grid-template:100% / 100%;overflow:hidden}
+.ts-stage .badge .digit {width:100%;height:100%;display:grid;place-items:center}
+.ts-stage:not(.ts-concept) .badge:not(.ts-landed) {--ts-tile:var(--ink);color:var(--hi)}
+.ts-stage :is(.chip.hot,.turn i,.badge.ts-landed) {
+  --ts-tile:var(--hi);
+  color:var(--ink);
+}
+.ts-stage.ts-lit :is(.chip.hot,.turn i,.badge.ts-landed) {
+  filter:drop-shadow(0 0 .36cqw var(--ts-shadow));
+}
+/* Apply a fine contact edge only where the neighbouring inks merge. Keep
+   it on the slot, so the face still owns its own incoming / outgoing mask. */
+.ts-stage.ts-rim-lower :is(.batch,.marked) .box,
+.ts-stage.ts-rim-active .active .box {
+  filter:drop-shadow(0 .025em .063em color-mix(in srgb,var(--ts-lo-rim) 45%,transparent));
+}
+.ts-stage .active .box {--ts-lo-rim:var(--ts-hi-rim)}
+.ts-stage.ts-public .active .box {--ts-lo-rim:var(--ts-public-rim)}
 .ts-stage .ts-flight { position:absolute;pointer-events:none;z-index:6 }
 .ts-stage .air { width:100%;height:100%;transform-origin:0 0;perspective:50cqw }
 .ts-stage.arc .air { transform-origin:center }
@@ -156,19 +183,17 @@
 .ts-stage .turn i {
   display:grid;
   place-items:center;
-  background:var(--hi);color:var(--ink);
   font-style:normal;
   backface-visibility:hidden;
-  clip-path:var(--ts-shape);
 }
 .ts-stage .turn i+i { transform:rotateY(180deg) }
 .ts-stage[data-ts-shape="diamond"] :is(.box,.ts-flight) { font-size:1.16cqw }
 .ts-stage.ts-public[data-ts-shape="diamond"] .box { font-size:1.25cqw }
 .ts-stage.ts-public[data-ts-shape="diamond"] .box.ts-four { font-size:1.02cqw }
-.ts-stage.arc :is(.turn i,.chip.hot) {
-  box-shadow:inset 0 0 .23cqw #fff9,0 0 .95cqw var(--ts-shadow);
-  background:linear-gradient(150deg,#fff8,transparent 46%,#0003),var(--hi);
+.ts-stage.arc :is(.turn i,.chip.hot,.badge.ts-landed) {
+  --ts-tile-sheen:linear-gradient(150deg,#fff8,transparent 46%,#0003);
 }
+.ts-stage.arc :is(.turn i,.chip.hot,.badge.ts-landed)::before {box-shadow:inset 0 0 .23cqw #fff9}
 
 /* Alternate finishes use the same inner slots and travel path. */
 .ts-stage[data-ts-bars="glass"] :is(.base,.ts-flag-bed)::after {
@@ -183,7 +208,7 @@
   letter-spacing:-.035em;
   font-size:.93em;
 }
-.ts-stage[data-ts-bars="liverpool"][data-ts-flags="wide"] .row .flag { height:100%;margin:0 }
+.ts-stage[data-ts-bars="liverpool"] .ts-facets { height:100%;margin:0 }
 .ts-stage[data-ts-bars="liverpool"] .score {
   text-align:center;
   padding:0;
@@ -235,22 +260,21 @@
 .ts-stage .ts-face {display:flex;position:relative;align-items:center;min-width:0;flex:1;height:100%}
 .ts-stage.ts-concept .surface {overflow:visible}
 .ts-stage.ts-concept .nm {text-transform:uppercase}
-.ts-stage.ts-concept .box {min-width:0}
 .ts-stage:is([data-ts-bars="lv2"],[data-ts-bars="mv2"]) .score:not(.ts-four) {padding-right:.93cqw}
-.ts-stage.ts-concept .badge {background:var(--hi);color:var(--ink)}
 .ts-stage[data-ts-font="lv2"] {--ts-name-size:1.76cqw;--ts-air-size:1.74cqw;font-feature-settings:"cv01" 1}
-.ts-stage[data-ts-font="lv2"] :is(.nm,.score,.box,.ts-flight) {letter-spacing:0;font-weight:700}
+.ts-stage[data-ts-font="lv2"] :is(.nm,.score,.box,.ts-flight,.chip) {letter-spacing:0;font-weight:700}
 .ts-stage[data-ts-font="mv2"] {--ts-name-size:1.52cqw;--ts-air-size:1.52cqw}
 .ts-stage[data-ts-font="mv2"] .nm {
   font-family:ESC2011Adventor,Malmo24,sans-serif;font-weight:400;font-kerning:none;
   letter-spacing:.061em;-webkit-text-stroke:.037em;
 }
-.ts-stage[data-ts-font="mv2"] :is(.score,.box,.ts-flight,.ts-rank-digit) {
+.ts-stage[data-ts-font="mv2"] :is(.score,.box,.ts-flight,.ts-rank-digit,.chip) {
   font-weight:810;letter-spacing:.05em;font-variant-numeric:normal;
 }
 .ts-stage[data-ts-font="mv2"] .score:not(.ts-four) {font-size:1.14em}
 .ts-stage[data-ts-font="bv2"] {--ts-name-size:1.4cqw;--ts-air-size:1.45cqw;font-optical-sizing:none}
-.ts-stage[data-ts-font="bv2"] :is(.nm,.box,.ts-flight) {font-weight:900;letter-spacing:.014em}
+.ts-stage[data-ts-font="bv2"] .nm {font-weight:900;letter-spacing:.014em}
+.ts-stage[data-ts-font="bv2"] :is(.box,.ts-flight,.chip) {font-weight:900;letter-spacing:-.03em}
 .ts-stage[data-ts-font="bv2"] .score {
   font:italic 700 1.52em/1 "Times New Roman",Times,"Liberation Serif",serif;
   letter-spacing:-.065em;font-variant-numeric:normal;
@@ -261,7 +285,7 @@
    public amount is printed directly over the leading rank slot. */
 .ts-stage[data-ts-bars="lv2"] {--ts-rank:4.05cqw;--ts-gutter:1.1cqw}
 .ts-stage[data-ts-bars="lv2"] .ts-face {margin-left:.365cqw}
-.ts-stage.ts-accent-total .ts-face:not(:has(.ts-turn-wash)) .score {color:var(--lo)!important}
+.ts-stage.ts-accent-total .score {color:var(--lo)}
 .ts-stage[data-ts-bars="lv2"] .ts-rank-digit {
   position:relative;display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden;
   width:var(--ts-rank);height:100%;flex:none;z-index:1;
@@ -274,20 +298,22 @@
 .ts-stage[data-ts-bars="lv2"].ts-public .surface>.box {
   width:var(--ts-rank);margin-right:calc(-1 * var(--ts-rank));left:.365cqw;z-index:3;
 }
-.ts-stage[data-ts-bars="lv2"].ts-public .badge {background:var(--lo);color:var(--points)}
 
 /* Malmö's 60 × 68 face projects four pixels on each side of the 60px
    plate. The badge keeps the same centre for small awards and twelve. */
-.ts-stage[data-ts-bars="mv2"] {--ts-score-width:5.65cqw;--ts-gutter:1.12cqw}
+.ts-stage[data-ts-bars="mv2"] {
+  --ts-score-width:5.65cqw;--ts-gutter:1.12cqw;
+  --ts-tile-sheen:linear-gradient(#ffffff25,transparent 4% 94%,#1c083533);
+}
 .ts-stage[data-ts-bars="mv2"] .base {
   background-image:linear-gradient(140deg,transparent 24%,var(--ts-plate-wash) 106%),
     linear-gradient(#10064030,#ffffff41 3%,#d0cbff38 7%,#c6c2ff29 14%,#aaa3ff1f 25%,transparent 50%,#10006738 76%,#1306556e);
   box-shadow:0 .08cqw .18cqw #0d123a38;
 }
 .ts-stage[data-ts-bars="mv2"] .box {height:113.3333%;aspect-ratio:60/68}
-.ts-stage[data-ts-bars="mv2"] :is(.badge,.batch .box::before,.marked .box::before) {
-  box-shadow:inset 0 .1cqw #fff1,inset 0 -.1cqw #1d062725;
-}
+/* Overview rows use a 71.5/64 pitch. The full 68/60 jury lip would
+   intrude on the next country, so project by the same four pixels total. */
+.ts-stage[data-ts-bars="mv2"]:is(.ts-public,[data-ts-panel="wide"]) .box {height:106.25%}
 /* Basel. The printed bar tucks halfway under the heart. The score cap
    remains pale even as a colour wash moves behind it. */
 .ts-stage[data-ts-bars="bv2"] {--ts-gutter:1.04cqw}
@@ -305,6 +331,12 @@
 .ts-stage[data-ts-bars="bv2"] .box {height:110%;aspect-ratio:48/66;z-index:2}
 .ts-stage[data-ts-bars="bv2"] .wash {background-image:linear-gradient(#b0ecff36,#11174a55)}
 .ts-stage.ts-concept.ts-public .box {aspect-ratio:auto}
+/* A chosen disc or diamond has a 1:1 path at both ends of a jury flight.
+   Wider public amounts keep the full slot, with semicircular ends. */
+.ts-stage:is([data-ts-shape="round"],[data-ts-shape="diamond"]):not(.ts-public) .box {
+  height:100%;aspect-ratio:1;
+}
+.ts-stage.ts-public[data-ts-shape="round"] .box {--ts-shape:inset(4% 2% round 100cqw)}
 
 /* Preserve each concept's 13-pitch rhythm, with space for the mixer's
    top or bottom award rail. In portrait the rail and jury window stack. */
@@ -402,12 +434,9 @@
   display:grid;place-items:center;
   height:100%;flex:none;
   aspect-ratio:1;
-  font-size:1.93cqw;font-weight:780;
-  background:var(--lo);color:var(--points);
-  clip-path:var(--ts-shape);
+  font-size:1.93cqw;
 }
 .ts-stage[data-ts-shape="diamond"] .chip { font-size:1.76cqw }
-.ts-stage .chip.hot { background:var(--hi);color:var(--ink) }
 .ts-stage .chip.used { opacity:.26 }
 .ts-stage.ts-winner .ts-caption-name { font-size:2.18cqw }
 .ts-stage.ts-winner .ts-tally { font-size:1.65cqw }
@@ -467,7 +496,7 @@
   .ts-stage .ts-reading {flex:1}
   .ts-stage .ts-meter+.ts-reading {flex:0}
   .ts-stage .ts-two-lines {font-size:2.1cqw}
-  .ts-stage[data-ts-bars="liverpool"][data-ts-flags="wide"] .row .flag {height:78%;margin-left:.36cqw}
+  .ts-stage[data-ts-bars="liverpool"] .ts-facets {height:78%;margin-left:.36cqw}
   .ts-stage.ts-public .box {width:8.4cqw;font-size:2.8cqw}
   .ts-stage.ts-public .box.ts-four {font-size:2.35cqw}
   .ts-stage[data-ts-shape="diamond"] :is(.box,.ts-flight) {font-size:2.4cqw}

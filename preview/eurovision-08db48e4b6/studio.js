@@ -61,7 +61,7 @@ window.ESCStudio = (() => {
     }finally{URL.revokeObjectURL(url);}
   }
 
-  function create({catalog,pause,reduced,onApply}){
+  function create({catalog,pause,reduced,onApply,lineup}){
     const dialog=document.getElementById('studio'),option=document.getElementById('studioOption');
     let storage;
     try{storage=localStorage;}catch{}
@@ -388,7 +388,7 @@ window.ESCStudio = (() => {
       }catch(error){if(request===version)message(error instanceof SyntaxError?'Choose a valid Theme Studio JSON file.':error.message,true);}
     }
     function init(){
-      preview=window.ESCStudioPreview.create(catalog,draft,reduced);
+      preview=window.ESCStudioPreview.create(catalog,draft,reduced,lineup);
       for(const b of get('Tabs').children)b.onclick=()=>{
         tab=b.dataset.tab;
         renderOptions();

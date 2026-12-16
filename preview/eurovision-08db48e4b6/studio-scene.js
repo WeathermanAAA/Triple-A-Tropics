@@ -45,8 +45,8 @@
   // The three concept boards use different artwork, not one file stretched
   // into three aspect ratios. The eleven Malmö cuts replace the square set.
   function boardFlag(surface, entry, style) {
-    const seat = style === 'bv2' ? add(surface,'ts-heart') :
-      style === 'mv2' ? add(surface,'ts-gloss') : surface;
+    const seat = style === 'wide' ? add(surface,'ts-facets') :
+      style === 'bv2' ? add(surface,'ts-heart') : style === 'mv2' ? add(surface,'ts-gloss') : surface;
     flag(seat,entry,'flag',style);
   }
 
@@ -149,12 +149,25 @@
     const accent = luminance(rgb(mix.lo));
     const accentTotal = mix.bars === 'lv2' && contrast(accent,luminance(rgb(mix.hi))) >= 3 &&
       fills.every(({base})=>contrast(accent,luminance(base)) >= 3 && contrast(accent,edge(base,blend)) >= 3);
-    return {blend,accentTotal};
+    // A custom mix can put a point box over a plate of the very same
+    // colour. Separate the two at their contour without recolouring either.
+    const rim = (tile, backgrounds) => {
+      const paint = luminance(rgb(tile));
+      return backgrounds.some(c=>contrast(paint,luminance(rgb(c)))<1.5)
+        ? root.ESCStudioModel.ink(tile === '#fff' ? '#ffffff' : tile) : 'transparent';
+    };
+    const publicTile = boards[mix.bars] ? mix.lo : root.ESCStudioModel.ink(mix.hi);
+    return {
+      blend,accentTotal,
+      lowerRim:rim(mix.lo,[mix.awarded,mix.bar]),
+      publicRim:rim(publicTile,[mix.badge==='mv2' ? mix.done : mix.hi]),
+      twelveRim:rim(mix.hi,[mix.flight==='mv2' ? '#f3f2fb' : mix.hi])
+    };
   }
 
-  function style(stage, mix) {
+  function style(stage, mix, tele) {
     const ink = root.ESCStudioModel.ink;
-    const {blend,accentTotal} = plateColours(mix);
+    const {blend,accentTotal,lowerRim,publicRim,twelveRim} = plateColours(mix);
     // The original cyan and magenta blocks carry white figures. Custom
     // colours use the studio's automatic light/dark contrast calculation.
     const tile = c => (c === '#4c9fe5' && mix.bars === 'bv2') ||
@@ -163,6 +176,7 @@
       bar:mix.bar, done:mix.done, hi:mix.hi, lo:mix.lo,
       ink:tile(mix.hi), text:ink(mix.bar), marked:ink(mix.done), points:tile(mix.lo),
       'ts-awarded':mix.awarded, 'ts-awarded-ink':ink(mix.awarded),
+      'ts-lo-rim':lowerRim, 'ts-public-rim':publicRim, 'ts-hi-rim':twelveRim,
       'ts-font':fonts[mix.font], 'ts-inset':mix.inset+'%', 'ts-gradient':mix.gradient,
       'ts-blend':mix.blend+'%', 'ts-plate-blend':blend+'%', 'ts-opacity':mix.opacity/100,
       'ts-glow':mix.glow+'%', 'ts-particles':mix.particles/100
@@ -174,6 +188,9 @@
     });
     stage.classList.toggle('wide',mix.flags==='wide');
     stage.classList.toggle('arc',mix.flight==='oslo');
+    stage.classList.toggle('ts-lit',mix.glow>0);
+    stage.classList.toggle('ts-rim-lower',lowerRim!=='transparent');
+    stage.classList.toggle('ts-rim-active',(tele ? publicRim : twelveRim)!=='transparent');
     stage.classList.toggle('ts-concept',!!boards[mix.bars]);
     stage.classList.toggle('ts-accent-total',accentTotal);
   }
@@ -238,7 +255,7 @@
     // Floating tiles are stage children so a scrolling viewport never cuts them.
     for (const node of stage.querySelectorAll('.ts-flight,.ts-ribbon')) node.remove();
     frame.replaceChildren();
-    style(stage,mix);
+    style(stage,mix,tele);
     stage.classList.toggle('ts-public',tele);
     stage.classList.toggle('ts-winner',winner);
     stage.classList.toggle('ts-three-rank',ranks && order.length >= 100);

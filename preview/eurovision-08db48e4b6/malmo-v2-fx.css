@@ -174,15 +174,12 @@ html:not([data-theme="2024-v2"]) .m24v-turning :is(.broadcast-content,.mv2-side,
   font-size:calc(.84 * var(--mv2-amount-size));letter-spacing:.061em;
 }
 [data-theme="2024-v2"] .score-row.public-active .m24v-reflections{opacity:.19}
-[data-theme="2024-v2"] .score-row.public-active :is(.m24v-outline,.m24v-digits){
+[data-theme="2024-v2"] .score-row.public-active .m24v-digits{
   font-family:var(--mv2-bold);font-weight:810;color:transparent;-webkit-text-stroke-width:.105cqw;
 }
-[data-theme="2024-v2"] .score-row.public-active .m24v-outline{letter-spacing:.095em}
 @media(max-width:650px){
   [data-theme="2024-v2"] [data-mv2-view="overview"] .m24v-points{left:25px;--mv2-amount-size:20px}
   [data-theme="2024-v2"] .m24v-point-ring{-webkit-text-stroke-width:1px}
-  [data-theme="2024-v2"] .score-row.public-active :is(.m24v-outline,.m24v-digits){-webkit-text-stroke-width:1px}
-  [data-theme="2024-v2"] .score-row.public-active .m24v-outline{font-size:34px}
-  [data-theme="2024-v2"] .score-row.public-active .m24v-digits{right:5px;font-size:18px}
+  [data-theme="2024-v2"] .score-row.public-active .m24v-digits{right:5px;font-size:18px;-webkit-text-stroke-width:1px}
   [data-theme="2024-v2"] .score-row.public-active .score-total[data-digits="4"] ~ .m24v-digits{font-size:14px}
 }

@@ -5,7 +5,8 @@
   position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;color:var(--points);
 }
 .ts-stage .ts-batch-plate::before {
-  content:"";position:absolute;inset:0;z-index:-1;background:var(--lo);clip-path:var(--ts-shape);
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:var(--ts-tile-sheen,none),var(--ts-tile,var(--lo));clip-path:var(--ts-shape);
 }
 .ts-stage .ts-batch-digit {
   display:grid;place-items:center;width:100%;height:100%;overflow:hidden;
@@ -13,7 +14,6 @@
 .ts-stage .ts-badge-light {
   position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(116deg,transparent 32%,#fff7 49%,transparent 62%);
-  clip-path:var(--ts-shape);
 }
 .ts-stage .ts-award-wash {
   transform:none;overflow:hidden;box-shadow:none;
@@ -30,7 +30,7 @@
   background:linear-gradient(#ffffff34,#ffffff08 40%,#05011b45),var(--lo);
   box-shadow:inset 0 .05cqw #fff5,inset 0 -.06cqw #01021b45;
 }
-.ts-stage :is(.ts-turn-flash,.ts-turn-light,.ts-basel-light) {
+.ts-stage :is(.ts-turn-flash,.ts-turn-light) {
   position:absolute;inset:0;pointer-events:none;
 }
 .ts-stage .ts-turn-flash {transform-origin:left;background:var(--lo)}
@@ -38,7 +38,12 @@
   background:linear-gradient(115deg,transparent 36%,#fff5 40%,transparent 42%,#fff6 49%,transparent 54%,#fff4 61%,transparent 67%);
 }
 .ts-stage .ts-basel-light {
-  background:radial-gradient(ellipse 28% 140% at 14% 0%,white,transparent 90%);
+  position:absolute;width:19%;height:116.67%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(ellipse closest-side,#cffaff9c,#aeeeff54 45%,transparent);
+}
+.ts-stage .ts-basel-cast {
+  position:absolute;inset:0 0 0 60%;pointer-events:none;
+  background:linear-gradient(to right,transparent,#0e225f7a 70%,#101e60c4);
 }
 .ts-stage .ts-glint-mask {
   position:absolute;inset:0;overflow:hidden;pointer-events:none;clip-path:var(--ts-shape);
@@ -46,11 +51,7 @@
 .ts-stage .wash.ts-award-stack {background-image:none}
 .ts-stage .wash.ts-turn-wash {background-image:linear-gradient(#ffffff6b,transparent 50%,#1b235414)}
 .ts-stage .wash.ts-blue-wash {background-image:linear-gradient(#02163612,#0216365e)}
-.ts-stage .badge.ts-landed {background:var(--hi);color:var(--ink)}
-.ts-stage.arc .badge.ts-landed {
-  background:linear-gradient(150deg,#fff8,transparent 46%,#0003),var(--hi);
-  box-shadow:inset 0 0 .23cqw #fff9;
-}
+.ts-stage[data-ts-bars="bv2"] .wash.ts-blue-wash {right:var(--ts-score-width)}
 
 /* Basel V2 recipient shot. A stage-local sibling of the entire field,
    so the curtain can cover the rail and both banks in one pass. */
