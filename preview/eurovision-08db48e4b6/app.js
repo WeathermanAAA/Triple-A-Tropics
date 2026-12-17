@@ -106,6 +106,7 @@
       bv2.clear($('broadcast'));bv2Art.clear($('broadcast'));
     }
     document.documentElement.dataset.theme=theme;
+    if(theme==='2014')document.fonts?.load('740 64px LisbonMontserrat').catch(()=>{});
     if(theme==='2022')document.fonts?.load('400 72px TurinSerif').catch(()=>{});
     // Older themes use the main window for the recipient. A modern jury
     // caption instead identifies the delegation that just cast its vote.
@@ -1609,7 +1610,7 @@
     rows.forEach(row=>row.classList.remove('vienna-focus'));
     return true;
   }
-  async function performStaged(event,token,clock) {
+  async function performStaged(event,token,clock,linked) {
     const profile=ballotTheme==='2014'?copenhagen:vienna;
     const voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small') {
@@ -1617,6 +1618,9 @@
       $('countryCaption').textContent=voter.name;
       $('detailLabel').textContent='1–7 POINTS';$('detailText').textContent=`The jury of ${voter.name} has voted.`;
       $('lastAwards').replaceChildren();
+      if(linked&&profile===copenhagen&&!isMobile()){
+        if(!await window.ESCCopenhagenLink.arrive($('broadcast'),$('pointsTray'),clock)||token!==runToken)return;
+      }
       if(!await clock.wait(420)||token!==runToken)return;
       tone('small');
       const awards=Object.entries(ballot).filter(([,p])=>p<=7).sort((a,b)=>a[1]-b[1]);
@@ -4375,7 +4379,7 @@
   window.addEventListener?.('resize',followJuryLink);
   function juryLink(event){
     if(reduced||event.type!=='jury-small'||!event.index)return null;
-    return [window.ESCClassicLinks,window.ESCModernLinks,window.ESCLateLinks].find(link=>link.has(ballotTheme));
+    return [window.ESCCopenhagenLink,window.ESCClassicLinks,window.ESCModernLinks,window.ESCLateLinks].find(link=>link.has(ballotTheme));
   }
   async function playJuryLink(link,event,clock,token,open){
     const theme=ballotTheme,stage=$('broadcast'),index=event.index,voter=contest.voters[index];
@@ -4435,7 +4439,7 @@
     let consumed=event.type==='jury-board'||event.type==='jury-small'&&!stagedCue?3:1;
     const runCue=()=>(publicTheme==='studio'?performStudio(event,token,clock):bv2Cue?performBV2(event,token,clock):mv2Cue?performMV2(event,token,clock):
       event.type==='public'&&['2024-v2','2025-v2'].includes(publicTheme)?performConceptPublic(event,token,clock):
-      event.type==='public'&&publicTheme==='2023-v2'?performLiverpoolV2Public(event,token,clock):liverpoolV2Cue?performLiverpoolV2(event,token,clock):['public','public-start'].includes(event.type)&&publicTheme==='2024'?performMalmo24Public(event,token,clock):malmo24Cue?performMalmo24(event,token,clock):event.type==='public'&&publicTheme==='2025'?performBaselPublic(event,token,clock):baselCue?performBasel(event,token,clock,Boolean(link)):event.type==='public'&&publicTheme==='2022'?performTurinPublic(event,token,clock):turinCue?performTurin(event,token,clock):event.type==='public'&&publicTheme==='2021'?performRotterdamPublic(event,token,clock):rotterdamCue?performRotterdam(event,token,clock):event.type==='public'&&publicTheme==='2023'?performLiverpoolPublic(event,token,clock):liverpoolCue?performLiverpool(event,token,clock):event.type==='public'&&publicTheme==='2019'?performTelAvivPublic(event,token,clock):telavivCue?performTelAviv(event,token,clock):modernPublic?performModernPublic(event,token,clock,publicTheme):kyivCue?performKyiv(event,token,clock):lisbonCue?performLisbon(event,token,clock):stagedCue?(ballotTheme==='2009'?performMoscow(event,token,clock):ballotTheme==='2011'?performDusseldorf(event,token,clock):ballotTheme==='2010'?performOslo(event,token,clock):ballotTheme==='2012'?performBaku(event,token,clock):ballotTheme==='2013'?performMalmo(event,token,clock):performStaged(event,token,clock)):perform(event,token,clock));
+      event.type==='public'&&publicTheme==='2023-v2'?performLiverpoolV2Public(event,token,clock):liverpoolV2Cue?performLiverpoolV2(event,token,clock):['public','public-start'].includes(event.type)&&publicTheme==='2024'?performMalmo24Public(event,token,clock):malmo24Cue?performMalmo24(event,token,clock):event.type==='public'&&publicTheme==='2025'?performBaselPublic(event,token,clock):baselCue?performBasel(event,token,clock,Boolean(link)):event.type==='public'&&publicTheme==='2022'?performTurinPublic(event,token,clock):turinCue?performTurin(event,token,clock):event.type==='public'&&publicTheme==='2021'?performRotterdamPublic(event,token,clock):rotterdamCue?performRotterdam(event,token,clock):event.type==='public'&&publicTheme==='2023'?performLiverpoolPublic(event,token,clock):liverpoolCue?performLiverpool(event,token,clock):event.type==='public'&&publicTheme==='2019'?performTelAvivPublic(event,token,clock):telavivCue?performTelAviv(event,token,clock):modernPublic?performModernPublic(event,token,clock,publicTheme):kyivCue?performKyiv(event,token,clock):lisbonCue?performLisbon(event,token,clock):stagedCue?(ballotTheme==='2009'?performMoscow(event,token,clock):ballotTheme==='2011'?performDusseldorf(event,token,clock):ballotTheme==='2010'?performOslo(event,token,clock):ballotTheme==='2012'?performBaku(event,token,clock):ballotTheme==='2013'?performMalmo(event,token,clock):performStaged(event,token,clock,Boolean(link))):perform(event,token,clock));
     try {
       if(link)await playJuryLink(link,event,clock,token,runCue);
       else await runCue();

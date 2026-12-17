@@ -1,0 +1,68 @@
+/* Copenhagen. The orbital title and coast are on the same 16:9 camera.
+   Keep the full name inside a portrait viewport without squashing the globe. */
+.dr-shot,.dr-return{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;z-index:1000;container-type:inline-size}
+.dr-shot{background:#03041b}
+.dr-field,.dr-earth,.dr-planet{position:absolute;inset:0}
+.dr-planet{inset:-5%;width:110%;height:110%}
+.dr-earth,.dr-title,.dr-flight,.dr-cube{will-change:transform}
+.dr-earth{transform-origin:50% 60%;background:#04041f}
+.dr-earth::after{content:"";position:absolute;inset:0;mix-blend-mode:screen;
+  background:linear-gradient(11deg,transparent 60%,#1830c81e 61%,transparent 66%),
+    radial-gradient(ellipse 47% 1.2% at 6% 68%,#7664ff70,transparent),
+    radial-gradient(ellipse 33% 47% at 21% 86%,#49189763,transparent)}
+.dr-title{position:absolute;width:max-content;white-space:nowrap;color:#f6faff;
+  font:740 5.92cqw/1 LisbonMontserrat,Montserrat,Arial,sans-serif;letter-spacing:-.012em;
+  text-shadow:0 0 .25cqw #72dcff,0 0 1.12cqw #066cff,0 0 3.2cqw #464aff}
+.dr-city-glow{position:absolute;width:32cqw;aspect-ratio:1.8;transform:translate(-50%,-50%);mix-blend-mode:screen;
+  background:radial-gradient(ellipse at 45% 38%,#5ebaffb8,transparent 29%),radial-gradient(ellipse at center,#004fb7a8,transparent 72%)}
+.dr-trail{position:absolute;top:0;left:0;width:1.6cqw;height:13cqw;transform-origin:0 0;
+  background:radial-gradient(ellipse at 30% 10%,#83f6ff8a,transparent 68%);
+  mask-image:radial-gradient(circle,#000 .08cqw,transparent .16cqw);mask-size:.55cqw .63cqw}
+.dr-flight{position:absolute;top:0;left:0;width:3.75cqw;aspect-ratio:1;perspective:45cqw}
+.dr-cube,.dr-face{position:absolute;inset:0}
+.dr-cube{transform-style:preserve-3d}
+.dr-face{border:.06cqw solid #b4ffff96;box-shadow:inset 0 0 1cqw #b8dfff59;
+  background:linear-gradient(144deg,#94fff896,#6089e3bd 49%,#e4eeffce)}
+.dr-front{transform:translateZ(1.875cqw)}
+.dr-back{transform:rotateY(180deg) translateZ(1.875cqw)}
+.dr-top{transform:rotateX(90deg) translateZ(1.875cqw);background:#afffffd4}
+.dr-bottom{transform:rotateX(-90deg) translateZ(1.875cqw);background:#4478cda6}
+.dr-left{transform:rotateY(-90deg) translateZ(1.875cqw);background:linear-gradient(96deg,#83a1e6ab,#7f8df077)}
+.dr-right{transform:rotateY(90deg) translateZ(1.875cqw);background:#3283bebb}
+.dr-flare{position:absolute;inset:-70%;background:radial-gradient(closest-side,white 1%,#f3ffffec 10%,#b6faff61 40%,transparent)}
+.dr-shot .dr-flight{filter:brightness(.64) saturate(1.8)}
+@media(min-width:651px){
+  /* Extend the horizon through both holes in the recorded host plate.
+     At 640 × 360 it runs from (52,246) through (364,193) to (589,186). */
+  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"]{
+    --dr-studio:
+      url('backgrounds/copenhagen-2014-map.svg') center bottom/100% 100% no-repeat,
+      radial-gradient(ellipse 325% 578% at 84% 630.5%,#490f51 94%,#0c2053 98.25%,#548ed9 99.38%,#affaff 99.75%,#fff 99.96%,#ebfaff 100%,#728be877 100.37%,transparent 101.8%),
+      conic-gradient(from 0deg at 50% 61%,#2561b6,#000b2a 9deg,#263f7e 14deg,#01051b 16deg,#000411 23deg,#205490 25deg,#02071e 26deg,#00050d 46deg,#143167 47deg,#02041a 48deg,#06122d 51deg,#132757 51.8deg,#00040c 52.1deg,#030716 58deg,#387ac5 59deg,#75a9db 61deg,#0c2355 72deg,#080721 77deg,#340a43 280deg,#071631 340deg,#2561b6);
+    background:var(--dr-studio)
+  }
+  /* Feather the edge outward over the video, never into the recorded
+     speaker window. Release it under the real card once it has risen. */
+  [data-theme="2014"] #broadcast:has(.dr-return) .broadcast-content::before{
+    content:"";position:absolute;inset:0;pointer-events:none;background:var(--dr-studio);
+    mask-image:linear-gradient(90deg,transparent 55%,black 56.8% 92%,transparent 99.5%),
+      linear-gradient(transparent 2%,black 10.8% 88.6%,transparent 99%);
+    mask-composite:intersect;opacity:var(--dr-blend,1);will-change:opacity
+  }
+  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .copenhagen-inset{background:linear-gradient(#020c29eb,#030b2985)}
+  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .points-tray{background:linear-gradient(#071939c4,#020b29ac)}
+  [data-theme="2014"] #broadcast:has(.dr-return) .on-air{overflow:hidden;box-shadow:none;background:none}
+  [data-theme="2014"] #broadcast:has(.dr-return) .country-card{clip-path:inset(0 0 var(--dr-lift) 0);transform:translateY(var(--dr-lift));box-shadow:inset 0 0 0 .15cqw #648eb2;will-change:transform}
+  [data-theme="2014"] #broadcast:has(.dr-return) .country-caption{opacity:var(--dr-caption);z-index:2}
+  [data-theme="2014"] #broadcast:has(.dr-return) .broadcast-progress{opacity:var(--dr-count)}
+  [data-theme="2014"] #broadcast:has(.dr-return) .point-chip{
+    position:relative;transform:translate3d(var(--dr-offset),0,0);opacity:var(--dr-opacity);will-change:transform,opacity}
+  [data-theme="2014"] #broadcast:has(.dr-return) .point-chip::after{
+    content:"";position:absolute;inset:0;opacity:var(--dr-sheen);background:linear-gradient(90deg,#8bc8ffde,#ccd3ff9c,#7988dfef);box-shadow:0 0 .5cqw #7ffaff99}
+}
+@media(max-width:650px){
+  .dr-field{inset:50% auto auto 50%;width:156%;aspect-ratio:16/9;transform:translate(-50%,-50%);container-type:inline-size;mask-image:linear-gradient(transparent,#000 10% 88%,transparent)}
+  .dr-shot{background:radial-gradient(ellipse at 20% 80%,#220b52,transparent 64%),#02041b}
+  .dr-label{display:block;font-size:min(5.92cqw,var(--dr-phone));white-space:nowrap}
+  .dr-return{display:none}
+}

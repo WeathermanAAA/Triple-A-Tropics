@@ -2,44 +2,55 @@
    plate and its projected graphics together, including on narrow screens. */
 @font-face{font-family:BaselStage;src:url("fonts/BodoniModa-Turin.ttf") format("truetype");font-weight:400 900;font-display:swap}
 .late-link{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:#090023;z-index:24;isolation:isolate}
-.late-arena{position:absolute;inset:0;background-size:100% 100%;transform-origin:50% 30%;will-change:transform;container-type:inline-size}
+.late-arena{position:absolute;inset:0;background-size:100% 100%;transform-origin:50% 50%;will-change:transform;container-type:inline-size}
 .late-arena div{position:absolute}
 .late-sign{display:flex;align-items:center;justify-content:center}
 .late-name{flex:none;white-space:nowrap;line-height:1;background:linear-gradient(95deg,var(--light-0),var(--light-1),var(--light-2),var(--light-0),var(--light-1),var(--light-2),var(--light-0));background-size:215% 100%;background-clip:text;-webkit-background-clip:text;color:transparent}
 .late-malmo .late-arena{background-image:url("backgrounds/malmo-2024-arena.jpg")}
-.late-malmo .late-sign{left:28%;width:42%;top:16.8%;height:9%;font:365 3.55cqw/1 Malmo24,Arial,sans-serif;clip-path:inset(0 50%);filter:drop-shadow(0 0 .17cqw #e18aff99) brightness(1.29)}
-.late-malmo .late-name{letter-spacing:-.06em}
+.late-malmo .late-sign{left:28%;width:42%;top:16.8%;height:9%;font:345 3.55cqw/1 Malmo24,Arial,sans-serif;clip-path:inset(0 50%);filter:drop-shadow(0 0 .17cqw #e18aff99) brightness(1.29)}
+.late-malmo .late-name{letter-spacing:-.045em}
 .late-malmo .late-reflection{top:70%;transform:scaleY(-.66);opacity:.21;filter:blur(.075cqw)}
-.late-panels{left:27%;width:43.4%;height:9.1%;top:16.55%;display:flex;overflow:hidden;mix-blend-mode:screen}
+.late-panels{left:27%;width:43.4%;height:9.1%;top:16.55%;display:flex;overflow:hidden}
 .late-panels.late-lower{top:37.9%;height:11.6%;transform:scaleY(-1)}
+.late-panels.late-floor{top:67.5%;height:10.2%;transform:scaleY(-1);clip-path:polygon(13% 0,87% 0,76% 100%,24% 100%);filter:blur(.15cqw)}
 .late-panels .late-half{position:relative;overflow:hidden;width:50%}
 .late-half:first-child{transform:scaleX(-1)}
 .late-half:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#25062630 0 26%,transparent 26% 72%,#ffffff19 72%);background-size:3.8% 100%}
-.late-band{inset:0 -130% 0 0;background:linear-gradient(144deg,transparent 22%,var(--light-2) 34%,var(--light-1) 48%,var(--light-0) 58%,transparent 70%);transform:translate3d(-100%,0,0)}
+.late-band{inset:0;background:linear-gradient(90deg,transparent,var(--light-2) 29%,var(--light-1) 49%,var(--light-0) 70%,transparent);filter:brightness(1.3) saturate(1.22);transform:translate3d(-100%,0,0)}
 .late-wall{left:27.35%;width:42.9%;top:37.85%;height:11.7%;opacity:0}
 .late-place,.late-monitor{top:0;bottom:0;width:26%;background:#10043eeb}
-.late-place{left:13%;padding-left:2.2%;display:flex;align-items:center;font:510 1.02cqw/1.13 Malmo24,Arial,sans-serif;letter-spacing:-.04em;white-space:pre;color:white;box-shadow:inset .45cqw 0 .7cqw -.26cqw #ec23fa}
-.late-monitor{right:13%;display:grid;place-items:center;background:radial-gradient(ellipse,#5522a7,#09012d)}
+.late-place{left:15%;padding-left:2.2%;display:flex;align-items:center;font:510 1.02cqw/1.13 Malmo24,Arial,sans-serif;letter-spacing:-.04em;white-space:pre;color:white;box-shadow:inset .45cqw 0 .7cqw -.26cqw #ec23fa}
+.late-monitor{right:14%;display:grid;place-items:center;background:radial-gradient(ellipse,#5522a7,#09012d)}
 .late-monitor img{width:66%;height:76%;object-fit:contain;filter:drop-shadow(0 0 .25cqw #fff3)}
-.late-centre{left:43%;width:14%;height:100%;background:linear-gradient(76deg,var(--light-0) 0%,var(--light-1) 25%,var(--light-2) 46% 54%,var(--light-1) 75%,var(--light-0));opacity:.92}
+.late-centre{left:45.8%;width:6%;height:11.7%;top:37.85%;background:linear-gradient(77deg,var(--light-2) 49%,var(--light-1) 62%,var(--light-0) 77%,var(--light-1) 91%,var(--light-2));opacity:0;z-index:1;filter:brightness(1.2) saturate(1.2)}
 .late-centre:before{content:"";position:absolute;inset:0;background:inherit;transform:scaleX(-1);clip-path:inset(0 0 0 50%)}
 .late-centre:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#05004859 0 25%,#fff2 80%,#fff1);background-size:7.14% 100%}
 
-.late-basel .late-arena{background-image:url("backgrounds/basel-2025-arena.jpg");transform-origin:51% 42%}
-.late-gate{inset:0;clip-path:polygon(24.4% 21.5%,76.8% 14.1%,78.9% 62.6%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,22.9% 61.3%);background:linear-gradient(105deg,var(--light-2) 30.5%,var(--light-1) 30.6%,var(--light-0) 44.9%,var(--light-1) 45%,var(--light-0) 66%,var(--light-1) 66.1% 72%,var(--light-2) 72.1%);filter:saturate(1.45) brightness(1.28)}
-.late-gate:before{content:"";position:absolute;inset:0;background:#11032b99;clip-path:polygon(26% 24.2%,74.8% 17.9%,76.6% 62.4%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,24.6% 61.3%)}
-.late-gate:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff7 0 29%,#11032055 56% 100%);background-size:.39cqw .39cqw;opacity:.44}
-.late-basel .late-sign{left:29%;width:42.5%;height:23%;top:29%;font:520 7.8cqw/1 BaselStage,Georgia,serif;transform:rotate(-2.7deg) skewX(-23deg);filter:drop-shadow(0 0 .26cqw #fc55ff8a) brightness(1.65) saturate(1.28)}
-.late-basel .late-name{line-height:1.38;padding:0 .08em .03em;letter-spacing:-.075em}
+.late-basel .late-arena{background-image:url("backgrounds/basel-2025-arena.jpg")}
+.late-gate,.late-gate:before{position:absolute;inset:0}
+.late-gate:before{content:"";clip-path:polygon(24.4% 21.5%,76.8% 14.1%,78.9% 62.6%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,22.9% 61.3%);background:linear-gradient(105deg,var(--tower) 30.5%,var(--light-0) 30.6%,#17062e 44.9%,var(--light-0) 45%,var(--light-0) 54%,var(--light-1) 66%,var(--light-0) 66.1% 72%,var(--tower) 72.1%);filter:saturate(1.45) brightness(1.28)}
+.late-gate:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff7 0 29%,#11032055 56% 100%);background-size:.39cqw .39cqw;opacity:.5;clip-path:polygon(26% 24.2%,74.8% 17.9%,76.6% 62.4%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,24.6% 61.3%)}
+.late-basel .late-sign{left:29%;width:42.5%;height:23%;top:29.7%;font:485 8.12cqw/1 BaselStage,Georgia,serif;font-variation-settings:"opsz" 84;transform:rotate(-2.7deg) skewX(-28deg);filter:drop-shadow(0 0 .26cqw #fc55ff8a) brightness(1.38) saturate(1.2)}
+.late-basel .late-name{line-height:1.38;padding:0 .08em .03em;letter-spacing:-.058em}
 .late-glint{width:15%;height:26%;left:42%;top:28%;background:radial-gradient(ellipse,#fff9,#fb6dff33 22%,transparent 50%);mix-blend-mode:screen}
 .late-glint:after{content:"";position:absolute;inset:22%;border-right:.18cqw solid #fff;border-top:.18cqw solid #fff;filter:drop-shadow(0 0 .4cqw #fa85f4);transform:rotate(-45deg)}
 /* Continue the existing presenter crop behind the opening heart. This
    belongs to the inset, so the same dissolve takes everything out. */
 [data-theme="2025"] .broadcast-inset{background:url("backgrounds/basel-2025-wings.jpg") right top / 30.1% 100% no-repeat}
 [data-theme="2025"] .broadcast[data-broadcast-view="compact"] .on-air .country-card{background:linear-gradient(155deg,#440b86,#170526 54%,#210e3b)}
-.late-hearts{position:absolute;pointer-events:none;inset:0 0 10.28169%;overflow:hidden;z-index:6}
-.late-heart{position:absolute;inset:0;background:var(--light-0);filter:saturate(1.4) brightness(1.24)}
+.late-hearts{position:absolute;pointer-events:none;inset:0;overflow:hidden;z-index:-1}
+.late-heart{position:absolute;inset:0 0 10.28169%;background:var(--light-0);filter:saturate(1.4) brightness(1.24)}
 .late-heart+.late-heart{background:var(--light-1)}
+/* Three rows of small hearts coalesce before the two lines of type. */
+.late-caption-hearts{position:absolute;inset:auto 0 0 18.75%;height:9.1%;overflow:hidden}
+.late-solid{position:absolute;inset:0;background:var(--bs-purple);clip-path:inset(0 100% 0 0)}
+.late-strip:before,.late-strip:after,.late-third{position:absolute;width:100%;height:100%;background:var(--bs-purple);clip-path:var(--heart)}
+.late-strip{position:absolute;top:33.3333%;height:33.3333%;width:7.14286%;transform:scale(0)}
+.late-strip:before,.late-strip:after{content:"";inset:0}
+.late-strip:after{top:-100%}
+.late-third{top:100%}
+[data-theme="2025"] .on-air:has(.late-hearts) .country-caption{background:transparent}
+
 @media(max-width:650px){
   .late-link{position:fixed;inset:86px 0 auto;height:min(80vw,64svh)}
   .late-arena{inset:auto;left:50%;top:50%;width:min(139vw,114svh);aspect-ratio:16/9;translate:-50% -50%}
@@ -56,6 +67,11 @@
     top:calc(var(--link-top,0px) + var(--link-height,60svh)/2 - 28.125cqw);
     height:56.25cqw;
   }
-  html[data-theme] #broadcast > .late-link .late-arena{width:138%}
+  html[data-theme] #broadcast > .late-link{background:#080023;display:grid;align-items:center}
+  html[data-theme] #broadcast > .late-link .late-arena{width:clamp(150%,calc(var(--link-height,60svh) * 1.78),165%)}
+  html[data-theme] #broadcast > .late-malmo .late-arena{width:157%}
+  .late-link:before{content:"";position:absolute;inset:-8%;background:center / cover no-repeat;opacity:.45;filter:blur(3vw)}
+  .late-malmo:before{background-image:url("backgrounds/malmo-2024-arena.jpg")}
+  .late-basel:before{background-image:url("backgrounds/basel-2025-arena.jpg")}
   html[data-theme] #broadcast[data-broadcast-view="compact"]:has(#conceptPreview:not(:empty)) .basel-ranks{display:none}
 }

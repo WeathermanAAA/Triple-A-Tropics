@@ -25,7 +25,7 @@
       for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(`${(50+Math.cos(a)*r/19.2).toFixed(4)}% ${(50+Math.sin(a)*r/10.8).toFixed(4)}%`);}
       const next=radii[index+1],scale=next?(next[0]-offset)/(3*(next[1]-r)):0;
       const easing=next?`cubic-bezier(.333333,${speeds[index]*scale},.666667,${1-speeds[index+1]*scale})`:'linear';
-      return {offset,clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
+      return {offset,opacity:[1,.94,.7,.18,0][index],clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
     });
   }
   // Netherlands 6.47–10.05. The mesh is already moving in the source
@@ -46,15 +46,19 @@
     const enter=[[0,0,0],[130,240,.42],[230,420,.67],[330,545,.79],[470,653,.93],
       [570,726,1],[660,823,1],[780,979,1],[900,1180,1]]
       .map(([ms,r,opacity])=>({offset:ms/stingIn,clipPath:rim(r,ms*.009),opacity}));
-    const mesh=[[0,.19],[130,.37],[230,.51],[380,.69],[540,.82],[700,.92],[900,.969],
-      [1250,.991],[1600,1],[hold,1],[hold+150,1.05],[hold+320,1.24],[duration,1.78]]
+    // The existing wire footage already contains the last part of the
+    // zoom. Its wings clear the top of the frame at about 400ms.
+    const mesh=[[0,.23],[130,.51],[230,.7],[380,.9],[540,.968],[700,.99],[900,1],
+      [hold,1],[hold+150,1.05],[hold+320,1.24],[duration,1.78]]
       .map(([ms,s])=>({offset:ms/duration,transform:'scale('+s+')'}));
-    const title=[[0,0,.4],[165,0,.43],[285,.54,.57],[410,.93,.72],[560,1,.8],
-      [780,1,.88],[1110,1,.95],[1520,1,.992],[1810,1,1],[hold,1,1],
-      [hold+140,1,1.05],[hold+220,.84,1.15],[hold+315,.38,1.36],[hold+425,0,1.67],[duration,0,1.67]]
+    // Netherlands spans 42, 51, 59 and 64 pixels on the 272-wide study.
+    // The lettering outruns the disc just as the next presenter appears.
+    const title=[[0,0,.4],[150,0,.43],[210,.28,.5],[300,.58,.56],[400,.86,.63],
+      [500,1,.68],[620,1,.74],[800,1,.79],[1100,1,.83],[1520,1,.855],[hold,1,.855],
+      [hold+60,1,.93],[hold+160,.8,1],[hold+260,.53,1.23],[hold+360,.15,1.52],[hold+425,0,1.67],[duration,0,1.67]]
       .map(([ms,opacity,s])=>({offset:ms/duration,opacity,transform:'scale('+s+')'}));
-    // Outer silver ring runs ahead of the aperture from 9.40 onwards.
-    const ring=[[0,.98,0],[70,1.44,.43],[180,2.03,.54],[320,2.73,.39],[465,3.55,0],[640,4.6,0]]
+    // The outer silver ring leads the dissolving mesh by about 120ms.
+    const ring=[[0,.98,0],[60,1.51,.36],[160,2.07,.54],[260,2.58,.48],[360,3.13,.28],[465,3.75,0],[640,4.6,0]]
       .map(([ms,s,opacity])=>({offset:ms/stingOut,opacity,transform:'scale('+s+')'}));
     return {enter,mesh,title,ring,duration};
   }

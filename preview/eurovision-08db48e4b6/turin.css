@@ -59,7 +59,7 @@
 [data-theme="2022"] .broadcast-small-row{will-change:transform,clip-path}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-link{position:absolute;inset:0;isolation:isolate;container-type:inline-size;z-index:40;pointer-events:none;overflow:hidden}
-[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;background:#130c28;opacity:0}
+[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;background:#140b2a;opacity:0}
 [data-theme="2022"] .turin-country-ring{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;box-sizing:border-box;border:.075cqw solid #e8dfff;border-radius:50%;opacity:0}
 @media(max-width:650px){
  [data-theme="2022"] .broadcast .turin-country-link{position:fixed;inset:85px 0 auto;height:56.25vw}

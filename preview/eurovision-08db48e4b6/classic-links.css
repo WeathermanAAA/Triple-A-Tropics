@@ -11,16 +11,16 @@
 
 /* Oslo's main lamp and the reflected disc run in opposite directions. */
 .classic-jury-link .oslo-field {
-  background:radial-gradient(ellipse 83% 124% at center,#ffc859 20%,#ae466b 48%,#360f3b 80%);
+  background:radial-gradient(ellipse 67% 116% at center,#fff584 21%,#e48d5b 47%,#822e54 68%,#240d30 95%);
 }
 .classic-jury-link .oslo-bloom {
-  background:radial-gradient(ellipse 24.5% 43%,white 7%,#ffffcb 23%,#fff87eeb 40%,#ffb24690 66%,transparent 100%);
+  background:radial-gradient(ellipse 23% 41%,#fffbd8 9%,#ffffa8f0 31%,#fff487cd 53%,#ffc5cd88 69%,#f77eed00 100%);
 }
 .classic-jury-link .oslo-ghost {
-  background:radial-gradient(ellipse 22% 39%,#ffca36a6 20%,#ffde47c9 83%,transparent 100%);
+  background:radial-gradient(ellipse 21% 37%,#fee04aa6 20%,#ffff66c9 90%,#fff88b00 100%);
 }
 .classic-jury-link .oslo-glint {
-  background:radial-gradient(ellipse 5% 9%,#fff 7%,#ffffeed9 31%,#ffffc600 100%);
+  background:radial-gradient(ellipse 9% 16%,#fff 15%,#fffffff2 34%,#ffffe796 60%,#ffffc600 100%);
 }
 
 /* A broad milky blue veil stays in the Stockholm shot as the rows draw on. */
@@ -29,12 +29,12 @@
     radial-gradient(ellipse at 90% 17%,#836ad9ac,transparent), #418bb266;
 }
 .classic-jury-link .stockholm-bloom {
-  background:radial-gradient(ellipse 22% 38.5%,#fffaef 9%,#ffd9eeef 37%,#ffbbff8c 62%,transparent 76%);
+  background:radial-gradient(ellipse 22% 38.5%,#fffaf5 13%,#ffeaeaf5 35%,#ffbbff9c 57%,#ffbbff00 76%);
 }
 .classic-jury-link .stockholm-disc {
   background:radial-gradient(ellipse 13% 23%,#fff 4%,#ffe8fae0 43%,#f8acffaa 66%,transparent 100%);
 }
-.classic-jury-link .stockholm-white {background:#fff1ef}
+.classic-jury-link .stockholm-white {background:#ffedf2}
 
 .classic-jury-link.vienna-flight {
   background:#020103; font:500 1em/1 Montserrat,Arial,sans-serif; color:white;
@@ -45,12 +45,23 @@
   font-size:clamp(16px,4.65cqw,100px); letter-spacing:.012em;
   text-shadow:0 1px 5px #15000388;
 }
-.vienna-map{position:absolute;inset:0;container-type:inline-size}
+.classic-jury-link .vienna-map {position:absolute;inset:0;container-type:size}
+.classic-jury-link .vienna-prism {
+  /* Soft, out-of-focus reflections at the left and right of the lens. */
+  background:
+    radial-gradient(ellipse 8% 14% at 2% 4%,#46b9fe44 44%,transparent 65%),
+    radial-gradient(ellipse 11% 19% at 14% 13%,#6099fe30 42%,transparent 71%),
+    radial-gradient(ellipse 9% 16% at 69% 9%,#e3261642 46%,transparent 76%),
+    radial-gradient(ellipse 12% 21% at 94% 81%,#ffdd003f 41%,transparent 69%),
+    radial-gradient(ellipse 9% 16% at 72% 69%,#fa361327 46%,transparent 69%),
+    radial-gradient(ellipse 9% 16% at 22% 83%,#5863f64a 44%,transparent 72%),
+    radial-gradient(ellipse 10% 18% at 34% 78%,#be45962c 40%,transparent 72%);
+}
 @media(max-width:650px){
   .classic-jury-link.vienna-flight{
     background:radial-gradient(ellipse at 50% 46%,#41112c 0%,#0e0314 38%,#020103 74%);
   }
-  .vienna-map{
+  .classic-jury-link .vienna-map{
     inset:50% auto auto 50%;width:120%;aspect-ratio:16/9;
     transform:translate(-50%,-50%);
     mask-image:linear-gradient(transparent,#000 9% 89%,transparent);

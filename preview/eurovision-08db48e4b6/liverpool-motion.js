@@ -228,9 +228,30 @@
     };
     const tails=['left','right'].map(side=>[key(0,{clipPath:tail(side,clearances[0]),opacity:0}),key(3060,{clipPath:tail(side,clearances[0]),opacity:0}),...clearances.map(entry=>key(entry[0],{clipPath:tail(side,entry),opacity:1}))]);
     const type=stages=>{const frames=stages.map(([ms,opacity,scale=1,x=0,y=-.65])=>key(ms,{opacity,transform:`translate3d(${x}%,${y}%,0) scale(${scale*.93},${scale})`},'steps(1,end)'));return frames.concat({...frames.at(-1),offset:1});};
-    const corner=sign=>[key(0,{transform:'translate3d(0,0,0)'}),key(2640,{transform:'translate3d(0,0,0)'}),key(2840,{transform:`translate3d(${sign*6}%,${sign<0?6:0}%,0)`}),key(3060,{transform:`translate3d(${sign*42}%,${sign<0?50:0}%,0)`}),key(duration,{transform:`translate3d(${sign*42}%,${sign<0?50:0}%,0)`})];
+    // Italy, 195.84 + ms. These two groups never stop moving during
+    // the country name. Fit the left crown and the diagonal's intersections
+    // with y=0 and 1080 separately. Keep each group on a single transform.
+    const left=[[0,-1100,510],[540,-720,345],[600,-546,240],[660,-279,184],
+      [700,-129,148],[740,-75,95],[780,-45,63],[820,-29,43],[860,-17,30],
+      [900,-10,20],[980,-2,11],[1060,0,9],[1140,-2,11],[1220,-6,16],
+      [1380,-21,29],[1540,-35,42],[1700,-45,52],[1860,-51,58],[2020,-48,56],
+      [2180,-38,46],[2340,-24,30],[2420,-15,22],[2500,-7,15],[2580,-1,10],
+      [2660,0,9],[2740,-4,20],[2820,-25,38],[2900,-79,82],[2980,-369,234],
+      [3020,-501,410],[3060,-606,530],[duration,-606,530]];
+    const right=[[0,-490,-490],[600,-478,-455],[660,-368,-287],[700,-253,-198],
+      [740,-157,-123],[780,-94,-73],[820,-64,-50],[860,-44,-33],[900,-29,-21],
+      [980,-10,-6],[1060,0,2],[1140,4,5],[1220,5,6],[1380,-2,0],[1540,-14,-10],
+      [1700,-30,-22],[1860,-45,-34],[2020,-58,-45],[2180,-66,-51],[2340,-62,-48],
+      [2420,-52,-40],[2500,-33,-25],[2580,0,2],[2620,29,25],[2660,82,69],
+      [2700,151,129],[2740,230,196],[2780,316,269],[2860,527,450],
+      [2940,755,653],[duration,755,653]];
+    const corners=[
+      left.map(([ms,x,y])=>key(ms,{transform:`translate3d(${x/19.2}%,${y/10.8}%,0)`})),
+      right.map(([ms,top,bottom])=>key(ms,{transform:
+        `translate3d(${(top+bottom)/49.92}%,0,0) skewX(${Math.atan((bottom-top)/1080)}rad)`}))
+    ];
     return countryTracks={ribbons:[entrance(0),entrance(60),entrance(120)],field:entrance(180),exit,
-      loops:[],tails,corners:[corner(-1),corner(1)],
+      loops:[],tails,corners,
       // Source has hard editorial size/colour cuts, including the extra white
       // exit echo. Giant type sits ABOVE the incoming cover, as in196.12.
       title:type([[0,0],[820,1],[2680,0],[3840,0]]),
