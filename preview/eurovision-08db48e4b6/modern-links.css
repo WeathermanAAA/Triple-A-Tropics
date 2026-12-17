@@ -1,0 +1,36 @@
+/* Jury handovers only. Keep all masks inside the broadcast, even on a
+   scrolling roster. The underlying player owns the incoming jury. */
+.modern-link{position:absolute;inset:0;z-index:60;isolation:isolate;contain:paint;pointer-events:none}
+.modern-link>canvas,.modern-link .link-sky,.modern-link .link-flash,
+.modern-link .kyiv-outgoing{position:absolute;inset:0;width:100%;height:100%}
+.modern-link .kyiv-outgoing{background:#050333 url('backgrounds/kyiv-2017-broadcast.jpg') center/100% 100% no-repeat}
+[data-theme="2017"] .broadcast .kyiv-outgoing .scoreboard{visibility:visible}
+.modern-link .kyiv-outgoing *{animation:none!important;transition:none!important;will-change:auto}
+.modern-link .kyiv-outgoing .score-row{will-change:auto}
+.modern-link .link-sky{
+  background:radial-gradient(ellipse at 50% 115%,#8053bf73,transparent 33%),
+    radial-gradient(ellipse at 5% 108%,#0666a9ad,transparent 36%),
+    radial-gradient(ellipse at 52% 28%,#07132b,#050b1e 65%,#081a36);
+}
+.modern-link .link-flash{
+  background:radial-gradient(ellipse at 65% 90%,#65ecff,#078bf5dc 60%,transparent 85%);
+  mix-blend-mode:screen;opacity:0
+}
+.modern-link .link-title{
+  position:absolute;left:16%;top:55%;width:max-content;transform-origin:0 50%;max-width:78%;
+  font:500 6.35cqw/.92 TelAvivGotham,LisbonMontserrat,Arial,sans-serif;letter-spacing:-.04em;
+  background:linear-gradient(white 20%,#b6c6de);color:transparent;background-clip:text;
+  -webkit-background-clip:text;text-transform:uppercase;white-space:pre;opacity:0
+}
+.modern-link .link-meteor{
+  position:absolute;width:1.85cqw;aspect-ratio:1.15;top:89%;left:45%;filter:drop-shadow(0 0 .36cqw #fff) drop-shadow(0 0 1.4cqw #ffecaf);
+  opacity:0
+}
+.modern-link .link-meteor::after{content:"";display:block;width:100%;height:100%;clip-path:polygon(50% 0,100% 100%,0 100%);background:#fff}
+@media(max-width:650px){
+  .modern-link .kyiv-outgoing{padding:24px 14px 70px}
+  .modern-link .link-title{left:9%;max-width:90%}
+  .modern-link .link-meteor{width:3cqw}
+}
+[data-theme="2019"] .broadcast:has(.link-2019) .broadcast-bottom .points-tray{visibility:hidden}
+[data-theme="2019"] .link-2019 .point-chip:last-child{z-index:2}

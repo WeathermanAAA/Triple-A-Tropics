@@ -772,3 +772,22 @@ in the browser. This theme reuses the credited SVT/EBU Malmö presenter
 loop, Natural Earth coastlines and city positions, and Inter font.
 Jury and reaction windows use the national flag catalogue. Square plate
 adaptations are documented in ../flags-2024-v2/CREDITS.txt.
+
+Between-jury graphics — 16 December 2026
+The original broadcast references and rights above continue to apply.
+vienna-2015-land.png — 1440×720 index map generated from Natural Earth's
+public domain 1:10m admin-0 map subunits. The route uses the existing
+capital coordinates.
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-details/
+../telaviv-countries.js — Simplified country silhouettes and world land mask
+from Natural Earth 1:10m admin-0 countries (public domain).
+See tools/make-telaviv-links.py.
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/
+
+SVT/EBU, Malmö 2024 — https://www.youtube.com/watch?v=uy7sSQIb7TQ
+SRG SSR/EBU, Basel 2025 — https://www.youtube.com/watch?v=sjS_fUBdmFU
+malmo-2024-arena.jpg and basel-2025-arena.jpg — Unlettered arena frames
+from the SVT/EBU and SRG SSR/EBU Grand Final jury broadcasts above. The
+country lettering, animated stage lighting and heart aperture are recreated.
+basel-2025-wings.jpg — Rightmost 576 pixels from the SRG SSR/EBU jury
+clip at 129.08s, completing the existing 1344-pixel presenter crop.

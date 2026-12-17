@@ -154,7 +154,9 @@
     return twelveSweep;
   }
   const countryTiming=Object.freeze({duration:4480,swap:3000});
+  let countryTracks;
   function countryFrames(){
+    if(countryTracks)return countryTracks;
     const duration=countryTiming.duration;
     const point=(x,y)=>`${+(x/19.2).toFixed(4)}% ${+(y/10.8).toFixed(4)}%`;
     const polygon=points=>`polygon(${points.map(([x,y])=>point(x,y)).join(',')})`;
@@ -226,8 +228,8 @@
     };
     const tails=['left','right'].map(side=>[key(0,{clipPath:tail(side,clearances[0]),opacity:0}),key(3060,{clipPath:tail(side,clearances[0]),opacity:0}),...clearances.map(entry=>key(entry[0],{clipPath:tail(side,entry),opacity:1}))]);
     const type=stages=>{const frames=stages.map(([ms,opacity,scale=1,x=0,y=-.65])=>key(ms,{opacity,transform:`translate3d(${x}%,${y}%,0) scale(${scale*.93},${scale})`},'steps(1,end)'));return frames.concat({...frames.at(-1),offset:1});};
-    const corner=sign=>[key(0,{transform:'translate3d(0,0,0)'}),key(2640,{transform:'translate3d(0,0,0)'}),key(2840,{transform:`translate3d(${sign*4}%,${-sign*6}%,0)`}),key(3060,{transform:`translate3d(${sign*30}%,${-sign*50}%,0)`}),key(duration,{transform:`translate3d(${sign*30}%,${-sign*50}%,0)`})];
-    return {ribbons:[entrance(0),entrance(60),entrance(120)],field:entrance(180),exit,
+    const corner=sign=>[key(0,{transform:'translate3d(0,0,0)'}),key(2640,{transform:'translate3d(0,0,0)'}),key(2840,{transform:`translate3d(${sign*6}%,${sign<0?6:0}%,0)`}),key(3060,{transform:`translate3d(${sign*42}%,${sign<0?50:0}%,0)`}),key(duration,{transform:`translate3d(${sign*42}%,${sign<0?50:0}%,0)`})];
+    return countryTracks={ribbons:[entrance(0),entrance(60),entrance(120)],field:entrance(180),exit,
       loops:[],tails,corners:[corner(-1),corner(1)],
       // Source has hard editorial size/colour cuts, including the extra white
       // exit echo. Giant type sits ABOVE the incoming cover, as in196.12.

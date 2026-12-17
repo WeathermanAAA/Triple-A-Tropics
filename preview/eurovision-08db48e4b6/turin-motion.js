@@ -4,7 +4,7 @@
   'use strict';
   // RAI/EBU final VhyLh5sGRRI, source10945s + local times in TIMING.txt.
   // Rows keep their flags. A narrow green award plate arrives beside the total.
-  const timing=Object.freeze({stingIn:600,stingRead:1600,stingOut:650,intro:200,
+  const timing=Object.freeze({stingIn:900,stingRead:2040,stingOut:640,stingList:400,intro:200,
     listIn:1100,listStagger:100,listRead:700,hostOut:330,boardDelay:730,
     boardIn:1400,boardStagger:65,read:600,move:400,hold:500,
     twelve:1600,badge:360,badgeDelay:160,scoreDelay:520,twelveRead:300,
@@ -27,6 +27,36 @@
       const easing=next?`cubic-bezier(.333333,${speeds[index]*scale},.666667,${1-speeds[index+1]*scale})`:'linear';
       return {offset,clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
     });
+  }
+  // Netherlands 6.47–10.05. The mesh is already moving in the source
+  // plate. A travelling, slightly scalloped edge reveals it over the picture.
+  // The type comes into focus later and stays above the outgoing aperture.
+  function countryFrames(){
+    const {stingIn,stingRead,stingOut}=timing;
+    const hold=stingIn+stingRead,duration=hold+stingOut;
+    function rim(radius,angle){
+      const points=[];
+      for(let i=0;i<144;i++){
+        const a=i*Math.PI/72;
+        const r=radius*(1+.033*Math.sin(a*12+angle)+.018*Math.cos(a*24-angle));
+        points.push((50+r*Math.cos(a)/19.2).toFixed(3)+'% '+(50+r*Math.sin(a)/10.8).toFixed(3)+'%');
+      }
+      return 'polygon('+points.join(',')+')';
+    }
+    const enter=[[0,0,0],[130,240,.42],[230,420,.67],[330,545,.79],[470,653,.93],
+      [570,726,1],[660,823,1],[780,979,1],[900,1180,1]]
+      .map(([ms,r,opacity])=>({offset:ms/stingIn,clipPath:rim(r,ms*.009),opacity}));
+    const mesh=[[0,.19],[130,.37],[230,.51],[380,.69],[540,.82],[700,.92],[900,.969],
+      [1250,.991],[1600,1],[hold,1],[hold+150,1.05],[hold+320,1.24],[duration,1.78]]
+      .map(([ms,s])=>({offset:ms/duration,transform:'scale('+s+')'}));
+    const title=[[0,0,.4],[165,0,.43],[285,.54,.57],[410,.93,.72],[560,1,.8],
+      [780,1,.88],[1110,1,.95],[1520,1,.992],[1810,1,1],[hold,1,1],
+      [hold+140,1,1.05],[hold+220,.84,1.15],[hold+315,.38,1.36],[hold+425,0,1.67],[duration,0,1.67]]
+      .map(([ms,opacity,s])=>({offset:ms/duration,opacity,transform:'scale('+s+')'}));
+    // Outer silver ring runs ahead of the aperture from 9.40 onwards.
+    const ring=[[0,.98,0],[70,1.44,.43],[180,2.03,.54],[320,2.73,.39],[465,3.55,0],[640,4.6,0]]
+      .map(([ms,s,opacity])=>({offset:ms/stingOut,opacity,transform:'scale('+s+')'}));
+    return {enter,mesh,title,ring,duration};
   }
   function badgeFrames(){
     // Greece 57.13–57.60. The leading edge clears the counter at x434,
@@ -121,5 +151,5 @@
     ctx.restore();
   }
   function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'brightness(1)'}];}
-  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
+  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,countryFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
 });

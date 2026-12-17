@@ -58,11 +58,16 @@
 [data-theme="2022"] :is(.flag-slot,.broadcast-small-flag){filter:brightness(1)}
 [data-theme="2022"] .broadcast-small-row{will-change:transform,clip-path}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
-[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none;background:#130c28;opacity:0}
+[data-theme="2022"] .turin-country-link{position:absolute;inset:0;isolation:isolate;container-type:inline-size;z-index:40;pointer-events:none;overflow:hidden}
+[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;background:#130c28;opacity:0}
+[data-theme="2022"] .turin-country-ring{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;box-sizing:border-box;border:.075cqw solid #e8dfff;border-radius:50%;opacity:0}
+@media(max-width:650px){
+ [data-theme="2022"] .broadcast .turin-country-link{position:fixed;inset:85px 0 auto;height:56.25vw}
+}
 [data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;isolation:isolate}
 [data-theme="2022"] .turin-country-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 [data-theme="2022"] .turin-country-colour{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
-[data-theme="2022"] .turin-country-disc{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;border-radius:0;box-shadow:none;color:#fff;font:400 3.75cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
+[data-theme="2022"] .turin-country-disc{position:absolute;white-space:nowrap;opacity:0;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;border-radius:0;box-shadow:none;color:#fff;font:400 3.75cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
 [data-theme="2022"] .turin-reaction{display:none;position:absolute;inset:auto 0 0;height:38%;background:#100b1d;overflow:hidden}
 [data-theme="2022"] .turin-reaction img{width:100%;height:100%;object-fit:cover}
 [data-theme="2022"] .broadcast[data-turin-reaction="true"] .turin-reaction{display:block}

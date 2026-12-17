@@ -161,7 +161,8 @@
     const full=[[0,0],[256,0],[256,144],[0,144]];
     const field=[
       {...clip(0,full),opacity:0},{...clip(520,full),opacity:0},
-      {...clip(720,full),opacity:1},clip(3720,full),
+      {...clip(720,full),opacity:1},clip(3680,full),
+      clip(3720,[[0,0],[202,0],[169,128],[0,144]]),
       clip(3760,[[0,0],[165,0],[179,127],[0,144]]),
       clip(3800,[[0,0],[96,0],[187,132],[0,144]]),
       clip(3840,[[0,70],[0,70],[187,132],[0,144]]),
@@ -190,9 +191,17 @@
     ];
     // The title and these five planes are inside the outgoing matte.
     const title=(colour,paint)=>add(colour,poses.map(([ms,...args])=>[ms,...paint(...args)]));
-    title('edge',(x,y,top,r,lower)=>[[x,y],[top,-1],[257,-1],[257,lower]]);
-    title('primary',(x,y,top,r,lower)=>[[x+(top-x)*(lower-r)/Math.max(1,y),y-(lower-r)],[top,-1],[257,-1],[257,r]]);
-    title('primary',(x,y,top,r,lower,left)=>[[-1,left],[x,y<20?152:Math.max(y,148-(y-20)*.48)],[x-8,162],[-1,162]]);
+    title('texture',(x,y,top,r,lower)=>[[x,y],[top,-1],[257,-1],[257,lower]]);
+    title('primary',(x,y,top,r,lower)=>[[x+(top-x)*Math.min(1,(lower-r)/Math.max(1,y)),Math.max(-1,y-(lower-r))],[top,-1],[257,-1],[257,r]]);
+    // The foot opens separately. At f46 the tip is still below the
+    // upper blade; by f52 the two diagonals align across the hinge.
+    add('primary',[[1400,[-1,146],[92,148],[88,162],[-1,162]],
+      [1520,[-1,137],[91,145],[85,162],[-1,162]],
+      [1600,[-1,121],[98,134],[88,162],[-1,162]],
+      [1680,[-1,118],[109,126],[96,162],[-1,162]],
+      [1760,[-1,118],[124,120],[112,162],[-1,162]],
+      [1840,[-1,119],[138,119],[125,162],[-1,162]],
+      ...poses.slice(5).map(([ms,x,y,top,r,lower,left])=>[ms,[-1,left],[x,y],[x-(top-x)*(162-y)/y,162],[-1,162]])]);
     title('edge',(x,y,top,r,lower,left,corner)=>[[-1,-1],[corner,-1],[-1,corner*1.47]]);
     title('accent',(x,y,top,r,lower,left,corner)=>[[256-corner*1.34,145],[257,145],[257,145-corner*.87]]);
     const under=layers.splice(0);
@@ -207,16 +216,34 @@
       [880,-1,38,76,65,-110,202,92],[960,-1,43,123,64,-99,221,114],
       [1040,-1,39,105,58,-123,191,124],[1200,-1,36,98,55,-120,202,122],
       [1280,-1,34,80,57,-97,169,109],[1360,-1,20,104,69,-51,151,80],
-      [1440,-1,7,110,70,-56,147,42],[1520,-1,13,111,72,-26,127,23],
-      [1600,-1,32,113,71,-5,112,15],[1680,-1,41,114,71,29,98,10],
-      [1760,0,44,116,71,38,87,5],[1840,35,55,116,71,52,74,0],
+      [1440,-1,10,110,70,-56,147,42],[1520,-1,12,111,72,-26,127,23],
+      [1600,-1,19,113,71,-5,112,15],[1680,-1,28,114,71,29,98,10],
+      [1760,0,29,116,71,38,87,5],[1840,35,39,116,71,52,74,0],
       [1920,99,66,116,71,65,73,0],[1960,116,71,116,71,71,71,0]
     ];
-    const wing=(colour,paint)=>add(colour,book.map(([ms,...args])=>[ms,...paint(...args)]));
-    wing('primary',(x,y,h,k,top,bottom,spread)=>[[x,y],[h,k],[h+spread*.24,bottom],[x,y+spread]]);
-    wing('shade',(x,y,h,k,top,bottom,spread)=>[[x,y+spread*.42],[h,k+(bottom-k)*.15],[h+spread*.22,k+(bottom-k)*.85],[x,y+spread*.82]]);
-    wing('edge',(x,y,h,k,top,bottom,spread)=>[[x,y+1],[h,k+1],[h-spread*.16,top],[x,y-spread]]);
-    wing('texture',(x,y,h,k,top,bottom,spread)=>[[x,y],[h-spread*.08,k+(top-k)*.48],[h-spread*.16,top],[x,y-spread]]);
+    // Once the spine starts turning, both leaves collapse at the hinge,
+    // not at the edge of the screen. The outer ends still sweep upwards.
+    const tips=new Map([
+      [1360,[-60,122,85,17,120,139]], [1440,[-73,84,106,55,110,84]],
+      [1520,[-63,73,111,72,111,72]], [1600,[-40,68,113,71,113,71]],
+      [1680,[-5,63,114,71,114,71]], [1760,[29,57,116,71,116,71]],
+      [1840,[39,49,116,71,116,71]], [1920,[64,68,116,71,116,71]],
+      [1960,[71,71,116,71,116,71]]
+    ]);
+    const wing=(colour,paint)=>add(colour,book.map(([ms,x,y,h,k,top,bottom,s])=>{
+      const [upper,lower,a,b,c,d]=tips.get(ms)||[y-s,y+s,h-s*.16,top,h+s*.24,bottom];
+      return [ms,...paint(x,y,h,k,upper,lower,a,b,c,d,ms)];
+    }));
+    wing('primary',(x,y,h,k,u,l,a,b,c,d)=>[[x,y],[h,k],[c,d],[x,l]]);
+    wing('shade',(x,y,h,k,u,l,a,b,c,d,ms)=>{
+      const f=ms<800?.85:Math.min(1,(ms-720)/160);
+      return [[x,y+(l-y)*.42],[h,k+(d-k)*.15],[h+(c-h)*f,k+(d-k)*f],[x,y+(l-y)*.82]];
+    });
+    wing('edge',(x,y,h,k,u,l,a,b)=>[[x,y+.35],[h,k+.35],[a,b],[x,u]]);
+    wing('texture',(x,y,h,k,u,l,a,b,c,d,ms)=>{
+      const f=ms<=800?.51:ms>=880?0:.25;
+      return [[x,y],[h+(a-h)*f,k+(b-k)*f],[a,b],[x,u]];
+    });
     // A second leaf shares the fold at full cover. Its inner edge then
     // retracts into the pivot, revealing the country between the two fans.
     const crease=ms=>Math.max(0,Math.min(1,(1440-ms)/160));
@@ -234,22 +261,49 @@
     const hinge=layers.length;
     add('primary',far.map(([ms,x,y,r,m,top,bottom])=>{
       const fold=book.find(p=>p[0]===ms);
-      return [ms,[x,y],[r,m],[r,bottom],[x+fold[7]*.24*crease(ms),y+(fold[6]-y)*crease(ms)]];
+      const tip=tips.get(ms);
+      return [ms,[x,y],[r,m],[r,bottom],tip?tip.slice(4):[x+fold[7]*.24,fold[6]]];
     }));
     add('edge',far.map(([ms,x,y,r,m,top])=>{
       const fold=book.find(p=>p[0]===ms);
-      return [ms,[x,y],[x-fold[7]*.16*crease(ms),y+(fold[5]-y)*crease(ms)],[r,top],[r,m+1]];
+      const tip=tips.get(ms);
+      return [ms,[x,y],tip?tip.slice(2,4):[x-fold[7]*.16,fold[5]],[r,top],[r,m+.35]];
     }));
     // The shared subpixel clip edges antialias independently. Give
     // the second leaf a narrow overlap instead of a hairline gap.
     for(const leaf of layers.slice(hinge))leaf.overlap=true;
+    // The turning face carries fine red waves. The dark red foot
+    // separates from the white face as the corner opens around 120.4.
+    add('waves',far.map(([ms,x,y,r,m,top,bottom])=>{
+      const fold=book.find(p=>p[0]===ms);
+      const f=crease(ms);
+      return [ms,[x,y],[r,m],[r,m+(bottom-m)*f],[x+fold[7]*.24*f,y+(fold[6]-y)*f]];
+    }));
+    add('shade',[[1280,[80,57],[271,221],[271,221]],
+      [1360,[104,69],[271,166],[271,209]],
+      [1440,[110,70],[268,166],[268,205]],
+      [1520,[111,72],[238,182],[223,191]],
+      [1600,[113,71],[193,163],[170,162]],
+      [1680,[114,71],[159,134],[147,140]],
+      [1760,[116,71],[124,90],[119,94]],
+      [1840,[116,71],[116,71],[116,71]]]);
+    add('edge',[[1520,[110,72],[-1,76],[-1,76]],
+      [1600,[113,71],[-1,59],[-1,84]],
+      [1680,[114,71],[33,64],[33,78]],
+      [1760,[116,71],[84,66],[84,75]],
+      [1840,[116,71],[116,71],[116,71]]]);
+    add('edge',[[1760,[261,-4],[261,-4],[261,-4]],
+      [1840,[186,42],[235,10],[248,21]],
+      [1920,[203,20],[254,-9],[262,-2]],
+      [2040,[134,68],[156,40],[162,45]],
+      [2160,[138,68],[139,68],[139,68]]]);
     // Narrow spokes withdraw after the main fold has opened.
     add('pink',[[1480,[114,71],[0,157],[0,157]],[1600,[114,71],[20,152],[33,168]],
       [1680,[110,76],[41,111],[55,130]],[1760,[116,71],[78,88],[85,99]],[1840,[116,71],[116,71],[116,71]]]);
-    add('accent',[[1520,[115,71],[257,-6],[257,-6]],[1600,[115,71],[204,30],[211,41]],
+    add('blue',[[1520,[115,71],[257,-6],[257,-6]],[1600,[115,71],[204,30],[211,41]],
       [1680,[115,71],[147,54],[151,59]],[1760,[116,71],[116,71],[116,71]]]);
     // Last visible blade pivots over the name before it clears the hosts.
-    add('edge',[[3640,[157,125],[213,-8],[213,-8]],[3720,[169,128],[124,-5],[205,-5]],
+    add('texture',[[3640,[157,125],[213,-8],[213,-8]],[3720,[169,128],[124,-5],[205,-5]],
       [3760,[179,127],[87,-4],[165,-4]],[3800,[187,132],[0,28],[96,0]],
       [3840,[187,132],[-1,70],[-1,154]],[3880,[187,132],[0,155],[0,155]]]);
     add('primary',[[3720,[169,128],[256,181],[256,181]],[3800,[187,132],[256,93],[256,197]],

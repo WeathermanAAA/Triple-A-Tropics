@@ -10,35 +10,76 @@ const openings=[[[[1081.0,0.0],[1080.18,22.5],[1079.42,45.0],[1078.72,67.5],[107
 const start=2960,step=20;
 const index=ms=>Math.max(0,Math.min(frames.length-1,Math.round((ms-start)/step)));
 function sample(ms){return frames[index(ms)];}
+let cachedAperture;
 function apertureFrames(duration=4480){
+ if(cachedAperture?.duration===duration)return cachedAperture.keys;
  const point=([x,y])=>`${+(x/19.2).toFixed(4)}% ${+(y/10.8).toFixed(4)}%`;
  const outside=[[0,0],[2400,0],[2400,1080],[0,1080],[0,0]];
  const frame=(pair,ms)=>{const [l,r]=pair;return {offset:ms/duration,easing:'linear',clipPath:`polygon(evenodd,${outside.concat(l,r.slice().reverse(),[l[0],[0,0]]).map(point).join(',')})`};};
- return [frame(openings[0],0),...openings.map((pair,i)=>frame(pair,start+i*step))];
+ const keys=[frame(openings[0],0),...openings.map((pair,i)=>frame(pair,start+i*step))];
+ cachedAperture={duration,keys};
+ return keys;
+}
+// Italy 198.44–198.80. The first left curl enters at full thickness,
+// travelling about 112px right and 122px up per 40ms. Its crown is already
+// off screen at the start of the exit trace. Continue that curve underneath
+// the live type so a change of country never leaves letter-shaped holes.
+const [shoulder,rightTip,rightArc,leftArc,crest]=frames[0];
+const crown=[
+ [-171,800],[-116,783],[-73,768],[-36,757],[0,785],[38,798],[68,824],
+ [90,854],[109,892],[126,938],[135,962],[144,1004],[149,1040],[151,1100],
+ [148,1160],[141,1210],[133,1266],[122,1320],[108,1360],[88,1402],
+ [243,1402],[267,1320],[289,1200],[299,1132],[306,1061],[308,960],
+ [297,851],[276,763],[237,683],[190,637],[133,611],[56,603],[-17,618]
+];
+function prelude(paint,ms){
+ const dt=start-ms,k=Math.min(1,dt/280);
+ // The two sides traverse different diagonals. Keep the band width
+ // constant, including where its crest was hidden by the oversized title.
+ const arc=leftArc[0].map(([x,y],i)=>[x+k*(crown[i][0]-x),y+k*(crown[i][1]-y)]);
+ const lead=Math.max(0,dt-280);
+ paint([[arc]],'#0748f4',-lead*2.8,lead*3.04);
+ paint([shoulder,crest],'#0748f4',-dt*2.38,dt*2.86);
+ paint([rightArc,rightTip],'#0748f4',dt*2.81,-dt*3.04);
 }
 function draw(ctx,ms,width,height){
- ctx.setTransform(width/1920,0,0,height/1080,0,0);ctx.clearRect(0,0,1920,1080);
  if(ms<2600)return;
- const progress=Math.min(1,Math.max(0,(ms-2600)/(start-2600))),scale=.09+.91*progress;
- const paint=(shapes,colour)=>{
+ ctx.setTransform(width/1920,0,0,height/1080,0,0);ctx.clearRect(0,0,1920,1080);
+ const paint=(shapes,colour,dx=0,dy=0)=>{
   ctx.fillStyle=colour;
   for(const loops of shapes){
-   const cx=loops[0].reduce((sum,p)=>sum+p[0],0)/loops[0].length,anchor=cx<960?[0,1080]:[1920,0];
-   ctx.beginPath();for(const loop of loops){loop.forEach(([x,y],i)=>{if(ms<start){x=anchor[0]+(x-anchor[0])*scale;y=anchor[1]+(y-anchor[1])*scale;}if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.closePath();}ctx.fill('evenodd');
+   ctx.beginPath();
+   for(const loop of loops){
+    ctx.moveTo(loop[0][0]+dx,loop[0][1]+dy);
+    for(let i=1;i<loop.length;i++)ctx.lineTo(loop[i][0]+dx,loop[i][1]+dy);
+    ctx.closePath();
+   }
+   ctx.fill('evenodd');
   }
  };
- // Prelude uses the first clean silhouette so source country lettering
- // cannot cut holes in a different live country name.
- // The dark back of a fold travels with its blue face, not as a second wipe.
- if(ms>=start)paint(navies[index(ms)],'#0a0362');paint(sample(ms),'#0748f4');
+ if(ms<start){
+  prelude(paint,ms);
+  return;
+ }
+ // The dark back of each fold stays underneath its electric blue face.
+ paint(navies[index(ms)],'#0a0362');
+ paint(sample(ms),'#0748f4');
 }
 async function play(parent,clock,duration){
  const canvas=document.createElement('canvas');canvas.className='liverpool-country-curves';canvas.setAttribute('aria-hidden','true');parent.append(canvas);
  const box=parent.getBoundingClientRect(),ratio=Math.min(2,typeof devicePixelRatio==='number'?devicePixelRatio:1);
  canvas.width=Math.max(1,Math.round(box.width*ratio));canvas.height=Math.max(1,Math.round(box.height*ratio));
  const ctx=canvas.getContext('2d');
- const paint=ms=>{if(ctx?.beginPath)draw(ctx,ms,canvas.width,canvas.height);};
- try{return await clock.animate(canvas,[{opacity:1},{opacity:1}],{duration,easing:'linear',onFrame:paint});}
+ // Three seconds of the cue have no moving blue artwork. Avoid clearing
+ // a full-resolution transparent surface on every display refresh.
+ let last=-1;
+ const paint=ms=>{
+  if(!ctx?.beginPath||ms<2600)return;
+  const key=ms<start?ms:start+index(ms)*step;
+  if(key!==last)draw(ctx,key,canvas.width,canvas.height);
+  last=key;
+ };
+ try{return await clock.animate(canvas,[{opacity:1},{opacity:1}],{duration,easing:'linear',onFrame:paint,commitStyles:false});}
  finally{canvas.remove();}
 }
 return Object.freeze({start,step,frames,sample,draw,play,apertureFrames});

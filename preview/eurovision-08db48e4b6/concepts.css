@@ -18,7 +18,7 @@
   html[data-theme$="-v2"] .toolbar{padding-bottom:14px}
   html[data-theme$="-v2"] .theme-picker select{min-width:0}
   html[data-theme$="-v2"] .playback-options{flex-wrap:wrap}
-  html[data-theme$="-v2"] #conceptPreview:not(:empty){
+  #conceptPreview:not(:empty){
     display:block;position:relative;height:324px;width:100%;pointer-events:auto;
   }
   #conceptPreview:not(:empty) + #scoreboard{display:none}
