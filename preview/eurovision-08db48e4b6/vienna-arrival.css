@@ -1,0 +1,30 @@
+/* During the 2015 handoff, promote only the live studio layers above
+   the map. The globe continues moving outside both rounded windows. */
+@media(min-width:651px){
+  [data-theme="2015"] .vienna-arriving .vienna-flight{z-index:1}
+  [data-theme="2015"] .vienna-arriving .broadcast-panel{z-index:2}
+  /* The old studio loop has a dark plate baked in. The live geographic
+     layer needs its own glass, even after the opening effects release. */
+  [data-theme="2015"] .broadcast[data-phase="jury"].vienna-arriving .broadcast-panel,
+  [data-theme="2015"] #viennaLanding:not(:empty) ~ .broadcast-panel{
+    background:linear-gradient(105deg,#03133ac7,#08042acd 72%,#07021bbc);
+    border-color:#eff4ff87;
+    box-shadow:0 -.11cqw .5cqw #e1f1ff67,inset 0 .11cqw .08cqw #e6f2ff73;
+  }
+  [data-theme="2015"] #viennaLanding:not(:empty) ~ .broadcast-bottom .broadcast-progress,
+  [data-theme="2015"] #viennaLanding:not(:empty) ~ .broadcast-content .country-caption{
+    text-shadow:0 .05cqw .2cqw #04000b,0 0 .45cqw #0b031b;
+  }
+  [data-theme="2015"] .vienna-arriving .broadcast-bottom{z-index:7}
+  [data-theme="2015"] .vienna-arriving .vienna-hosts{transform-origin:50% 0}
+  [data-theme="2015"] .vienna-arriving .vienna-glass{
+    position:absolute;left:9.84375%;top:13.75%;width:53.4375%;height:67.777778%;
+    transform-origin:50% 0;pointer-events:none;z-index:3;opacity:0;
+    border-radius:2.1cqw 0 0 2.1cqw;
+    backdrop-filter:blur(.17cqw);
+    background:linear-gradient(105deg,#03133aa1,#08042ac2 72%,#07021b99);
+    box-shadow:inset 0 .18cqw .07cqw -.04cqw #e6f2ffaf,
+      inset .08cqw 0 .04cqw #d6f4ff87,inset 0 0 0 .05cqw #ecdeff76,
+      0 -.11cqw .5cqw #e1f1ff78;
+  }
+}

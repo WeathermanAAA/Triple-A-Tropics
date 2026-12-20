@@ -37,25 +37,27 @@
 .classic-jury-link .stockholm-white {background:#ffedf2}
 
 .classic-jury-link.vienna-flight {
-  background:#020103; font:500 1em/1 Montserrat,Arial,sans-serif; color:white;
+  background:#020103; font:560 1em/1 LisbonMontserrat,Montserrat,Arial,sans-serif; color:white;
 }
 .classic-jury-link .vienna-label {
   position:absolute; left:0; top:0; display:block; width:max-content;
   transform-origin:left center; white-space:nowrap; text-transform:uppercase;
-  font-size:clamp(16px,4.65cqw,100px); letter-spacing:.012em;
+  font-size:4.1973cqw; letter-spacing:0;will-change:transform,opacity;
   text-shadow:0 1px 5px #15000388;
 }
-.classic-jury-link .vienna-map {position:absolute;inset:0;container-type:size}
-.classic-jury-link .vienna-prism {
-  /* Soft, out-of-focus reflections at the left and right of the lens. */
-  background:
-    radial-gradient(ellipse 8% 14% at 2% 4%,#46b9fe44 44%,transparent 65%),
-    radial-gradient(ellipse 11% 19% at 14% 13%,#6099fe30 42%,transparent 71%),
-    radial-gradient(ellipse 9% 16% at 69% 9%,#e3261642 46%,transparent 76%),
-    radial-gradient(ellipse 12% 21% at 94% 81%,#ffdd003f 41%,transparent 69%),
-    radial-gradient(ellipse 9% 16% at 72% 69%,#fa361327 46%,transparent 69%),
-    radial-gradient(ellipse 9% 16% at 22% 83%,#5863f64a 44%,transparent 72%),
-    radial-gradient(ellipse 10% 18% at 34% 78%,#be45962c 40%,transparent 72%);
+.vienna-map {position:absolute;inset:0;container-type:size;isolation:isolate}
+.vienna-map .vienna-reflection {mix-blend-mode:screen;will-change:transform,opacity}
+#viennaLanding {display:none}
+@media(min-width:651px){
+  [data-theme="2015"] [data-phase="jury"] #viennaLanding:not(:empty){
+    display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  }
+  #viennaLanding canvas {position:absolute;inset:0;width:100%;height:100%}
+  #viennaLanding .vienna-reflection {animation:vienna-drift ease-in-out infinite alternate}
+}
+@keyframes vienna-drift {
+  from {translate:0 0}
+  to {translate:var(--drift-x) var(--drift-y)}
 }
 @media(max-width:650px){
   .classic-jury-link.vienna-flight{
@@ -64,6 +66,6 @@
   .classic-jury-link .vienna-map{
     inset:50% auto auto 50%;width:120%;aspect-ratio:16/9;
     transform:translate(-50%,-50%);
-    mask-image:linear-gradient(transparent,#000 9% 89%,transparent);
+    mask-image:linear-gradient(transparent,#000 3% 94%,transparent);
   }
 }

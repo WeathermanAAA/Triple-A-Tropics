@@ -213,8 +213,10 @@
   // A quarter-degree, equirectangular index map of the Natural Earth 1:10m
   // map subunits. Pixel value 0 is sea; 1..250 are sorted geography keys.
   // Load off the ballot clock. Neither the image nor its decoder owns a cue.
-  let land;
-  if (typeof root.Image==='function') {
+  let land,loading=false;
+  function prepareVienna(){
+    if(loading||typeof root.Image!=='function')return;
+    loading=true;
     const img = new root.Image();
     img.onload = () => {
       const scratch=document.createElement('canvas');
@@ -229,228 +231,56 @@
       catch (error) { if(error.name==='SecurityError')return;throw error; }
       land=new Uint8Array(pixels.length/4);
       for (let i=0;i<land.length;i++) land[i]=pixels[i*4];
+      if(root.requestIdleCallback)root.requestIdleCallback(()=>root.ESCViennaGlobe.prepare(land));
     };
     img.src='backgrounds/vienna-2015-land.png';
   }
 
-  function vienna(host, {voter,mobile}) {
+  function vienna(host,{voter,mobile}){
+    prepareVienna();
     host.classList.add('vienna-flight');
-    const picture=layer(host,'vienna-map');
-    const ctx=plate(picture);
-    const prism=lens(picture,'vienna-prism');
-    const locations=root.ESCLiverpoolV2Geography?.locations || {};
-    const codes=Object.keys(locations).sort();
-    const origin=locations.at || [16.37,48.21];
-    const target=locations[voter.id] || origin;
-    const dest=[origin[0]+((target[0]-origin[0]+540)%360)-180,target[1]];
-    const dx=dest[0]-origin[0], dy=dest[1]-origin[1];
-    const outgoing=layer(picture,'vienna-label'), incoming=layer(picture,'vienna-label');
-    outgoing.textContent='Vienna';
-    incoming.textContent=voter.name;
-    const distance=Math.max(Math.abs(dx)/16,Math.abs(dy)/12,1);
-    const stayEast=dx<0 && voter.name.length<=9;
-    const at=codes.indexOf('at')+1, to=codes.indexOf(voter.id)+1;
-
-    // The Vienna title follows the host marker rather than the camera
-    // midpoint. Its bounding box was tracked every two frames from
-    // 108.32 to 109.96 in vienna-opening. The landing framing is from
-    // the Montenegro inset at 16.80. Keep both anchors on the globe.
-    const zoomTrack=[0,1,200,.94,440,.83,680,.71,920,.59,1160,.50,1400,.44,1640,.405];
-    const xTrack=[0,740,360,729,680,723,1080,724,1400,730,1640,738];
-    const yTrack=[0,343,200,330,440,305,680,279,920,257,1160,239,1400,224,1640,211];
-    const sky=gradient(ctx.createLinearGradient(0,0,1280,0),
-      ['#10345a','#45205a','#640424','#58141c','#64640c']);
-    const rim=gradient(ctx.createLinearGradient(0,0,1280,0),
-      ['#4fdbff','#cb65ff','#ff143d','#ff4542','#fffd2a']);
-    const shine=gradient(ctx.createLinearGradient(0,0,1280,0),
-      ['#aeedff','#f3caff','#ffcddd','#ffd0a8','#fff8b1']);
-    // Reuse a single luminous core at each lit grid point. Painting
-    // individual shadowBlur passes on a full-size map stalls the camera.
-    const star=document.createElement('canvas');star.width=star.height=24;
-    const brush=star.getContext('2d');
-    if(brush.createRadialGradient) {
-      brush.fillStyle=gradient(brush.createRadialGradient(12,12,0,12,12,12),
-        ['#fff','#fff9','#ffe0ff33','#ffd4eb13','#ffc4ec00']);
-      brush.fillRect(0,0,24,24);
-    }
-    function halo(x,y,r,colour) {
-      if (!ctx.createRadialGradient) return;
-      ctx.fillStyle=gradient(ctx.createRadialGradient(x,y,0,x,y,r),[colour,colour+'38',colour+'00']);
-      ctx.fillRect(x-r,y-r,r*2,r*2);
-    }
-    function title(label,x,y,scale,opacity,right=false) {
-      const s=Math.min(scale,(mobile?12:17)/Math.max(label.textContent.length,1));
-      label.style.transformOrigin=right?'right center':'left center';
-      label.style.transform='translate3d('+(x/12.8)+'cqw,'+(y/7.2)+'cqh,0) translate('+
-        (right?'-100%':'0%')+',-50%) scale('+s+')';
-      label.style.opacity=clamp(opacity);
-    }
-    return t => {
-      const approach=ease(t,1580,3170), focus=1-ease(t,1530,2130);
-      prism(.65+.24*approach,.51-.03*approach,.5-.018*focus,1.02+focus*.12);
-      const zoom=track(t,zoomTrack)*focus+.34/distance*(1-focus);
-      const sx=mix(66*zoom,39,approach), sy=mix(47*zoom,26,approach);
-      const cx=mix(track(t,xTrack),stayEast?752:1094,approach), cy=mix(track(t,yTrack),608,approach);
-      const lon=origin[0]+dx*approach, lat=origin[1]+dy*approach;
-      // Horizon and projection share a common centre, including over
-      // the antimeridian. Shallow arcs at the rim turn into a steep
-      // perspective grid in the foreground.
-      const horizon=mix(mix(116,151,ease(t,0,1640)),314,approach);
-      const bend=mix(.000264,.00012,approach);
-      const bow=x=>(x-cx)**2*bend;
-      const perspective=d=>1/Math.max(.4,1-d/526);
-      function project(x,y) {
-        const depth=(lat-y)*sy,p=perspective(depth);
-        const px=cx+(x-lon)*sx*p;
-        return [px,cy+depth*p+bow(px)];
-      }
-      ctx.globalAlpha=1;
-      ctx.fillStyle='#030105';ctx.fillRect(0,0,1280,720);
-      ctx.beginPath();
-      ctx.moveTo(0,horizon+bow(0));
-      for(let x=16;x<=1280;x+=16)ctx.lineTo(x,horizon+bow(x));
-      ctx.lineTo(1280,720);ctx.lineTo(0,720);ctx.closePath();
-      ctx.fillStyle=sky;ctx.fill();
-      const body=gradient(ctx.createLinearGradient(0,horizon,0,720),
-        ['#0001','#0006','#000c']);
-      ctx.fillStyle=body;ctx.fill();
-      ctx.save();ctx.clip();
-
-      // Nested grids keep the same dots as the camera recedes. Fade
-      // the fine samples to zero before dropping to the coarser level.
-      const density=Math.max(1,15/sx);
-      const step=2**Math.floor(Math.log2(density));
-      const fine=1-ease(density,step,2*step);
-      const aligned=n=>Math.floor(n/step)*step;
-      const departing=1-ease(t,1550,2140), arriving=ease(t,1480,2260);
-      const north=Math.max(0,aligned((90-lat-660/sy)*4));
-      const south=Math.min(720,(90-lat+300/sy)*4);
-      const zero=(lon+180)*4;
-      ctx.fillStyle=shine;
-      ctx.beginPath();
-      if (land) for (let row=north;row<south;row+=step) {
-        const depth=(lat-90+row/4)*sy,p=perspective(depth);
-        const y=cy+depth*p;
-        if (y>740 || y<horizon-12) continue;
-        const delta=sx*p*.25, east=zero+Math.min(720,(1290-cx)/delta);
-        const small=delta*step, tall=sy*p*p*.25*step;
-        const first=aligned(zero-Math.min(720,(cx+10)/delta));
-        for (let col=first;col<east;col+=step) {
-          const offset=row*1440+((col%1440+1440)%1440), code=land[offset];
-          const x=cx+(col-zero)*delta, yy=y+bow(x);
-          if (yy>735)continue;
-          // Linear contours at the four edge midpoints remove the
-          // raster staircase around the Adriatic and Mediterranean.
-          if(step===1) {
-            const mask=!!code | (!!land[offset+1]<<1) |
-              (!!land[offset+1441]<<2) | (!!land[offset+1440]<<3);
-            if(mask&&mask!==15) {
-              const left=yy, right=y+bow(x+small), mid=y+bow(x+small*.5);
-              if(mask===3||mask===12) {
-                ctx.moveTo(x,left+tall*.5);ctx.lineTo(x+small,right+tall*.5);
-              } else if(mask===6||mask===9) {
-                ctx.moveTo(x+small*.5,mid);ctx.lineTo(x+small*.5,mid+tall);
-              } else {
-                const side=mask===1||mask===8||mask===7||mask===14;
-                ctx.moveTo(side?x:x+small,(side?left:right)+tall*.5);
-                ctx.lineTo(x+small*.5,mid+(mask===1||mask===2||mask>=13?0:tall));
-              }
-            }
-          }
-          if (!code) continue;
-          const twinkle=((offset*32719)%511)/511;
-          const light=code===at ? departing : code===to ? arriving : 0;
-          const size=Math.min(4,(.8+1.9*twinkle)*p);
-          const level=((col|row)&step)?fine:1;
-          if(light>0) {
-            ctx.globalAlpha=light*.22*level;
-            ctx.fillStyle=rim;
-            ctx.fillRect(x-small*.51,yy-tall*.51,small*1.02,tall*1.02);
-            ctx.fillStyle=shine;
-          }
-          ctx.globalAlpha=(.2+.75*twinkle)*level;
-          ctx.fillRect(x-size*.5,yy-size*.5,size,size);
-          if(twinkle>.70&&size>1.3)ctx.drawImage(star,x-size*2,yy-size*2,size*4,size*4);
-        }
-      }
-      ctx.globalAlpha=fine*.43;ctx.strokeStyle=rim;ctx.lineWidth=1.05;ctx.stroke();
-      ctx.restore();
-      ctx.globalCompositeOperation='lighter';
-      ctx.beginPath();ctx.moveTo(0,horizon+bow(0));
-      for(let x=16;x<=1280;x+=16)ctx.lineTo(x,horizon+bow(x));
-      ctx.strokeStyle=rim;
-      for(const w of [22,9,2]) {
-        ctx.lineWidth=w;ctx.globalAlpha=w===2 ? .47 : .085;ctx.stroke();
-      }
-      for(let i=0;i<17;i++) {
-        const x=i*80;
-        ctx.globalAlpha=.54;
-        halo(x,horizon+bow(x),127,['#158dff','#af45ff','#fd0223','#ff3913','#ecf907'][Math.floor(i*.291)]);
-      }
-      const [fromX,fromY]=project(...origin),[toX,toY]=project(...dest);
-      const head=ease(t,1200,2210);
-      const height=Math.min(323,Math.hypot(toX-fromX,toY-fromY)*.74);
-      const arc=u=>[mix(fromX,toX,u),mix(fromY,toY,u)-Math.sin(u*Math.PI)*height];
-      const tail=1-ease(t,2790,3190);
-      ctx.globalAlpha=tail;
-      if(t>1200&&tail>0) {
-        ctx.beginPath();ctx.moveTo(fromX,fromY);
-        for(let j=1;j<=64;j++)ctx.lineTo(...arc(head*j/64));
-        ctx.strokeStyle='#ff947b';ctx.lineWidth=2;ctx.stroke();
-        // Rays of red particles issue from both cities before the line
-        // reaches its destination. Keep the dots tied to the endpoints.
-        for(let j=0;j<44;j++) {
-          const k=((j*.618+t*.0005)%1)*head*.45;
-          ctx.globalAlpha=(1-k*2)*tail*head;
-          for(const u of [k,1-k]) {
-            const [x,y]=arc(u);
-            ctx.drawImage(star,x-6,y-6,12,12);
-          }
-        }
-        halo(...arc(head),38,'#ff903e');
-      }
-      ctx.globalAlpha=1-ease(t,1910,2360);
-      halo(fromX,fromY,73,'#ff2046');
-      ctx.globalAlpha=ease(t,1210,1600);
-      halo(toX,toY,61,'#ff983e');
-      ctx.globalAlpha=1;
-      ctx.globalCompositeOperation='source-over';
-      const scale=track(t,zoomTrack);
-      title(outgoing,fromX+38*scale,fromY,scale,1-ease(t,1600,2120));
-      const close=Math.abs(dx)+Math.abs(dy)<3;
-      const arrival=close ? ease(t,2080,2450) : ease(t,1370,1650);
-      title(incoming,stayEast?toX+25:toX-38,toY,mix(.46,.55,approach),
-        arrival*(1-ease(t,3080,3550)),!stayEast);
-      host.style.opacity=1-ease(t,3200,3600);
-    };
+    const picture=layer(host,'vienna-map'),ctx=plate(picture);
+    const canvas=picture.children[0];
+    ctx.setTransform(canvas.width/953,0,0,canvas.height/536,0,0);
+    return root.ESCViennaGlobe.create({voter,mobile,host,picture,ctx,land:()=>land,layer});
   }
 
   const shots=Object.freeze({
     '2009': {render:moscow,cut:800,duration:1600},
     '2010': {render:oslo,cut:360,duration:800},
-    '2015': {render:vienna,cut:3200,duration:3600},
+    '2015': {render:vienna,cut:6320,duration:7760,mobileDuration:6720},
     '2016': {render:stockholm,cut:320,duration:1050}
   });
   const has=theme=>Object.hasOwn(shots,theme);
   async function play(options) {
     const {theme,stage,clock,handoff}=options;
     if (!has(theme)||clock.reduced) return handoff()!==false;
-    const {render,cut,duration}=shots[theme];
+    const {render,cut,mobileDuration}=shots[theme];
+    const duration=options.mobile&&mobileDuration||shots[theme].duration;
     const host=layer(stage,'jury-link classic-jury-link');
     host.setAttribute('aria-hidden','true');
     try {
       const paint=render(host,options);
       let switched=false, valid=true;
-      return await clock.animate(host,[],{duration,commitStyles:false,onFrame(t) {
+      const completed=await clock.animate(host,[],{duration,commitStyles:false,onFrame(t) {
         paint(t);
         if (!switched && t>=cut) {
           switched=true;
           valid=handoff()!==false;
         }
-      }}) && valid;
+      }});
+      // Keep the voting country's horizon behind the studio. Move the
+      // existing canvas only on success, never on reset or a cancelled cut.
+      if(theme==='2015'&&!options.mobile&&completed&&valid&&host.isConnected){
+        const landing=document.getElementById('viennaLanding');
+        host.querySelectorAll('.vienna-label').forEach(label=>label.remove());
+        landing.replaceChildren(host.querySelector('.vienna-map'));
+        document.getElementById('viennaBackground').pause?.();
+      }
+      return completed&&valid;
     } finally {
       host.remove();
     }
   }
-  root.ESCClassicLinks=Object.freeze({has,play});
+  root.ESCClassicLinks=Object.freeze({has,play,prepareVienna});
 })(typeof window==='undefined'?globalThis:window);

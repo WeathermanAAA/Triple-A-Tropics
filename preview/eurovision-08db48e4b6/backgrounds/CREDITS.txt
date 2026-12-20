@@ -804,3 +804,13 @@ tools/make-copenhagen-globe.py. The locations use the existing capital
 catalogue. The title uses the bundled Montserrat-Lisbon.ttf (SIL OFL).
 https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-coastline/
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/
+
+Vienna 2015 globe and studio handoff
+ORF / EBU, Eurovision Song Contest 2015 Grand Final, Malta at 02:58:48.
+https://www.youtube.com/watch?v=hQETFB4jV_A&t=10728s
+The simulator draws the globe, lights and glass from code. It uses the
+Natural Earth index map credited above, the public domain coastlines in
+../copenhagen-earth.js and the simulator's capital coordinates. The
+lettering uses the bundled Montserrat face (SIL Open Font License).
+The studio uses the existing silent Vienna hosts crop credited above.
+The full Malta sequence served as a timing and framing reference only.
