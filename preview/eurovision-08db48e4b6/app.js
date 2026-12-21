@@ -141,7 +141,7 @@
       if(!img.dataset.native)img.src=themedFlagSource(theme,img.dataset.country);
     });
     if(contest)syncEntryPhoto();
-    if(theme==='2013'&&!isMobile()&&!reduced)for(const id of ['malmoCrystalTexture','malmoRowErase','malmoRowReturn','malmoPlateCrystal']){const image=$(id);if(typeof image.decode==='function')image.decode().catch(()=>{});}
+    if(theme==='2013'&&!reduced)for(const id of ['malmoRowErase','malmoRowReturn','malmoRowEraseMask','malmoRowReturnMask','malmoPlateCrystal']){const image=$(id);if(typeof image.decode==='function')image.decode().catch(()=>{});}
     if(theme==='2022'&&!reduced){prepareTurinCountry();if(!isMobile())prepareTurinWaves();}
     if(theme==='2013'&&!isMobile()&&!reduced)malmo.prepareCrystal($('malmoCrystalTexture'));
     rows.forEach((row,id)=>{const tile=row.querySelector('.award-tile');(rowAwardThemes.has(theme)?row:row.querySelector('.flag-slot')).append(tile);rotterdamCard(row,theme==='2021');const label=countryLabel(byId(id));window.ESCScoreLettering.set(row.querySelector('.country-name'),label);row.querySelector('.award-fill').dataset.label=label;});
@@ -315,7 +315,7 @@
       const covered=id==='viennaBackground'&&$('viennaLanding').children.length>0;
       const visible=selected===theme&&!narrow&&!covered&&(id==='bv2Hosts'?
         phase==='jury'&&['expanding','board'].includes($('broadcast').dataset.bv2View)&&$('broadcast').dataset.bv2Solo!=='true':id==='mv2Hosts'?
-        phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.mv2View):id==='malmoBackground'?true:id==='malmoHosts'?phase==='jury'&&['intro','crystal'].includes($('broadcast').dataset.malmoView):id.endsWith('PublicHosts')?phase==='public':id==='turinBackground'||id==='telavivBackground'||id==='kyivBackground'||id==='bakuBackground'||id==='lisbonBackground'||id==='osloBackground'||id==='stockholmBackground'||(id==='bakuHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.bakuView):hostInset?phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.broadcastView):id==='dusseldorfBackground'||(id==='osloHosts'?phase==='jury'&&['intro','plates'].includes($('broadcast').dataset.osloView):id==='dusseldorfHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.dusseldorfView):(publicBackdrop?phase!=='jury':phase==='jury'))));
+        phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.mv2View):id==='malmoBackground'?true:id==='malmoHosts'?phase==='jury'&&['intro','crystal'].includes($('broadcast').dataset.malmoView)&&$('broadcast').dataset.malmoComposite!=='true':id.endsWith('PublicHosts')?phase==='public':id==='turinBackground'||id==='telavivBackground'||id==='kyivBackground'||id==='bakuBackground'||id==='lisbonBackground'||id==='osloBackground'||id==='stockholmBackground'||(id==='bakuHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.bakuView):hostInset?phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.broadcastView):id==='dusseldorfBackground'||(id==='osloHosts'?phase==='jury'&&['intro','plates'].includes($('broadcast').dataset.osloView):id==='dusseldorfHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.dusseldorfView):(publicBackdrop?phase!=='jury':phase==='jury'))));
       // Ambient loops are independent of the voting clock. Presenter inserts
       // still pause and change speed with the reveal they belong to.
       if(visible&&!reduced&&(ambient||(playing||busy)&&!motion.paused)){
@@ -892,7 +892,7 @@
 
   function clearMalmoInset() {
     $('broadcast').dataset.malmoView='full';delete $('broadcast').dataset.malmoComposite;$('malmoInset').replaceChildren();
-    $('malmoHosts').style.clipPath='';$('malmoHostLabel').style.clipPath='';$('malmoHostLabel').style.opacity='';
+    $('malmoHosts').style.visibility='';$('malmoHosts').style.clipPath='';$('malmoHostLabel').style.clipPath='';$('malmoHostLabel').style.opacity='';
     $('scoreboard').style.transform='';$('scoreboard').style.opacity='';
     rows.forEach(row=>{row.style.opacity='';row.style.clipPath='';});
     $('scoreboard').querySelectorAll('.malmo-rank-echo').forEach(el=>el.remove());
@@ -930,8 +930,23 @@
       // A slow decode must not let the video run ahead of its first glass frame.
       if(!reduced)await malmo.prepareCrystal($('malmoCrystalTexture'));
       if(token!==runToken)return false;
-      $('broadcast').dataset.malmoView='intro';$('malmoHosts').currentTime=t.presenterOffset;syncBackdrop();
-      if(!await clock.wait(t.intro)||token!==runToken)return false;
+      const texture=$('malmoCrystalTexture'),composite=malmo.isCrystalAtlas(texture)&&!reduced;
+      const crystal=document.createElement('canvas'),ctx=crystal.getContext('2d');
+      crystal.dataset.composite=String(composite);crystal.width=composite?602:600;crystal.height=composite?550:434;
+      const hosts=$('malmoHosts');
+      $('broadcast').dataset.malmoView='intro';hosts.currentTime=t.presenterOffset;syncBackdrop();
+      // Present the 600×434 insert in exactly the first glass cell. Keeping
+      // a second video layer on screen can throttle the entire wipe to 30 Hz.
+      const drawLead=()=>{
+        if(hosts.readyState<2||hosts.seeking)return;
+        ctx.drawImage(hosts,1,6,600,434);
+        if(!hosts.style.visibility)hosts.style.visibility='hidden';
+      };
+      if(composite){
+        crystal.className='malmo-lead';
+        $('malmoInset').append(crystal);
+        if(!await clock.animate(crystal,[{opacity:1},{opacity:1}],{duration:t.intro,onFrame:drawLead,commitStyles:false})||token!==runToken)return false;
+      }else if(!await clock.wait(t.intro)||token!==runToken)return false;
       const list=document.createElement('div');list.className='malmo-list';const targets=new Map();
       for(const [id,p] of awards){
         const row=document.createElement('div');row.className='malmo-list-row';row.dataset.country=id;row.style.opacity='1';
@@ -941,20 +956,26 @@
         const name=document.createElement('span');name.className='malmo-list-name';window.ESCScoreLettering.set(name,countryLabel(byId(id)));
         content.append(flagBox,name);row.append(badge,content);list.append(row);targets.set(id,{row,badge,content});
       }
-      const texture=$('malmoCrystalTexture'),composite=malmo.isCrystalAtlas(texture)&&!reduced;
-      const crystal=document.createElement('canvas');crystal.className='malmo-crystal';crystal.dataset.composite=String(composite);crystal.width=composite?602:600;crystal.height=composite?550:434;
-      $('malmoInset').append(list,crystal);$('broadcast').dataset.malmoView='crystal';
-      const ctx=crystal.getContext('2d'),material=composite?texture:null;
+      crystal.className='malmo-crystal';
+      if(!composite)$('malmoInset').append(crystal);
+      $('malmoInset').append(list);$('broadcast').dataset.malmoView='crystal';
       const boxes=new Map(awards.map(([id,p])=>[id,{start:$('pointsTray').children[points.indexOf(p)].getBoundingClientRect(),end:targets.get(id).badge.getBoundingClientRect()}]));
       // The crystal and the seven independently scheduled flights use the same
       // cancellable clock. Stationary badges never inherit the label fade.
       const wipe=clock.animate(crystal,[{opacity:1},{opacity:1}],{duration:t.crystal+t.crystalDelay,easing:'linear',onFrame:ms=>{
         const q=reduced?1:(ms-t.crystalDelay)/t.crystal;
-        malmo.drawCrystal(ctx,q,crystal.width,crystal.height,material);
+        if(composite&&q<0){drawLead();return;}
+        malmo.drawCrystal(ctx,q,crystal.width,crystal.height,composite?texture:null);
         // The optical surface contains no numbers or point faces. Live tiles
         // remain visible on their continuous paths throughout the sweep.
-        $('broadcast').dataset.malmoComposite=String(composite&&q>=0&&q<1);
-        const mask=composite&&q>=0?'inset(0 100% 0 0)':malmo.hostClip(q);$('malmoHosts').style.clipPath=mask;$('malmoHostLabel').style.opacity=String(malmo.hostLabelOpacity(q));
+        // Retire the presenter on the very first matching glass frame.
+        const covered=composite&&q>=0&&q<1;
+        if($('broadcast').dataset.malmoComposite!==String(covered)){
+          $('broadcast').dataset.malmoComposite=String(covered);
+          if(covered){hosts.style.visibility='hidden';syncBackdrop();}
+        }
+        if(!composite)$('malmoHosts').style.clipPath=malmo.hostClip(q);
+        $('malmoHostLabel').style.opacity=String(malmo.hostLabelOpacity(q));
       }}).then(done=>{crystal.remove();if(done&&token===runToken){$('broadcast').dataset.malmoView='list';syncBackdrop();}return done;});
       const flights=awards.map(async([id,p])=>{
         const {badge,content}=targets.get(id),chip=$('pointsTray').children[points.indexOf(p)],schedule=malmo.smallSchedule(p);
@@ -1004,7 +1025,10 @@
   }
 
   async function malmoRowWipe(row,clock,token,opening=false) {
-    const body=row.querySelector('.row-body'),crystal=document.createElement('canvas'),t=malmo.timing;
+    const body=row.querySelector('.row-body'),slot=row.querySelector('.flag-slot'),t=malmo.timing;
+    const fraction=slot.getBoundingClientRect().width/row.getBoundingClientRect().width||45/294;
+    const crystal=document.createElement('canvas');
+    crystal.dataset.wipe=opening?'return':'erase';
     crystal.className='malmo-row-crystal';crystal.width=588;crystal.height=72;row.append(crystal);
     const ctx=crystal.getContext('2d'),texture=$(opening?'malmoRowReturn':'malmoRowErase');
     const name=row.querySelector('.country-name'),plate=row.querySelector('.award-tile');
@@ -1015,32 +1039,60 @@
     ink.className='score-total';ink.textContent=total.textContent;ink.dataset.digits=total.dataset.digits;
     counter.append(ink);row.append(counter);total.style.opacity='0';
     counter.style.opacity=String(malmo.totalOpacity(0,opening));
-    const slot=row.querySelector('.flag-slot'),fraction=slot.getBoundingClientRect().width/row.getBoundingClientRect().width;
-    const frames=malmo.rowWipeFrames(opening,fraction||45/294);
+    const sweep=opening?t.reopen:t.collapse;
+    const duration=opening?Math.max(sweep,t.returnReflection+t.plateCrystal):sweep;
+    let reflection,light;
     if(opening)row.querySelector('.award-fill').style.opacity='.30';
-    const reflection=async()=>{
-      if(!opening)return true;
-      if(!await clock.wait(t.returnReflection)||token!==runToken)return false;
-      const light=document.createElement('canvas');light.className='malmo-plate-crystal';light.width=104;light.height=80;row.querySelector('.award-tile').append(light);
-      const ctx=light.getContext('2d'),texture=$('malmoPlateCrystal');
-      const done=await clock.animate(light,[{opacity:1},{opacity:1}],{duration:t.plateCrystal,easing:'linear',onFrame:ms=>malmo.drawPlateCrystal(ctx,reduced?1:ms/t.plateCrystal,104,80,texture)});
-      light.remove();return done&&token===runToken;
-    };
-    const done=await Promise.all([reflection(),
-      clock.animate(body,frames.body,{duration:opening?t.reopen:t.collapse,easing:'linear'}),
-      clock.animate(slot,frames.flag,{duration:opening?t.reopen:t.collapse,easing:'linear'}),
-      clock.animate(crystal,[{opacity:1},{opacity:1}],{duration:opening?t.reopen:t.collapse,easing:'linear',onFrame:ms=>{
-        const p=reduced?1:ms/(opening?t.reopen:t.collapse);
-        Object.assign(body.style,malmo.rowSurfaceMask(p,opening));
-        Object.assign(slot.style,malmo.rowSurfaceMask(p,opening,fraction||45/294));
-        malmo.drawRowCrystal(ctx,p,588,72,texture,opening);
-        counter.style.opacity=String(malmo.totalOpacity(p,opening));
-        name.style.opacity=String(malmo.rowInkOpacity(p,opening));
-        plate.style.color=`rgba(233,255,255,${malmo.rowInkOpacity(p,opening,true)})`;plate.style.textShadow='none';
-      }})
-    ]);crystal.remove();counter.remove();total.style.opacity='';name.style.opacity='';plate.style.color='';plate.style.textShadow='';return !done.includes(false)&&token===runToken;
+    // Keep both live surfaces on the same matte cell. Only the position
+    // changes mid-sweep. Never tween a second clip across the last frame.
+    for(const surface of [body,slot]){
+      surface.style.clipPath='inset(0)';
+      Object.assign(surface.style,malmo.rowSurfaceMask(0,opening,surface===slot?fraction:1));
+    }
+    plate.style.textShadow='none';
+    let lastImage,settled=false;
+    const done=await clock.animate(crystal,[{opacity:1},{opacity:1}],{
+      duration,easing:'linear',commitStyles:false,onFrame:elapsed=>{
+        const ms=reduced?duration:elapsed;
+        if(!settled){
+          const p=Math.min(1,ms/sweep);
+          const mask=malmo.rowSurfaceMask(p,opening);
+          if(lastImage!==mask.maskImage){
+            body.style.maskImage=slot.style.maskImage=lastImage=mask.maskImage;
+          }
+          body.style.maskPosition=mask.maskPosition;
+          slot.style.maskPosition=malmo.rowSurfaceMask(p,opening,fraction).maskPosition;
+          malmo.drawRowCrystal(ctx,p,588,72,texture,opening);
+          counter.style.opacity=String(malmo.totalOpacity(p,opening));
+          if(!opening){
+            name.style.opacity=String(malmo.rowInkOpacity(p,false));
+            plate.style.color=`rgba(233,255,255,${malmo.rowInkOpacity(p,false,true)})`;
+          }
+          if(p===1){
+            settled=true;
+            // Park the old row invisibly during the rank handoff. On return,
+            // leave live text in place while the last reflection clears.
+            body.style.clipPath=slot.style.clipPath=opening?'inset(0 0% 0 0)':'inset(0 0 0 100%)';
+            for(const surface of [body,slot]){
+              surface.style.maskImage=surface.style.maskPosition=surface.style.maskSize=surface.style.maskRepeat='';
+            }
+          }
+        }
+        if(opening&&ms>=t.returnReflection&&ms<duration){
+          if(!reflection){
+            light=document.createElement('canvas');
+            light.className='malmo-plate-crystal';light.width=104;light.height=80;plate.append(light);
+            reflection=light.getContext('2d');
+          }
+          malmo.drawPlateCrystal(reflection,(ms-t.returnReflection)/t.plateCrystal,104,80,$('malmoPlateCrystal'));
+        }
+      }
+    });
+    crystal.remove();counter.remove();light?.remove();
+    total.style.opacity='';name.style.opacity='';plate.style.color='';plate.style.textShadow='';
+    return done&&token===runToken;
   }
-  async function malmoReorder(id,clock,token) {
+  async function malmoReorder(id,amount,clock,token) {
     const next=ranked(),from=order.findIndex(c=>c.id===id),to=next.findIndex(c=>c.id===id),row=rows.get(id),t=malmo.timing;
     if(from===to){
       order=next;layout();
@@ -1048,30 +1100,29 @@
       // the rebuilt rows. Keep the point face lit until the whole jury ends.
       return await clock.animate(row.querySelector('.award-fill'),[{opacity:1},{opacity:.30}],{duration:t.fill,easing:'ease-out'})&&token===runToken;
     }
-    if(!await malmoRowWipe(row,clock,token))return false;
-    if(!await clock.wait(t.rankSettle)||token!==runToken)return false;
-    // Start each strip from the vacated slot outward while the awarded
-    // plate is hidden. A boundary row exits and enters on opposite edges.
+    // Register the ripple alongside the erase. SVT's first strip starts
+    // moving under the last facets, one source frame ahead of its neighbour.
     const mobile=isMobile(),changes=next.flatMap((c,index)=>{
       const previous=order.findIndex(o=>o.id===c.id);
       return c.id!==id&&previous!==index?[{c,previous,index}]:[];
     });
-    const moves=[],echoes=[],slots=track.geometry.rowsPerColumn;
+    const moves=[malmoRowWipe(row,clock,token)],echoes=[],slots=track.geometry.rowsPerColumn;
     for(const {c,previous,index} of changes){
       const moving=rows.get(c.id),delay=malmo.rankDelay(from,to,previous);
-      const timing={duration:t.rank,delay,easing:'linear'};
+      const timing={duration:t.rank,delay:t.rankStart+delay,easing:'linear',commitStyles:false};
       if(!mobile&&Math.floor(previous/slots)!==Math.floor(index/slots)){
         const echo=moving.cloneNode(true);echo.classList.add('malmo-rank-echo');echo.setAttribute('aria-hidden','true');
-        const incoming=malmo.rankEntryFrames(track,previous,index);
+        const incoming=malmo.rankEntryFrames(track,previous,index,amount);
         echo.style.transform=track.transformAt(index);echo.style.clipPath=incoming[0].clipPath;
         $('scoreboard').append(echo);echoes.push(echo);
         moves.push(clock.animate(echo,incoming,timing));
-        moves.push(clock.animate(moving,malmo.rankExitFrames(track,previous,index),{...timing,delay:delay+t.rankStagger}));
-      }else moves.push(clock.animate(moving,malmo.rankFrames(track,previous,index,mobile),timing));
+        moves.push(clock.animate(moving,malmo.rankExitFrames(track,previous,index,amount),timing));
+      }else moves.push(clock.animate(moving,malmo.rankFrames(track,previous,index,mobile,amount),timing));
     }
     const done=await Promise.all(moves);
     if(done.includes(false)||token!==runToken){echoes.forEach(el=>el.remove());return false;}
     order=next;layout();changes.forEach(({c})=>{rows.get(c.id).style.clipPath='inset(0)';});echoes.forEach(el=>el.remove());
+    focusAward(id);
     return malmoRowWipe(row,clock,token,true);
   }
   async function performMalmo(event,token,clock) {
@@ -1094,8 +1145,8 @@
     if((await Promise.all([flight,arrival])).includes(false)||token!==runToken)return;
     malmoLand(id,amount,false);
     if(!await lisbonCount(id,amount,clock,token,t.count)||token!==runToken)return;
-    if(!await clock.wait(t.read)||token!==runToken)return;if(amount===12)juryCount++;
-    if(!await malmoReorder(id,clock,token))return;focusAward(id);
+    if(!await clock.wait(t.read[amount])||token!==runToken)return;if(amount===12)juryCount++;
+    if(!await malmoReorder(id,amount,clock,token))return;
     if(!await clock.wait(t.hold)||token!==runToken)return;
     if(amount===12){if(!await retireJuryAwards(clock,token,t.retire,true))return;}else malmoNext(amount===8?10:12);
     setStatus(`${voter.name} · ${amount} points to ${byId(id).name} · ${amount===12?`${juryCount}/${contest.voters.length} juries`:`${amount===8?10:12} points next`}`);

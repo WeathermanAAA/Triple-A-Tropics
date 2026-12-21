@@ -9,8 +9,8 @@
   // Short reading pauses replace presenter dialogue; manual N holds stay separate.
   const timing=Object.freeze({intro:560,presenterOffset:0,presenterRate:1,crystalDelay:160,crystal:720,crystalBlend:40,
     smallFlight:680,smallRead:760,labelStart:680,labelStagger:80,listIn:440,glint:325,plateCrystal:800,
-    expandOut:240,expandIn:1200,rankStagger:40,flight:560,fill:200,count:400,read:760,anticipation:240,
-    collapse:880,rankSettle:80,rank:640,reopen:1360,returnReflection:1040,hold:600,retire:400,
+    expandOut:240,expandIn:1200,rankStagger:40,flight:560,fill:200,count:400,read:Object.freeze({8:640,10:680,12:720}),anticipation:240,
+    collapse:880,rankStart:720,rank:640,reopen:1360,returnReflection:1040,hold:600,retire:400,
     easing:'cubic-bezier(.36,0,.38,1)'});
   // Every point was tracked at40ms source intervals. The 80ms source cascade
   // and individual X/Y ease curves run on the same source-time clock as the crystal.
@@ -83,13 +83,22 @@
   function anticipationFrames(amount){return glintFrames(amount,false);}
   function plateGlintFrames(amount){return glintFrames(amount,true);}
   function travelDuration(){return timing.rank;}
-  // Interpolate the last subpixel of travel between rounded 25 fps samples.
-  const rankProgress=[0,0,0,0,0,.027027,.081081,.162162,.27027,.432432,.648649,.783784,.891892,.945946,.972973,.9926,1];
-  function rankFrames(track,from,to,mobile=false){
+  // First displaced label, measured every 40 ms from +720 ms of erase.
+  // Normalize the tracked subpixel centres to the actual pitch of the board.
+  // The twelve accelerates a little sooner. Both sides of a column crossing
+  // must sample exactly the same trajectory as their neighbours.
+  const rankProgress=[0,0,0,.10,.41,1.28,2.82,5.52,9.91,16.22,23.84,29.13,32.67,34.75,35.97,36.40,36.68];
+  const twelveProgress=[0,0,0,.24,.80,1.95,4.10,7.48,12.76,20.33,26.76,31.07,33.85,35.49,36.24,36.54,36.72];
+  function glide(samples){
+    return Array.from({length:65},(_,i)=>measuredProgress(samples,i/64)/samples.at(-1));
+  }
+  const regularGlide=glide(rankProgress),twelveGlide=glide(twelveProgress);
+  const rankPath=amount=>amount===12?twelveGlide:regularGlide;
+  function rankFrames(track,from,to,mobile=false,amount=8){
     const old=track.transformAt(from,mobile),next=track.transformAt(to,mobile);
     const a=old.match(/-?[\d.]+/g).map(Number),b=next.match(/-?[\d.]+/g).map(Number);
-    return Array.from({length:65},(_,i)=>{const p=measuredProgress(rankProgress,i/64);
-      return {offset:i/64,transform:i===64?next:`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`,clipPath:'inset(0)'};});
+    return rankPath(amount).map((p,i)=>{
+      return {offset:i/64,transform:i===64?next:`translate(${a[0]+(b[0]-a[0])*p}%, ${a[1]+(b[1]-a[1])*p}%)`};});
   }
   // 9603.44 and 9630.80. The midpoint of the glide propagates one
   // row per source frame, beginning with the vacated place. Keep the
@@ -98,17 +107,17 @@
     const count=Math.max(1,Math.abs(from-to)-1);
     return Math.max(0,Math.abs(from-index)-1)*Math.min(timing.rankStagger,840/count);
   }
-  function rankEntryFrames(track,from,to){
+  function rankEntryFrames(track,from,to,amount=8){
     const base=track.transformAt(to),direction=to>from?-1:1,pitch=37/36*100;
-    return Array.from({length:65},(_,i)=>{
-      const remaining=1-measuredProgress(rankProgress,i/64),cut=clamp((remaining*37-1)/36)*100;
+    return rankPath(amount).map((p,i)=>{
+      const remaining=1-p,cut=clamp((remaining*37-1)/36)*100;
       return {offset:i/64,opacity:1,transform:`${base} translateY(${direction*remaining*pitch}%)`,
         clipPath:direction<0?`inset(${cut}% 0 0 0)`:`inset(0 0 ${cut}% 0)`};
     });
   }
-  function rankExitFrames(track,from,to){
+  function rankExitFrames(track,from,to,amount=8){
     const base=track.transformAt(from),direction=to>from?1:-1,pitch=37/36*100;
-    return Array.from({length:65},(_,i)=>{const p=measuredProgress(rankProgress,i/64),cut=clamp((p*37-1)/36)*100;
+    return rankPath(amount).map((p,i)=>{const cut=clamp((p*37-1)/36)*100;
       return {offset:i/64,transform:`${base} translateY(${direction*p*pitch}%)`,clipPath:direction>0?`inset(0 0 ${cut}% 0)`:`inset(${cut}% 0 0 0)`};});
   }
   const panelProfiles=[{"opacity":[0.0,0.0439,0.0741,0.1208,0.1803,0.2499,0.3271,0.4084,0.4985,0.5892,0.6751,0.7734,0.8313,0.8919,0.95,0.9915,1.0],"y":[-33.3333,-27.7778,-22.5694,-18.2292,-15.9722,-13.7153,-11.4583,-9.2014,-6.9444,-4.6875,-2.7778,-2.7778,-2.7778,-1.2153,0.0,0.0,0.0]},{"opacity":[0.0,0.0422,0.0815,0.1315,0.1984,0.2667,0.3419,0.4366,0.532,0.6182,0.6978,0.7743,0.8346,0.889,0.9381,0.9764,1.0],"y":[-33.3333,-22.2222,-20.8912,-18.6053,-16.3194,-14.0336,-11.7477,-9.4618,-7.1759,-5.5556,-5.3819,-3.0961,-0.8102,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.045,0.1057,0.1635,0.206,0.2718,0.3723,0.472,0.5597,0.6382,0.714,0.7773,0.844,0.9095,0.9613,0.9888,1.0],"y":[-33.3333,-22.2222,-21.2963,-18.9815,-16.6667,-14.3519,-12.037,-9.7222,-7.4074,-5.0926,-2.7778,-2.7778,-0.9259,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.054,0.1069,0.1657,0.2383,0.3223,0.4112,0.5104,0.6108,0.6871,0.7326,0.8149,0.8776,0.9208,0.9498,0.97,1.0],"y":[-33.3333,-22.2222,-21.7014,-19.3576,-17.0139,-14.6701,-12.3264,-9.9826,-7.6389,-5.5556,-5.5556,-3.3854,-1.0417,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.0587,0.1083,0.1758,0.268,0.3528,0.4491,0.5481,0.624,0.6858,0.7584,0.8317,0.8923,0.9361,0.9662,0.9878,1.0],"y":[-33.3333,-27.2569,-24.7685,-20.0231,-17.3611,-14.9884,-12.6157,-10.2431,-7.8704,-5.4977,-3.125,-2.7778,-2.7778,-1.5625,0.0,0.0,0.0]},{"opacity":[0.0,0.058,0.1124,0.192,0.2769,0.3752,0.473,0.5525,0.6218,0.6918,0.7415,0.8177,0.869,0.9055,0.9446,0.9752,1.0],"y":[-33.3333,-27.691,-25.2894,-20.7755,-17.7083,-15.3067,-12.9051,-10.5035,-8.1019,-5.7002,-3.2986,-2.7778,-2.7778,-1.6493,0.0,0.0,0.0]},{"opacity":[0.0,0.0669,0.13,0.209,0.2985,0.3813,0.4558,0.5451,0.63,0.6668,0.7643,0.82,0.8625,0.9061,0.9403,0.9636,1.0],"y":[-33.3333,-27.7778,-25.6944,-21.5278,-18.0556,-15.625,-13.1944,-10.7639,-8.3333,-5.9028,-3.4722,-2.7778,-2.7778,-1.7361,0.0,0.0,0.0]},{"opacity":[0.0,0.0704,0.1353,0.2164,0.3081,0.3982,0.4779,0.5612,0.6241,0.7086,0.7644,0.82,0.8641,0.9006,0.9452,0.9768,1.0],"y":[-33.3333,-27.7778,-26.0995,-22.2801,-18.4028,-15.9433,-13.4838,-11.0243,-8.5648,-6.1053,-3.6458,-2.7778,-2.7778,-1.8229,0.0,0.0,0.0]},{"opacity":[0.0,0.0641,0.1303,0.2137,0.2995,0.3807,0.4649,0.5491,0.6267,0.6804,0.7406,0.7935,0.8408,0.8909,0.9343,0.9605,1.0],"y":[-33.3333,-27.7778,-26.5046,-23.0324,-18.75,-16.2616,-13.7731,-11.2847,-8.7963,-6.3079,-5.5556,-4.1088,-2.7778,-1.9097,0.0,0.0,0.0]},{"opacity":[0.0,0.0505,0.1101,0.1908,0.2691,0.3504,0.4501,0.5355,0.5853,0.6587,0.7135,0.7708,0.8299,0.8662,0.9083,0.947,1.0],"y":[-33.3333,-30.5556,-28.8194,-23.7847,-19.0972,-16.5799,-14.0625,-11.5451,-9.0278,-6.5104,-5.5556,-4.2535,-1.7361,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.058,0.1225,0.1975,0.28,0.3698,0.468,0.5363,0.6157,0.6855,0.7445,0.801,0.8477,0.8858,0.9382,0.9801,1.0],"y":[-33.3333,-32.6389,-29.6296,-24.7685,-22.2222,-17.1296,-14.3519,-11.8056,-9.2593,-6.713,-5.5556,-4.3981,-2.7778,-2.0833,0.0,0.0,0.0]},{"opacity":[0.0,0.0432,0.0947,0.1717,0.2513,0.3462,0.4472,0.5367,0.6077,0.6794,0.7464,0.8042,0.8559,0.8875,0.9391,0.982,1.0],"y":[-33.3333,-27.7778,-27.7199,-25.1447,-20.1389,-17.2164,-14.6412,-12.066,-9.4907,-6.9155,-5.5556,-4.5428,-1.9676,0.0,0.0,0.0,0.0]},{"opacity":[0.0,0.042,0.1034,0.1713,0.26,0.3455,0.4286,0.5149,0.6,0.6768,0.743,0.7964,0.843,0.9079,0.97,0.984,1.0],"y":[-33.3333,-33.3333,-30.9028,-26.0417,-22.9167,-18.4028,-14.9306,-12.3264,-9.7222,-7.1181,-5.5556,-4.6875,-2.0833,0.0,0.0,0.0,0.0]}];
@@ -127,47 +136,35 @@
     outgoing:Array.from({length:33},(_,i)=>({offset:i/32,opacity:measuredProgress([1,.901,.711,.499,.273,.067,0],i/32),transform:'none'})),
     incoming:[{opacity:0},{opacity:1}]
   };}
-  // The bar edge follows the crystal, rather than a separate generic wipe.
-  // Erase centres and return trailing-edge positions are sampled from SVT.
-  function rowEdge(p,opening){
-    return opening?clamp((clamp(p)*1040-400)/640):measuredProgress([0,.04,.10,.19,.36,.60,.82,.90,1],p);
+  // Erase and rebuild start under live ink. Ease out of the intact material
+  // in two source frames, then restore the far edge during the final five.
+  function rowTransmission(p,opening){
+    return opening?smooth((clamp(p)*timing.reopen-1160)/200):1-smooth(clamp(p)*timing.collapse/80);
   }
   function rowInkOpacity(p,opening,point=false){return opening?1:1-smooth((clamp(p)*.88-(point?.02:.08))/(point?.18:.32));}
-  function totalOpacity(p,opening){return opening?smooth((p-.08)/.36):1-smooth((p-.22)/.30);}
-  function rowMask(edge,opening,feather=1.35){
-    if(edge<=0)return opening?'linear-gradient(transparent,transparent)':'none';
-    if(edge>=100)return opening?'none':'linear-gradient(transparent,transparent)';
-    return `linear-gradient(90deg,${opening?'#000':'transparent'} ${Math.max(0,edge-feather)}%,${opening?'transparent':'#000'} ${Math.min(100,edge+feather)}%)`;
-  }
-  function rowWipeFrames(opening,flagFraction=45/294){
-    const body=[],flag=[],crystal=[];
-    for(let i=0;i<=60;i++){
-      const p=i/60,edge=rowEdge(p,opening)*100,flagEdge=clamp(edge/100/flagFraction)*100;
-      const clip=opening?`inset(0 ${100-edge}% 0 0)`:`inset(0 0 0 ${edge}%)`;
-      const flagClip=opening?`inset(0 ${100-flagEdge}% 0 0)`:`inset(0 0 0 ${flagEdge}%)`;
-      // Wide clip leaves the soft optical edge to the mask during movement.
-      body.push({offset:p,clipPath:i===60?clip:'inset(0)'});
-      flag.push({offset:p,clipPath:i===60?flagClip:'inset(0)'});
-      crystal.push({offset:p,opacity:Math.min(1,p*10,(1-p)*8)});
-    }
-    return {body,flag,crystal};
-  }
-  // Each padded atlas cell is an optical transmission matte measured from
-  // the broadcast. Align the flag/point slot with the same full-row pixels.
+  function totalOpacity(p,opening){return opening?smooth((p-.08)/.36):1-smooth((clamp(p)*timing.collapse-280)/160);}
+  // The atlas has a gutter between cells. Interpolating mask-position
+  // would sweep unrelated cells across the row, especially at a line wrap.
+  // A full-size second layer adds back the resting surface at the endpoints.
   function rowSurfaceMask(p,opening,fraction=1){
-    const last=opening?136:88,rows=opening?23:15,index=Math.round(clamp(p)*last);
+    const last=opening?136:88,rows=opening?23:15;
+    const index=Math.min(last-1,Math.round(clamp(p)*last));
     const width=294*Math.max(.01,fraction),height=rows*38;
+    const fill=rowTransmission(p,opening);
+    const image=`url("backgrounds/malmo-2013-row-${opening?'return':'erase'}-mask.webp")`;
+    const solid=`rgba(0,0,0,${fill})`;
     return {maskImage:p>=1?(opening?'none':'linear-gradient(transparent,transparent)'):
-      `url("backgrounds/malmo-2013-row-${opening?'return':'erase'}-mask.webp")`,
-      maskSize:`${1776/width*100}% ${height/36*100}%`,
-      maskPosition:`${(index%6*296+1)/(1776-width)*100}% ${(Math.floor(index/6)*38+1)/(height-36)*100}%`,maskRepeat:'no-repeat'};
+        fill>0?`${image},linear-gradient(${solid},${solid})`:image,
+      maskSize:`${1776/width*100}% ${height/36*100}%,100% 100%`,
+      maskPosition:`${(index%6*296+1)/(1776-width)*100}% ${(Math.floor(index/6)*38+1)/(height-36)*100}%,0 0`,maskRepeat:'no-repeat'};
   }
   function drawRowCrystal(ctx,p,w,h,texture,opening=false){
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
     if(p<0||p>=1||!texture||texture.naturalWidth!==1788)return;
     const last=opening?136:88,f=clamp(p)*last,a=Math.floor(f),b=Math.min(last,a+1),mix=f-a;
+    const strength=smooth(f/(opening?6:8))*smooth((last-f)/(opening?20:6));
     ctx.save();ctx.globalCompositeOperation='lighter';
-    for(const [index,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){ctx.globalAlpha=alpha;ctx.drawImage(texture,index%6*298+2,Math.floor(index/6)*40+2,294,36,0,0,w,h);}
+    for(const [index,alpha] of [[a,1-mix],[b,mix]])if(alpha>0){ctx.globalAlpha=alpha*strength;ctx.drawImage(texture,index%6*298+2,Math.floor(index/6)*40+2,294,36,0,0,w,h);}
     ctx.restore();
   }
   function drawPlateCrystal(ctx,p,w,h,texture){
@@ -204,7 +201,7 @@
   // Decoding the image alone does not prepare its first canvas draw. A 27MP
   // sprite sheet can trigger a large upload during the first moving frame.
   // Prepare independent visible-frame bitmaps while the theme is idle, so a
-  // playback paint only needs one 602x550 image rather than the whole atlas.
+  // each paint uses at most two 602x550 images from the complete set.
   const crystalFrames=new WeakMap();
   function prepareCrystal(texture,makeBitmap=typeof createImageBitmap==='function'?createImageBitmap:null){
     if(!texture||!makeBitmap)return Promise.resolve(false);
@@ -231,14 +228,16 @@
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
     if(p<0||p>=1)return;
     if(isCrystalAtlas(texture)){
-      // The offline atlas runs at100 source samples per Broadcast second.
-      // Each sample contains only glass; native point
-      // tiles follow their own continuous, clock-synchronized trajectories.
-      const index=Math.round(clamp(p)*72);
-      ctx.save();ctx.globalAlpha=1;
-      const frame=crystalFrames.get(texture)?.frames?.[index];
-      if(frame)ctx.drawImage(frame,0,0,602,550,0,0,w,h);
-      else ctx.drawImage(texture,index%8*606+2,Math.floor(index/8)*554+2,602,550,0,0,w,h);
+      // Blend adjacent glass samples in premultiplied space. Live point
+      // faces are separate, so the numerals never double up between samples.
+      const f=clamp(p)*72,first=Math.floor(f),mix=f-first;
+      const frames=crystalFrames.get(texture)?.frames;
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      for(let i=first;i<=Math.ceil(f);i++){
+        ctx.globalAlpha=i===first?1-mix:mix;
+        if(frames)ctx.drawImage(frames[i],0,0,602,550,0,0,w,h);
+        else ctx.drawImage(texture,i%8*606+2,Math.floor(i/8)*554+2,602,550,0,0,w,h);
+      }
       ctx.restore();return;
     }
     if(p===0)return;
@@ -260,5 +259,5 @@
       }else{ctx.fillStyle=`hsl(${186+indexes[0]%44} 35% ${68+indexes[0]%29}%)`;ctx.fill();}
     }
   }
-  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,arrivalFrames,smallFlightFrames,anticipationFrames,plateGlintFrames,travelDuration,rankFrames,rankDelay,rankEntryFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowEdge,totalOpacity,rowInkOpacity,rowMask,rowWipeFrames,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
+  return Object.freeze({timing,smallSchedule,smallLabelFrames,measuredProgress,flightDuration,flightFrames,arrivalFrames,smallFlightFrames,anticipationFrames,plateGlintFrames,travelDuration,rankFrames,rankDelay,rankEntryFrames,rankExitFrames,panelSchedule,panelRowFrames,panelFrames,rowTransmission,totalOpacity,rowInkOpacity,rowSurfaceMask,drawRowCrystal,drawPlateCrystal,crystalPose,hostLabelOpacity,isCrystalAtlas,prepareCrystal,hostClip,drawCrystal});
 });

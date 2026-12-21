@@ -171,8 +171,8 @@
 
 /* Source glass is separate from every live point plate and country label.
    Its registered canvas bounds are retained through the complete sweep. */
-[data-theme="2013"] .broadcast[data-malmo-view="crystal"] .malmo-inset{overflow:visible}
-[data-theme="2013"] .malmo-crystal[data-composite="true"]{inset:0 auto auto 0;width:101.006711%;height:114.345114%}
+[data-theme="2013"] .broadcast:is([data-malmo-view="intro"],[data-malmo-view="crystal"]) .malmo-inset{overflow:visible}
+[data-theme="2013"] :is(.malmo-lead,.malmo-crystal)[data-composite="true"]{position:absolute;inset:0 auto auto 0;width:101.006711%;height:114.345114%}
 
 /* Register native faces with the 52x40 broadcast plates inside the composite.
    The tray uses 60.2px pitch; space-between used to stretch that pitch and
