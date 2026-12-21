@@ -213,17 +213,18 @@
     return s;
   }
   function scenery(ctx,at,to){
-    const edge=gradient(ctx,['#008fe4','#4388fc','#e078fd','#ff0f37','#ff3823','#ff9d1c','#ecf50c']);
-    const earth=gradient(ctx,['#052039','#142047','#371539','#520814','#470e0a','#403008','#777108']);
-    const lights=gradient(ctx,['#a0e7ff','#a1baff','#fdd7ff','#ffbbc4','#ffc3ab','#ffe091','#fff885']);
-    const colour=['#38b8ff','#c091ff','#ff819d','#ffb165','#ffff4d'];
-    const stars=colour.map(spark);
-    const pools=['#187fb8','#b440a2','#f11213','#ff7e45','#eccc4a'].map(col=>{
-      const s=document.createElement('canvas');s.width=s.height=48;
-      glow(s.getContext('2d'),24,24,24,col,1);
-      return s;
-    });
-    const sky=['#0796fa','#218def','#8060ce','#e446d2','#ff2662','#ff2031','#ff3912','#ff7917','#ffe10d','#fff418'];
+    const edge=gradient(ctx,['#1ac2fa','#5c98fa','#fc68e0','#ff243e','#ff5422','#ffbc1c','#f4fb22']);
+    const earth=gradient(ctx,['#083452','#172b55','#441437','#520812','#470d08','#4c3208','#79710b']);
+    const lights=gradient(ctx,['#b1ecff','#c6cfff','#ffdbfe','#ffc6c7','#ffcfba','#ffe7a2','#fffb9a']);
+    // Tint a continuous band in screen space. Respacing a ring of sprites
+    // every time the radius changes makes the horizon flicker on the push.
+    const halo=document.createElement('canvas');
+    halo.width=W;halo.height=H;
+    const mask=halo.getContext('2d');
+    const pool=document.createElement('canvas');
+    pool.width=pool.height=48;
+    glow(pool.getContext('2d'),24,24,24,'#ffffff',1);
+    const star=spark('#ffe2d2');
     return (camera,t)=>{
       const {X,Y,Z,cx,cy,r,f,d}=camera;
       const zenith=cy-r;
@@ -237,20 +238,12 @@
       ctx.fillStyle=shadow;ctx.fillRect(0,0,W,H);
       ctx.restore();
       ctx.globalCompositeOperation='lighter';
-      // A thin luminous limb over a broader column of reflected light.
-      const rim=ctx.createRadialGradient(cx,cy,r-95,cx,cy,r+95);
-      for(const [offset,a] of [[0,'00'],[.31,'04'],[.45,'10'],[.49,'35'],[.5,'64'],[.51,'35'],[.56,'0d'],[.75,'03'],[1,'00']])
-        rim.addColorStop(offset,'#ffbeb2'+a);
-      ctx.fillStyle=rim;ctx.fillRect(0,0,W,H);
-      ctx.strokeStyle=edge;ctx.globalAlpha=.28;ctx.lineWidth=1.7;ctx.stroke();
-      const n=Math.ceil(2*Math.PI*r/84);
-      for(let i=0;i<n;i++){
-        const angle=i*2*Math.PI/n,x=cx+r*sin(angle),y=cy-r*cos(angle);
-        if(x< -160||x>W+160||y< -160||y>H+160)continue;
-        const col=sky[Math.round(clamp(x/W)*9)];
-        glow(ctx,x,y,135,col,.395);
-        glow(ctx,x,y,84,col,.3);
-      }
+      mask.clearRect(0,0,W,H);
+      const rim=mask.createRadialGradient(cx,cy,r-108,cx,cy,r+108);
+      for(const [offset,a] of [[0,0],[.25,.12],[.43,.47],[.49,.77],[.5,.85],[.51,.73],[.57,.46],[.72,.13],[.91,0]])
+        rim.addColorStop(offset,'rgba(255,255,255,'+a+')');
+      mask.fillStyle=rim;mask.fillRect(0,0,W,H);
+      ctx.strokeStyle=lights;ctx.globalAlpha=.22;ctx.lineWidth=1.4;ctx.stroke();
       // Convert the actual geographic coastlines to one stroked path.
       // Discard points on the back of the sphere and break at the limb.
       const minZ=1/d;
@@ -266,9 +259,9 @@
           active=true;
         }
       }
-      ctx.strokeStyle=edge;ctx.globalAlpha=.13;ctx.lineWidth=2.6;ctx.stroke();
-      ctx.strokeStyle=lights;ctx.globalAlpha=.44;ctx.lineWidth=.74;ctx.stroke();
-      const fadeOrigin=1-smooth(t,640,2050),fadeTarget=smooth(t,1300,2220);
+      ctx.strokeStyle=edge;ctx.globalAlpha=.105;ctx.lineWidth=3.4;ctx.stroke();
+      ctx.strokeStyle=lights;ctx.globalAlpha=.34;ctx.lineWidth=.85;ctx.stroke();
+      const fadeOrigin=1-smooth(t,1350,2470),fadeTarget=smooth(t,1300,2220);
       for(const patch of patches||[]){
         const a=patch.centre,z=dot(a,Z);
         if(z<minZ-.078)continue;
@@ -276,13 +269,14 @@
         const u=cx+k*dot(a,X),v=cy+k*dot(a,Y);
         if(u< -size||u>W+size||v< -size||v>H+size)continue;
         const spacing=k*rad*.25;
+        const density=spacing*sqrt(Math.max(0,1-a[1]*a[1]));
         // Fade the intermediate points instead of popping levels of
         // detail as the globe pulls away from a long-distance route.
         for(let j=3;j>=0;j--){
-          const opacity=j===3?1:smooth(spacing*(1<<j),1.6,4.2);
+          const opacity=j===3?1:smooth(density*(1<<j),1.6,3.8);
           if(!opacity)continue;
           const points=patch.levels[j];
-          const water=smooth(spacing,3.5,8);
+          const water=smooth(spacing,3,6);
           ctx.fillStyle=lights;
           for(let i=0;i<points.length;i+=5){
             const code=points[i+4];
@@ -295,28 +289,35 @@
             if(y< -4||y>H+4)continue;
             const energy=points[i+3];
             if(!code){
-              ctx.globalAlpha=.045*water*energy;
+              ctx.globalAlpha=.098*water*energy;
               ctx.fillRect(x-1,y-1,2,2);
               continue;
             }
             const strength=code===at&&code===to?Math.max(fadeOrigin,fadeTarget):code===at?fadeOrigin:code===to?fadeTarget:0;
-            const band=Math.min(4,Math.floor((x+4)*5/(W+8)));
-            const incidence=clamp(2.4*(d*depth-1)/(d-depth));
+            // Longitude lines converge near the poles and both axes
+            // compress on the horizon. Fade by projected surface area.
+            const incidence=clamp((d*depth-1)/(d-depth));
+            const latitude=sqrt(Math.max(0,1-b*b));
             if(strength>0){
               const s=Math.min(25,Math.max(1,scale*rad*.25));
-              ctx.globalAlpha=.112*strength*opacity*incidence*sqrt(Math.max(0,1-b*b));
-              ctx.drawImage(pools[band],x-s*1.7,y-s*1.05,s*3.4,s*2.1);
+              mask.globalAlpha=.35*strength*opacity*incidence*latitude;
+              mask.drawImage(pool,x-s*1.55,y-s*.9,s*3.1,s*1.8);
             }
-            const diameter=.55+energy*.96;
-            ctx.globalAlpha=opacity*(.07+.78*energy)*(.045+.955*incidence)*clamp(spacing/1.5);
+            const diameter=.76+energy*.98;
+            ctx.globalAlpha=opacity*(.08+.81*energy)*clamp(incidence*2.9)*clamp(latitude*2.3)*clamp(spacing/2.6);
             ctx.fillRect(x-diameter*.5,y-diameter*.5,diameter,diameter);
             if(energy>.929){
-              const size=1.55+4.9*energy**14;
-              ctx.drawImage(stars[band],x-size,y-size,2*size,2*size);
+              const size=1.3+3.65*energy**14;
+              ctx.drawImage(star,x-size,y-size,2*size,2*size);
             }
           }
         }
       }
+      mask.globalAlpha=1;
+      mask.globalCompositeOperation='source-in';
+      mask.fillStyle=edge;mask.fillRect(0,0,W,H);
+      mask.globalCompositeOperation='source-over';
+      ctx.globalAlpha=1;ctx.drawImage(halo,0,0);
       // Let the bright light bridge carry the whites, keeping the
       // dots and the limb below clipping even on a steep pull-out.
       ctx.globalCompositeOperation='source-over';
@@ -329,31 +330,49 @@
   // and then retract towards their respective cities. Each stream has
   // its own perspective, tiny cores and surrounding red light.
   function bridge(ctx,route,id){
-    const glowDot=spark('#ff1735');
+    const stream=gradient(ctx,['#268eff','#7bafff','#f26dff','#ff4844','#ff632b','#ff9f3a','#ffee58']);
+    const dots=['#268eff','#78aaff','#f667ff','#ff4727','#ff5425','#ffae3b','#ffe438'].map(spark);
+    // The near stream climbs through the frame more slowly than the
+    // one on the horizon. The two tips join above the map at +2.52s.
+    const reachKeys=[[0,0,0],[840,0,0],[1400,.2,.19],[1880,.47,.4],[2280,.94,.81],[2520,1,1],
+      [6200,1,1],[6320,.72,.78],[6560,.18,.29],[6720,0,0]];
     const crown=[[0,60],[1680,47],[2240,31],[2560,24],[2920,20],[3200,14],
       [3600,7],[4000,-3],[4880,-32],[5720,-52],[6320,-56]];
-    const spray=Array.from({length:158},(_,i)=>({
+    // Finland, 10782.2–10785.8. The crown hangs above the frame's
+    // centre as the distant city comes forward, then the bridge falls.
+    const northCrown=[[0,45],[2520,31],[3400,28],[4280,30],[4720,55],[5120,109],[5620,238],[5920,292]];
+    const spray=Array.from({length:218},(_,i)=>({
       phase:(i*.61803398875)%1,drift:sin(i*23.82),speed:.00034+.00025*(i%7)/6,
-      width:.4+1.6*Math.abs(cos(i*46.71))**5
+      width:.56+1.25*Math.abs(cos(i*46.71))**4
     }));
     return (t,A,B)=>{
       ctx.globalCompositeOperation='lighter';
-      const rise=smooth(t,1060,2560),release=smooth(t,5810,6990);
+      const northern=route.north&&!route.wide;
+      const reaches=sample(reachKeys,northern?t+930*smooth(t,4380,5610):t);
       const alpha=smooth(t,750,1370)*(1-smooth(t,6460,6910));
       const push=smooth(t,2970,5890);
-      const apexX=mix(A[0],B[0],id==='mt'?.45:route.north&&!route.wide?.83:.5);
+      const apexX=mix(A[0],B[0],id==='mt'?.45:northern?.83-.16*push:.5);
       const crest=Math.min(A[1],B[1])-132-Math.abs(B[0]-A[0])*.31;
-      // As the far city passes behind the horizon let its jet disappear
-      // into the sky, without leaving a disconnected end above the map.
-      const apexY=id==='mt'?sample(crown,t)[0]:mix(-80,Math.max(25,crest),A[3]*B[3]);
+      // Move the high point independently of the cities' visibility.
+      // On wide routes the far light can be occulted by the horizon.
+      const apexY=id==='mt'?sample(crown,t)[0]:northern?sample(northCrown,t)[0]:
+        mix(Math.max(25,crest),-80,route.wide?smooth(t,2850,3630):smooth(t,3380,5540));
       for(let side=0;side<2;side++){
-        const [x,y,visible,visibility]=side?B:A;
+        const [cityX,y,visible,visibility]=side?B:A;
         if(!visible)continue;
-        const light=visibility*(side?smooth(t,1080,1750)*(1-smooth(t,6050,7000)):1-smooth(t,1880,3450));
-        glow(ctx,x,y,side?91:86,'#ff3717',light*.47);
-        glow(ctx,x,y,side?15:26,'#ff4e23',light*.5);
-        if(side)glow(ctx,x,y,6,'#fff6cf',light*.78);
-        if(alpha<=0||route.close)continue;
+        const light=visibility*(side?smooth(t,1080,1750)*(1-smooth(t,6050,6870)):1-smooth(t,1880,3450));
+        ctx.save();
+        ctx.translate(cityX,y);ctx.scale(1,.58);
+        glow(ctx,0,0,side?91:86,'#ff4a17',light*.4);
+        glow(ctx,0,0,side?16:34,'#ff5839',light*.7);
+        ctx.restore();
+        if(side)glow(ctx,cityX,y,6,'#fff6cf',light*.78);
+        if(alpha<=0||route.close||!reaches[side])continue;
+        // On the northern push the near leg of the bridge sweeps past
+        // the camera. Keep its foot locked to Vienna while still in view.
+        const foreground=northern&&!side;
+        const sweep=foreground?smooth(y,H,H+430):0;
+        const x=cityX+(route.fromRight?435:-435)*sweep;
         const width=apexX-x,depth=y-apexY;
         const weight=clamp((y-100)/335);
         const point=u=>{
@@ -361,27 +380,34 @@
           const s=sin(a);
           // The foreground stream fans towards the crown as it rises,
           // while the distant beam stays almost vertical.
-          const lean=route.north&&!route.wide&&!side?.55:0;
+          const lean=foreground?.55*(1-sweep):0;
           return [x+width*(1-cos(a)+lean*s*(1-u)),y-depth*s];
         };
-        const reach=rise*(1-release);
+        const reach=reaches[side];
         const last=point(reach);
         ctx.beginPath();ctx.moveTo(x,y);
         for(let i=1;i<=48;i++)ctx.lineTo(...point(reach*i/48));
-        ctx.strokeStyle='#ff473e';
+        ctx.strokeStyle=stream;
         for(const w of [7,2.9,.78]){
           ctx.lineWidth=w;ctx.globalAlpha=alpha*visibility*(w>5?.023:w>1?.055:.21);ctx.stroke();
         }
-        const power=alpha*visibility*(.55+.45*smooth(t,2000,3670));
+        const power=alpha*visibility*(.65+.35*smooth(t,2000,3670));
         for(const p of spray){
           const u=(p.phase+t*p.speed)%1;
           if(u>reach)continue;
           const [px,py]=point(u);
-          const size=p.width*(.59+weight*(1-u)*(2.34+push*1.03));
-          const radius=2.76*size;
-          ctx.globalAlpha=power*(.15+.62*(1-u))*smooth(reach-u,0,.09);
-          const dx=p.drift*size*.62;
-          ctx.drawImage(glowDot,px-radius+dx,py-radius,2*radius,2*radius);
+          if(px<-50||px>W+50||py<-50||py>H+50)continue;
+          const size=p.width*((northern?.98:.62)+weight*(1-u)*(2.06+push*(foreground?4.6:1.03)));
+          const radius=2.8*size,dx=p.drift*size*.49;
+          const a=power*(.19+.6*(1-u))*smooth(reach-u,0,.09)*smooth(u,0,.013);
+          // The same light passes from blue through pink into red as
+          // the foreground arm swings out of frame. Blend adjacent hues.
+          const hue=clamp(px/W)*6,bin=Math.min(5,Math.floor(hue)),fraction=hue-bin;
+          ctx.globalAlpha=a*(1-fraction);
+          ctx.drawImage(dots[bin],px-radius+dx,py-radius,2*radius,2*radius);
+          ctx.globalAlpha=a*fraction;
+          ctx.drawImage(dots[bin+1],px-radius+dx,py-radius,2*radius,2*radius);
+          ctx.globalAlpha=a;
           ctx.fillStyle='#fff8e5';
           ctx.beginPath();ctx.arc(px+dx,py,size*.51,0,2*Math.PI);ctx.fill();
         }
@@ -399,10 +425,13 @@
       [282,16,380,106,66,1,.09],[385,128,314,-77,63,1,.13],
       [581,-56,426,52,59,2,.105],[670,-3,735,124,69,2,.076],
       [710,412,574,391,68,2,.12],[828,349,987,467,68,3,.118],
-      [907,165,870,442,64,3,.175],[945,343,991,202,62,3,.15],
-      [857,506,917,363,69,3,.165],[328,517,284,250,66,1,.069],[92,-72,224,122,67,0,.12]
+      [990,279,908,437,64,3,.154],[945,343,991,202,62,3,.15],
+      [857,506,917,363,69,3,.135],[328,517,284,250,66,1,.069],[92,-72,224,122,67,0,.12],
+      [258,482,374,42,62,1,.087],[533,-94,418,18,60,2,.081],
+      [629,12,770,91,67,2,.084],[744,417,811,66,65,3,.108],
+      [54,192,-52,317,67,0,.134],[313,161,464,50,69,1,.082]
     ];
-    const shapes=['#54aeff','#d64aaa','#eb301d','#ffeb19'].map(col=>{
+    const shapes=['#4cb3ff','#db3ba4','#e62623','#ffdd19'].map(col=>{
       const canvas=document.createElement('canvas');canvas.width=canvas.height=156;
       const c=canvas.getContext('2d');
       c.fillStyle=col;c.filter='blur(5px)';c.beginPath();
@@ -456,13 +485,28 @@
       [1400,.44],[1640,.405],[2240,.32],[2920,.27],[3500,.23]];
     const arrivalTrack=[[0,.42],[1600,.42],[2220,.36],[2920,.325],[3800,.34],
       [4720,.392],[5400,.43],[5960,.444]];
-    const drawLabel=(el,size,x,y,scale,right,alpha)=>{
-      const margin=mobile?94:18;
-      scale=Math.min(mobile?Math.max(.47,scale):scale,(W-margin*2)/size);
+    const drawLabel=(el,size,x,y,scale,right,alpha,avoid)=>{
+      const margin=mobile?98:18;
+      scale=Math.min(mobile?Math.max(.57,scale):scale,(W-margin*2)/size);
       const w=scale*size;
       const start=Math.max(margin,Math.min(W-margin-w,right?x:x-w));
+      // When a long name must slide inwards, raise it above the
+      // marker, then crossfade the departure if the texts would meet.
+      const end=start+w;
+      const overflow=right?x-start:end-x;
+      y-=smooth(overflow,0,42)*scale*41;
+      if(avoid){
+        const yGap=Math.abs(avoid.y-y)-17*(scale+avoid.scale);
+        const xGap=Math.max(start-avoid.end,avoid.start-end);
+        alpha*=1-avoid.alpha*(1-smooth(Math.max(xGap,yGap),0,15));
+      }
       el.style.transform='translate3d('+start/W*100+'cqw,'+y/H*100+'cqh,0) translateY(-50%) scale('+scale+')';
-      el.style.opacity=clamp(alpha);
+      // A destination beyond the edge must enter with its capital,
+      // including on the cropped mobile map. Avoid a detached edge title.
+      const spill=Math.max(margin-x,x-W+margin,0);
+      alpha=clamp(alpha)*(1-smooth(spill,0,65));
+      el.style.opacity=alpha;
+      return {start,end,y,scale,alpha};
     };
     return t=>{
       const c=route.camera(t),A=c.project(route.a),B=c.project(route.b);
@@ -475,18 +519,25 @@
       const push=smooth(t,3000,5960);
       const s=1.16*sample(titleTrack,t)[0]*(route.north?1+.8*smooth(t,1650,3140):1);
       const show=route.close?smooth(t,2800,3200):smooth(t,1180,1650);
-      const clear=1-smooth(t,6790,7010);
+      const clear=1-smooth(t,6710,7020);
       const left=route.toLeft;
-      const gap=mix(17,left?41:route.north?68:38,push);
-      const overlap=(1-smooth(Math.abs(A[1]-B[1]),24,65))*(1-smooth(Math.abs(A[0]-B[0]),86,206));
+      const gap=mix(route.north?25:17,left?41:route.north?68:38,push);
+      const adjusted=1.19+clamp((countryWidth-330)/350)*.1;
+      const label=drawLabel(name,countryWidth,B[0]+(left?-gap:gap),B[1]-mix(route.north?27:6,route.north?42:18,push)-8*(1-clear),
+        sample(arrivalTrack,t)[0]*adjusted,!left,B[3]*show*clear);
       const departure=1-smooth(t,route.close?2300:route.north?3860:2860,route.close?2720:route.north?4420:3500);
       drawLabel(origin,originWidth,A[0]+(route.fromRight?1:-1)*25*s,A[1]-(route.north?42:2)*s,s,
-        route.fromRight,A[3]*departure*(1-overlap*show));
-      const adjusted=1.22+clamp((countryWidth-330)/350)*.1;
-      drawLabel(name,countryWidth,B[0]+(left?-gap:gap),B[1]-mix(route.north?19:6,route.north?42:18,push)-8*(1-clear),
-        sample(arrivalTrack,t)[0]*adjusted,!left,B[3]*show*clear);
+        route.fromRight,A[3]*departure,label);
       if(mobile)host.style.opacity=1-smooth(t,6320,6720);
     };
   }
-  root.ESCViennaGlobe=Object.freeze({create,prepare,journey});
+  // For scenes entered without a flight, keep the same projection and
+  // moving lens reflections, without drawing either city or its route.
+  function studio({picture,ctx,land,layer}){
+    if(!ctx.createRadialGradient)return;
+    prepare(land);
+    scenery(ctx,-1,-1)(lens([16.36,48.2],480,320,400,215,1820,1.29,0),7760);
+    bokeh(picture,layer)(7760);
+  }
+  root.ESCViennaGlobe=Object.freeze({create,prepare,journey,studio});
 })(typeof window==='undefined'?globalThis:window);

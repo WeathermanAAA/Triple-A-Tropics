@@ -63,9 +63,6 @@
     inset:50% auto auto 50%;transform:translate(-50%,-50%);width:3.54cqw;height:2.03cqw;
   }
   [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .flag-slot {width:16.24%}
-  [data-theme="2014"] .broadcast:not(.roster-scroll) .flag-slot .flag-image {width:3.125cqw;height:1.875cqw}
-  [data-theme="2014"] .broadcast.roster-scroll .flag-slot :is(.flag-image,img) {width:36px;height:21.6px}
-  [data-theme="2014"] .broadcast.roster-scroll .flag-slot::after {top:calc(50% - 10.8px);width:36px;height:21.6px}
   [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .award-tile[data-point-digits="3"] {font-size:1.42cqw;letter-spacing:-.04em}
   [data-theme="2014"] .broadcast:not(.roster-scroll) .score-row .award-tile[data-point-digits="4"] {font-size:1.1cqw;letter-spacing:-.035em}
   [data-theme="2014"] .broadcast.roster-scroll .score-row .award-tile[data-point-digits="4"] {font-size:13px}
@@ -114,15 +111,6 @@
 [data-theme="2015"] .score-row.vienna-focus .award-tile {
   box-shadow:0 0 .25cqw #ffe891d6,0 0 .68cqw .11cqw #ffbd587d;
 }
-[data-theme="2015"] .country-card {
-  background:linear-gradient(165deg,#0b1424,#0c0a19 56%,#171029);
-}
-[data-theme="2015"] .country-card:not(.has-photo)::before {
-  background:linear-gradient(160deg,#0718322b,#120a2552),
-    url('backgrounds/vienna-2015-europe.jpg') 57% bottom/auto 76% no-repeat;
-  mask-image:linear-gradient(transparent 24%,#000 57%);
-}
-[data-theme="2015"] .country-card .main-flag {top:44%}
 @media(min-width:651px){
   [data-theme="2015"] .points-tray {left:12%;top:82.92%;gap:.5cqw}
   [data-theme="2015"] .broadcast:not(.roster-scroll) .score-row .row-body .score-total[data-digits="4"] {
@@ -240,11 +228,6 @@
 }
 :is([data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"]) .country-card .main-flag img {
   object-fit:contain;filter:drop-shadow(0 .16cqw .34cqw #03031b93);
-}
-/* DR's blue rays converge just above the dotted floor. */
-[data-theme="2014"] .country-card:not(.has-photo)::before {
-  background:url('backgrounds/copenhagen-2014-map.svg') center bottom/auto 90% no-repeat,
-    linear-gradient(#001c5c29,#090c3999),url('backgrounds/copenhagen-2014-rays.jpg') center/auto 130% no-repeat;
 }
 /* The clean region of the SVT plate is on the right of the scoreboard. */
 [data-theme="2016"] .country-card:not(.has-photo)::before {

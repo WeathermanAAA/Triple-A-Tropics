@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none"><rect width="1920" height="1080" fill="white"/><path d="M154 610H1060V956H154ZM1090 117H1768V956H1090Z" fill="black"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+  <!-- Luminance matte. Carry the studio floor out past the bottom and
+       sides of the recorded scores. Keep the entire printed rail black. -->
+  <defs>
+    <linearGradient id="sides" x1="90" x2="1088" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white"/>
+      <stop offset=".064" stop-color="black"/>
+      <stop offset=".973" stop-color="black"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="bottom" x1="0" y1="956" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="white"/>
+  <rect x="90" y="610" width="998" height="414" fill="url(#sides)"/>
+  <rect x="90" y="956" width="998" height="68" fill="url(#bottom)"/>
+  <rect x="1090" y="117" width="678" height="839" fill="black"/>
+</svg>

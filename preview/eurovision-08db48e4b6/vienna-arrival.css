@@ -28,3 +28,8 @@
       0 -.11cqw .5cqw #e1f1ff78;
   }
 }
+
+/* Keep the city names legible as the light bridge crosses the horizon. */
+.vienna-flight .vienna-map .vienna-label {
+  text-shadow:0 .09em .21em #0c000ba8,0 0 .46em #070007cb;
+}

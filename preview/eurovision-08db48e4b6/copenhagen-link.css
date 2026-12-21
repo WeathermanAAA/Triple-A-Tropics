@@ -5,23 +5,28 @@
 .dr-field,.dr-earth,.dr-planet{position:absolute;inset:0}
 .dr-planet{inset:-5%;width:110%;height:110%}
 .dr-earth,.dr-title,.dr-flight,.dr-cube{will-change:transform}
-.dr-earth{transform-origin:50% 60%;background:#04041f}
+.dr-earth{background:#04041f}
 .dr-earth::after{content:"";position:absolute;inset:0;mix-blend-mode:screen;
-  background:linear-gradient(11deg,transparent 60%,#1830c81e 61%,transparent 66%),
+  background:linear-gradient(17deg,transparent 55%,#1237fc34 57%,transparent 58%),
     radial-gradient(ellipse 47% 1.2% at 6% 68%,#7664ff70,transparent),
     radial-gradient(ellipse 33% 47% at 21% 86%,#49189763,transparent)}
 .dr-title{position:absolute;width:max-content;white-space:nowrap;color:#f6faff;
-  font:740 5.92cqw/1 LisbonMontserrat,Montserrat,Arial,sans-serif;letter-spacing:-.012em;
+  font:680 5.92cqw/1 LisbonMontserrat,Montserrat,Arial,sans-serif;letter-spacing:-.012em;
   text-shadow:0 0 .25cqw #72dcff,0 0 1.12cqw #066cff,0 0 3.2cqw #464aff}
 .dr-city-glow{position:absolute;width:32cqw;aspect-ratio:1.8;transform:translate(-50%,-50%);mix-blend-mode:screen;
-  background:radial-gradient(ellipse at 45% 38%,#5ebaffb8,transparent 29%),radial-gradient(ellipse at center,#004fb7a8,transparent 72%)}
-.dr-trail{position:absolute;top:0;left:0;width:1.6cqw;height:13cqw;transform-origin:0 0;
-  background:radial-gradient(ellipse at 30% 10%,#83f6ff8a,transparent 68%);
-  mask-image:radial-gradient(circle,#000 .08cqw,transparent .16cqw);mask-size:.55cqw .63cqw}
+  background:radial-gradient(ellipse at 45% 38%,#5ebaff62,transparent 29%),radial-gradient(ellipse at center,#004fb74a,transparent 72%)}
+.dr-trail{position:absolute;top:0;left:0;width:.23cqw;aspect-ratio:1;transform-origin:0 0;will-change:transform;
+  background:#d3ffff;border-radius:50%;
+  box-shadow:-.55cqw 1.7cqw #c9ffffcc,.38cqw 2.16cqw #b9faffaa,-.3cqw 2.6cqw #90caff,
+    .02cqw 2.8cqw #ceffff,.13cqw 3.2cqw #aaeaffba,-.7cqw 3.26cqw #70c8ffae,
+    .14cqw 3.4cqw #7c9fbf,-.14cqw 4cqw #c0e6ffe5,.85cqw 4.5cqw #87eaff9a,
+    -.37cqw 5cqw #92deffc0,.16cqw 5.33cqw #aed8ffb5,.46cqw 5.4cqw #9feaff6a,
+    1.3cqw 6.32cqw #a6c8ff55,-.79cqw 6.4cqw #7e9bde94,.1cqw 6.59cqw #ccedff96,
+    .87cqw 7.88cqw #cdf1ff59,-.89cqw 7.12cqw #a6ebff6a,1cqw 9.48cqw #99ccff66}
 .dr-flight{position:absolute;top:0;left:0;width:3.75cqw;aspect-ratio:1;perspective:45cqw}
 .dr-cube,.dr-face{position:absolute;inset:0}
 .dr-cube{transform-style:preserve-3d}
-.dr-face{border:.06cqw solid #b4ffff96;box-shadow:inset 0 0 1cqw #b8dfff59;
+.dr-face{backface-visibility:hidden;border:.06cqw solid #b4ffff96;box-shadow:inset 0 0 1cqw #b8dfff59;
   background:linear-gradient(144deg,#94fff896,#6089e3bd 49%,#e4eeffce)}
 .dr-front{transform:translateZ(1.875cqw)}
 .dr-back{transform:rotateY(180deg) translateZ(1.875cqw)}
@@ -30,27 +35,28 @@
 .dr-left{transform:rotateY(-90deg) translateZ(1.875cqw);background:linear-gradient(96deg,#83a1e6ab,#7f8df077)}
 .dr-right{transform:rotateY(90deg) translateZ(1.875cqw);background:#3283bebb}
 .dr-flare{position:absolute;inset:-70%;background:radial-gradient(closest-side,white 1%,#f3ffffec 10%,#b6faff61 40%,transparent)}
-.dr-shot .dr-flight{filter:brightness(.64) saturate(1.8)}
+.dr-shot .dr-flight{filter:drop-shadow(0 .4cqw 1.1cqw #167aff)}
+.dr-shot .dr-face{border-color:#0fa9ff66;box-shadow:inset 0 0 .4cqw #167bff80;
+  background:linear-gradient(#074fc866,#00369f30 42%,#017bd7bd 75%,#00f0ff)}
+.dr-shot .dr-front{background:linear-gradient(165deg,#102c62ae,#0750a8bd 48%,#02e7f5 56%,#005ce9b4)}
+.dr-shot .dr-top,.dr-shot .dr-bottom{background:linear-gradient(110deg,#0885ff,#24fcff 62%,#00aee8)}
+.dr-shot .dr-flare{background:radial-gradient(closest-side,#d7ffff 1%,#12ebff80 18%,#108dff54 45%,transparent)}
+.dr-return .dr-left{background:linear-gradient(140deg,#00304b99 8%,#50bbe1aa 52%,#f8ffff)}
+.dr-return .dr-front{background:linear-gradient(139deg,#0f294dba,#54c8ecb1 59%,#eefaff)}
+.dr-return .dr-flare{background:radial-gradient(closest-side,#fff 24%,#e0ffffdb 35%,#b6faff61 46%,transparent 85%)}
 @media(min-width:651px){
-  /* Extend the horizon through both holes in the recorded host plate.
-     At 640 × 360 it runs from (52,246) through (364,193) to (589,186). */
-  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"]{
-    --dr-studio:
-      url('backgrounds/copenhagen-2014-map.svg') center bottom/100% 100% no-repeat,
-      radial-gradient(ellipse 325% 578% at 84% 630.5%,#490f51 94%,#0c2053 98.25%,#548ed9 99.38%,#affaff 99.75%,#fff 99.96%,#ebfaff 100%,#728be877 100.37%,transparent 101.8%),
-      conic-gradient(from 0deg at 50% 61%,#2561b6,#000b2a 9deg,#263f7e 14deg,#01051b 16deg,#000411 23deg,#205490 25deg,#02071e 26deg,#00050d 46deg,#143167 47deg,#02041a 48deg,#06122d 51deg,#132757 51.8deg,#00040c 52.1deg,#030716 58deg,#387ac5 59deg,#75a9db 61deg,#0c2355 72deg,#080721 77deg,#340a43 280deg,#071631 340deg,#2561b6);
-    background:var(--dr-studio)
-  }
-  /* Feather the edge outward over the video, never into the recorded
-     speaker window. Release it under the real card once it has risen. */
-  [data-theme="2014"] #broadcast:has(.dr-return) .broadcast-content::before{
-    content:"";position:absolute;inset:0;pointer-events:none;background:var(--dr-studio);
-    mask-image:linear-gradient(90deg,transparent 55%,black 56.8% 92%,transparent 99.5%),
-      linear-gradient(transparent 2%,black 10.8% 88.6%,transparent 99%);
-    mask-composite:intersect;opacity:var(--dr-blend,1);will-change:opacity
-  }
-  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .copenhagen-inset{background:linear-gradient(#020c29eb,#030b2985)}
-  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .points-tray{background:linear-gradient(#071939c4,#020b29ac)}
+  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .copenhagen-inset{
+    background:radial-gradient(ellipse 57% 42% at 59% 0,#066ac495,transparent),linear-gradient(#020b25ed,#010821ba)}
+  [data-theme="2014"] #broadcast[data-copenhagen-view="compact"] .points-tray{background:none;box-shadow:none}
+  [data-theme="2014"] #broadcast:has(.dr-return) .points-tray::before,
+  [data-theme="2014"] #broadcast:has(.dr-return) .points-tray::after{
+    content:"";position:absolute;top:50%;left:50%;width:3.75cqw;height:3.75cqw;z-index:2;
+    transform:translate(-50%,-50%) translateX(calc(-1 * var(--dr-wing)));opacity:var(--dr-gleam);
+    background:linear-gradient(105deg,#66bfffad,#dadfff 36%,#7b9dddf7 79%,#cbfaff);
+    box-shadow:0 0 .9cqw #7fbeff87,inset 0 0 .3cqw #fff7;will-change:transform,opacity}
+  [data-theme="2014"] #broadcast:has(.dr-return) .points-tray::after{
+    transform:translate(-50%,-50%) translateX(var(--dr-wing));
+    background:linear-gradient(78deg,#a2ffffb8,#30649fdf 24%,#c3e1ffae 57%,#3d73ba)}
   [data-theme="2014"] #broadcast:has(.dr-return) .on-air{overflow:hidden;box-shadow:none;background:none}
   [data-theme="2014"] #broadcast:has(.dr-return) .country-card{clip-path:inset(0 0 var(--dr-lift) 0);transform:translateY(var(--dr-lift));box-shadow:inset 0 0 0 .15cqw #648eb2;will-change:transform}
   [data-theme="2014"] #broadcast:has(.dr-return) .country-caption{opacity:var(--dr-caption);z-index:2}

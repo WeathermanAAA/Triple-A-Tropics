@@ -231,9 +231,29 @@
       catch (error) { if(error.name==='SecurityError')return;throw error; }
       land=new Uint8Array(pixels.length/4);
       for (let i=0;i<land.length;i++) land[i]=pixels[i*4];
-      if(root.requestIdleCallback)root.requestIdleCallback(()=>root.ESCViennaGlobe.prepare(land));
+      const landing=document.getElementById('viennaLanding');
+      if(landing.querySelector('.vienna-studio')) drawStudio(landing);
+      else if(root.requestIdleCallback)root.requestIdleCallback(()=>root.ESCViennaGlobe.prepare(land));
     };
     img.src='backgrounds/vienna-2015-land.png';
+  }
+
+  // The original studio loop contains a fixed two-window surround. Where
+  // those windows don't fit, use the globe camera without a name or route.
+  // Draw once, then let the glass reflections drift on the compositor.
+  function drawStudio(landing){
+    landing.replaceChildren();
+    const picture=layer(landing,'vienna-map vienna-studio'),ctx=plate(picture);
+    if(!ctx.createRadialGradient)return;
+    const canvas=picture.children[0];
+    ctx.setTransform(canvas.width/953,0,0,canvas.height/536,0,0);
+    root.ESCViennaGlobe.studio({picture,ctx,land,layer});
+  }
+  function syncViennaStudio(landing,needed){
+    if(needed&&!landing.children.length){
+      prepareVienna();
+      drawStudio(landing);
+    }else if(!needed&&landing.querySelector('.vienna-studio'))landing.replaceChildren();
   }
 
   function vienna(host,{voter,mobile}){
@@ -271,7 +291,7 @@
       }});
       // Keep the voting country's horizon behind the studio. Move the
       // existing canvas only on success, never on reset or a cancelled cut.
-      if(theme==='2015'&&!options.mobile&&completed&&valid&&host.isConnected){
+      if(theme==='2015'&&!options.mobile&&completed&&valid&&host.isConnected&&document.documentElement.dataset.theme==='2015'){
         const landing=document.getElementById('viennaLanding');
         host.querySelectorAll('.vienna-label').forEach(label=>label.remove());
         landing.replaceChildren(host.querySelector('.vienna-map'));
@@ -282,5 +302,5 @@
       host.remove();
     }
   }
-  root.ESCClassicLinks=Object.freeze({has,play,prepareVienna});
+  root.ESCClassicLinks=Object.freeze({has,play,prepareVienna,syncViennaStudio});
 })(typeof window==='undefined'?globalThis:window);

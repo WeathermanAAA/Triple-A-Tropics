@@ -18,3 +18,8 @@ is a reconstruction, not an extracted television flag pack. Switzerland's
 white cross is now composed square inside a wider red field. Moscow and
 Vienna use separate square-composed and circular artwork respectively.
 The facets.svg overlay is newly drawn from the DR/EBU 2014 reference: four translucent glass faces meet at the centre. It is decorative artwork, not a country flag.
+
+copenhagen-glass.svg is an original overlay for the Copenhagen scoreboard
+and the 1–7 inset, with an offset upper reflection and a folded lower edge.
+Reference: DR/EBU 2014 Grand Final, first ballot at 2:44:41 and 2:44:51.
+https://www.youtube.com/watch?v=m8ACe_PKx14&t=9891

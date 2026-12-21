@@ -198,7 +198,6 @@
   }
   function setStatus(message) { $('status').textContent = message; }
   function setFeatured(country, subtitle, label, award) {
-    if(phase!=='jury')$('viennaLanding').replaceChildren();
     $('broadcast').dataset.phase = phase;syncBackdrop();
     $('countryCard').classList.toggle('revealing', award !== undefined);
     $('broadcast').dataset.jurySummary=String(phase==='public'&&award===undefined);
@@ -299,6 +298,8 @@
       bv2Art.sync($('broadcast'),voter,'flags/'+voter.id+'.svg',liverpool.countryColours(voter.id),reduced);
     }
     const selected=document.documentElement.dataset.theme,narrow=isNarrow(),speed=Number($('speed').value);
+    // Carry the settled globe into the public vote, even across a pause.
+    if(selected==='2015')window.ESCClassicLinks.syncViennaStudio($('viennaLanding'),narrow||phase!=='jury');
     for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
       const video=$(id);if(typeof video.play!=='function')continue;
       // Warm the selected theme's local clips before its first cue.
@@ -310,12 +311,24 @@
       if(!video.muted)video.muted=true;
       if(video.playbackRate!==rate)video.playbackRate=rate;
       if(rewind&&video.readyState>0)video.currentTime=0;
-      const publicBackdrop=id==='moscowPublicBackground';
-      const hostInset=['mv2Hosts','lv2Hosts','baselHosts','turinHosts','viennaHosts','stockholmHosts','lisbonHosts','kyivHosts','telavivHosts','liverpoolHosts','rotterdamHosts'].includes(id);
-      const covered=id==='viennaBackground'&&$('viennaLanding').children.length>0;
-      const visible=selected===theme&&!narrow&&!covered&&(id==='bv2Hosts'?
-        phase==='jury'&&['expanding','board'].includes($('broadcast').dataset.bv2View)&&$('broadcast').dataset.bv2Solo!=='true':id==='mv2Hosts'?
-        phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.mv2View):id==='malmoBackground'?true:id==='malmoHosts'?phase==='jury'&&['intro','crystal'].includes($('broadcast').dataset.malmoView)&&$('broadcast').dataset.malmoComposite!=='true':id.endsWith('PublicHosts')?phase==='public':id==='turinBackground'||id==='telavivBackground'||id==='kyivBackground'||id==='bakuBackground'||id==='lisbonBackground'||id==='osloBackground'||id==='stockholmBackground'||(id==='bakuHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.bakuView):hostInset?phase==='jury'&&['compact','expanding'].includes($('broadcast').dataset.broadcastView):id==='dusseldorfBackground'||(id==='osloHosts'?phase==='jury'&&['intro','plates'].includes($('broadcast').dataset.osloView):id==='dusseldorfHosts'?phase==='jury'&&['intro','list'].includes($('broadcast').dataset.dusseldorfView):(publicBackdrop?phase!=='jury':phase==='jury'))));
+      const view=$('broadcast').dataset;
+      let visible=selected===theme&&!narrow;
+      if(visible){
+        if(ambient){
+          if(id==='moscowBackground')visible=phase==='jury';
+          if(id==='moscowPublicBackground')visible=phase!=='jury';
+          if(id==='viennaBackground')visible=!$('viennaLanding').children.length;
+        }else if(id.endsWith('PublicHosts')){
+          visible=phase==='public';
+        }else if(phase!=='jury')visible=false;
+        else if(id==='bv2Hosts')visible=['expanding','board'].includes(view.bv2View)&&view.bv2Solo!=='true';
+        else if(id==='mv2Hosts')visible=['compact','expanding'].includes(view.mv2View);
+        else if(id==='malmoHosts')visible=['intro','crystal'].includes(view.malmoView)&&view.malmoComposite!=='true';
+        else if(id==='osloHosts')visible=['intro','plates'].includes(view.osloView);
+        else if(id==='bakuHosts')visible=['intro','list'].includes(view.bakuView);
+        else if(id==='dusseldorfHosts')visible=['intro','list'].includes(view.dusseldorfView);
+        else visible=['compact','expanding'].includes(view.broadcastView);
+      }
       // Ambient loops are independent of the voting clock. Presenter inserts
       // still pause and change speed with the reveal they belong to.
       if(visible&&!reduced&&(ambient||(playing||busy)&&!motion.paused)){
@@ -4563,8 +4576,8 @@
     if(!busy)motion.cancel();
     motion.resume();updateControls();if(!busy)advance();
   }
-  function removeJuryLinks(){
-    $('viennaLanding').replaceChildren();
+  function removeJuryLinks({keepBackdrop=false}={}){
+    if(!keepBackdrop)$('viennaLanding').replaceChildren();
     document.querySelectorAll('.jury-link,.lv2-country-transition').forEach(n=>n.remove());
   }
   function reset(options) {
@@ -4607,7 +4620,7 @@
     const overview=phase==='jury'&&contest.format!=='combined'&&
       (lv2OverviewEnabled()||mv2OverviewEnabled()||bv2OverviewEnabled());
     if(!overview)clearInset();
-    $('broadcast').dataset.v2Overview='false';runToken++;motion.cancel();motion.resume();removeJuryLinks();
+    $('broadcast').dataset.v2Overview='false';runToken++;motion.cancel();motion.resume();removeJuryLinks({keepBackdrop:true});
     const token=runToken,clock=motion;busy=true;updateControls();
     if(!overview&&(mv2Visible()||bv2.visible())){refreshGeometry();layout();}
     if(phase==='jury') {

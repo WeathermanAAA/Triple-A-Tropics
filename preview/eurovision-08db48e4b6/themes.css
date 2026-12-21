@@ -5,7 +5,7 @@
 /* Vienna 2015 graphics, adapted to the existing 26-country contest.
    The shared row boxes also support Vienna's independent full-row glides. */
 [data-theme="2015"] .broadcast {
-  background:#050101 url('backgrounds/vienna-2015-europe.jpg') center bottom/100% auto no-repeat;
+  background:#020003;
 }
 [data-theme="2015"] .broadcast-panel {
   background:linear-gradient(110deg,#031329b8 0%,#101027b0 47%,#321222a8 76%,#252327a3);
@@ -169,7 +169,7 @@
    The masked video exposes only the original backdrop and, in the inset,
    hosts. Every country, score and award is drawn by the simulator. */
 .copenhagen-background,.copenhagen-inset{display:none}
-[data-theme="2014"] .broadcast{font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;font-synthesis:none;background:#030b25 url('backgrounds/copenhagen-2014-rays.jpg') center/cover}
+[data-theme="2014"] .broadcast{font-family:ESC2014Gotham,Montserrat,Arial,sans-serif;font-synthesis:none;background:#030b25}
 [data-theme="2014"] .copenhagen-background{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;mask-image:url('backgrounds/copenhagen-full-mask.svg');mask-mode:luminance;mask-size:100% 100%}
 [data-theme="2014"] .wordmark{display:none}
 [data-theme="2014"] .broadcast-panel{left:8.072917%;right:auto;top:10.925926%;bottom:auto;width:47.03125%;height:68.055556%;background:#030e28;border:0;border-radius:0;box-shadow:inset 1px 0 #18a1d3,inset 0 1px #6688e3,0 -1px #664ac666}
@@ -220,7 +220,7 @@
 [data-theme="2014"] .inset-name{font-size:1.276cqw;font-weight:500;letter-spacing:.026cqw;color:#c7dff6;padding-left:1.8%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* A held inset only replaces the board while the two-column view is visible. */
 @media(min-width:651px){
-  [data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-background{mask-image:url('backgrounds/copenhagen-compact-mask.svg')}
+  [data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-background{mask-image:url('backgrounds/copenhagen-compact-mask.svg?v=dr-orf-1')}
   [data-theme="2014"] .broadcast:is([data-copenhagen-view="compact"],[data-copenhagen-view="expanding"]) .copenhagen-inset{display:block}
   [data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .broadcast-panel{background:transparent;box-shadow:none}
   [data-theme="2014"] .broadcast[data-copenhagen-view="compact"] .scoreboard{opacity:0}
@@ -238,7 +238,6 @@
 
 /* The 2016 public choreography remains centred, with no recorded programme
    imagery showing through the newly exposed space. */
-[data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .copenhagen-background{display:none}
 [data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{left:27.7%;right:27.7%;top:12.592593%;bottom:23.518518%}
 [data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .scoreboard{inset:0;width:100%;height:100%}
 [data-theme="2014"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-panel{left:26.65%;width:46.7%;right:auto}
@@ -251,7 +250,6 @@
 [data-theme="2014"] .broadcast.roster-scroll .award-tile{font-size:17px}
 @media(max-width:650px){
   [data-theme="2016"] .flag-slot img{width:34px;max-height:24px}
-  [data-theme="2014"] .broadcast{background-image:url('backgrounds/copenhagen-2014-map.svg'),url('backgrounds/copenhagen-2014-rays.jpg');background-size:auto 100%,auto 100%;background-position:center bottom,center top}
   [data-theme="2014"] .copenhagen-background,[data-theme="2014"] .copenhagen-inset{display:none!important}
   [data-theme="2014"] .broadcast .broadcast-content{position:relative;inset:auto;display:flex;gap:0}
   [data-theme="2014"] .broadcast .broadcast-panel{left:12px;right:12px;top:44px;bottom:12px;width:auto;height:auto;background:#030e28d9}
