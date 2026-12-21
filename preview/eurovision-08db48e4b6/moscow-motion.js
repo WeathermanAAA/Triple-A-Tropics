@@ -4,8 +4,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   // Official 2009 final, Spain and Switzerland. See TIMING.txt.
-  const timing=Object.freeze({colour:400,anticipate:280,flight:480,read:280,move:1000,
-    stagger:100,listIn:280,listRead:1400,headerFlight:320,fold:1440,foldLead:120,delivery:1120,smallRead:360,hold:520});
+  const timing=Object.freeze({colour:440,anticipate:200,flight:520,read:280,move:1000,
+    stagger:100,listIn:280,listRead:1400,listColour:280,launch:80,headerFlight:320,drop:220,fold:1440,foldLead:120,delivery:1120,smallRead:360,hold:520});
   const fold=Object.freeze({sections:11,turn:640,stagger:80,easing:'cubic-bezier(.42,0,.58,1)'});
   // Shape-preserving Hermite interpolation keeps the measured 25fps landmarks
   // without a velocity corner at every source frame (or an overshoot in travel).
@@ -27,19 +27,43 @@
         +(-2*u**3+3*u*u)*value+(u**3-u*u)*h*tangents[i+1];
     };
   }
-  function pillFrames(start,end){
-    const sx=start.left+start.width/2,sy=start.top+start.height/2,ex=end.left+end.width/2,ey=end.top+end.height/2;
-    const at=(p,x,y)=>`translate3d(${(sx-ex)*(1-p)/end.width*100}%,${(sy-ey)*(1-p)/end.height*100}%,0) scale(${x},${y})`;
-    const rx=start.width/end.width,ry=start.height/end.height;
-    // The original carries the pill continuously through its size peak. Two
-    // independent ease-in/out segments introduced a visible mid-flight stop.
-    const width=curve([[0,rx],[.38,rx*1.46],[1,1]]);
-    const height=curve([[0,ry],[.38,ry*1.46],[1,1]]);
-    return Array.from({length:65},(_,i)=>({offset:i/64,transform:at(i/64,width(i/64),height(i/64))}));
+  // Switzerland, 29.72–29.92 and 45.76–46.28 on the ballot clip. The seven
+  // short throws grow later and turn over faster than the high awards.
+  const drop={travel:[0,.23,.45,.65,.83,1],size:[1,1.24,1.74,2,1.24]};
+  const high={travel:[0,.05,.146,.235,.327,.414,.501,.577,.65,.727,.798,.867,.934,1],
+    size:[1,1.21,1.325,1.445,1.575,1.66,1.77,1.575,1.39,1.15,.935,.704,.556]};
+  function pillFrames(start,end,descending=false){
+    const dx=(start.left+start.width/2-end.left-end.width/2)/end.width*100;
+    const dy=(start.top+start.height/2-end.top-end.height/2)/end.height*100;
+    const {travel,size}=descending?drop:high,steps=travel.length-1;
+    const sample=values=>curve(values.map((value,i)=>[i/steps,value]));
+    const position=sample(travel);
+    const scale=ratio=>sample([...size.map(value=>value*ratio),1]);
+    const width=scale(start.width/end.width),height=scale(start.height/end.height);
+    // Include each source frame with five interpolated samples between them.
+    return Array.from({length:steps*6+1},(_,i)=>{
+      const offset=i/(steps*6),remaining=1-position(offset);
+      return {offset,transform:`translate3d(${dx*remaining}%,${dy*remaining}%,0) scale(${width(offset)},${height(offset)})`};
+    });
+  }
+  function tintFrames(){
+    // A larger orange copy closes over the blue pill and settles before launch.
+    return [[0,0,2.06],[120,.4,1.73],[200,.7,1.53],[280,.94,1.30],[360,1,1.13],[440,1,1]]
+      .map(([ms,opacity,scale])=>({offset:ms/timing.colour,opacity,transform:`scale(${scale})`}));
+  }
+  function crossing(path,exit,entry){
+    return path.map((frame,i)=>i===0||i===5?frame:{...frame,offset:i<3?exit:entry});
   }
   function rowFrames(track,from,to,mobile,promoted=true){
     const path=track.buildTileFrames(from,to,mobile);
-    if(!promoted||mobile||from===to||path.length!==2)return path;
+    if(mobile||from===to)return path;
+    if(path.length===6){
+      // UK 23→1 has left the right column by frame 11 and re-enters
+      // beneath the left at frame 13. Keep both legs for short crossings.
+      const exit=path[1].offset;
+      return crossing(path,exit,exit+Math.min(.08,(1-exit)/2));
+    }
+    if(!promoted)return path;
     // Portugal, 8321.52–8322.52. Its name moves 7px towards the left
     // edge of the 448px plate while passing in front of the other rows.
     const lean=curve([[0,0],[.48,-7/448*100],[1,0]]);
@@ -51,7 +75,8 @@
   function neighborFrames(track,from,to,oldIndex,newIndex,mobile){
     // All displaced rows move one full pitch together for the entire
     // second. Only the boundary row disappears at the top/bottom handoff.
-    return track.buildTileFrames(oldIndex,newIndex,mobile);
+    const path=track.buildTileFrames(oldIndex,newIndex,mobile);
+    return path.length===6?crossing(path,.25,.75):path;
   }
   // The rising pills reach the header at 240ms, then settle their 2.2x
   // overshoot for 80ms. Measured from the source's 40ms frames, not a bounce.
@@ -89,7 +114,11 @@
       {opacity:lead?.23:0,offset:start},{opacity:.52*edge,offset:at(.26)},
       {opacity:.78*edge,offset:at(.51)},{opacity:.54*edge,offset:at(.78)},
       {opacity:.3*edge,offset:end},{opacity:.3*edge,offset:1}];
-    return {rotation,outgoing,shade};
+    // The type becomes readable on the last three frames of each turn.
+    // Fade the incoming silver face alone so the slat retains its depth.
+    const incoming=[{opacity:1,offset:0},{opacity:1,offset:at(520/fold.turn)},
+      {opacity:.55,offset:at(560/fold.turn)},{opacity:0,offset:at(600/fold.turn)},{opacity:0,offset:1}];
+    return {rotation,outgoing,incoming,shade};
   }
   function boardRevealFrames(){
     // The first flags appear around 520ms, as the first pleat flattens.
@@ -100,5 +129,5 @@
       {clipPath:'inset(0)',offset:1400/timing.fold},
       {clipPath:'inset(0)',offset:1}];
   }
-  return Object.freeze({timing,fold,pillFrames,rowFrames,neighborFrames,headerFrames,foldTracks,boardRevealFrames});
+  return Object.freeze({timing,fold,pillFrames,tintFrames,rowFrames,neighborFrames,headerFrames,foldTracks,boardRevealFrames});
 });

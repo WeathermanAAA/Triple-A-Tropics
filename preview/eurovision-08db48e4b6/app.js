@@ -610,7 +610,7 @@
       const opacity=layer.style.opacity===''||layer.style.opacity===undefined?1:Number(layer.style.opacity);
       return clock.animate(layer,[{opacity},{opacity:0}],{duration,easing:'linear',commitStyles:false});
     }));
-    if(document.documentElement.dataset.theme==='2010')for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
+    if(['2009','2010'].includes(document.documentElement.dataset.theme))for(const id of ids)fades.push(clock.animate(rows.get(id).querySelector('.flag-image'),[{opacity:0},{opacity:1}],{duration,easing:'linear'}));
     if(mv2Visible())for(const id of ids){
       const row=rows.get(id);
       if(!row.classList.contains('twelve'))continue;
@@ -655,7 +655,13 @@
     const tile=row.querySelector('.award-tile'), fill=row.querySelector('.award-fill');
     tile.dataset.pointDigits=String(String(amount).length);
     const animations=[];
-    if(landed)tile.style.clipPath='inset(0)';
+    if(type==='public-active'&&document.documentElement.dataset.theme==='2009'){
+      // Keep the public reveal and tally, but let the whole Moscow row travel.
+      tile.style.clipPath='inset(0)';
+      const cue={duration:t.tileIn||240,easing:'ease-out',commitStyles:false};
+      animations.push(clock.animate(tile,[{opacity:0,transform:'scale(.78)'},{opacity:1,transform:'scale(1)'}],cue),
+        clock.animate(row.querySelector('.flag-image'),[{opacity:1},{opacity:0}],cue));
+    }else if(landed)tile.style.clipPath='inset(0)';
     else {
       // The Oslo disc glows outside its tile even during the public wipe.
       const halo=type==='public-active'&&document.documentElement.dataset.theme==='2010';
@@ -665,7 +671,8 @@
     }
     // The public points square and row sweep enter together, not in series.
     const easing=type==='twelve'&&ballotTheme==='2016'?timing.jury.fillEase:'linear';
-    animations.push(clock.animate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.fill,easing}),sweep(row,clock,t.fill,0,easing));
+    animations.push(clock.animate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.fill,easing}));
+    if(document.documentElement.dataset.theme!=='2009')animations.push(sweep(row,clock,t.fill,0,easing));
     const results=await Promise.all(animations);
     if(results.includes(false)||token!==runToken)return false;
     // The public wipe is complete. Its rectangular reveal mask must not
@@ -721,24 +728,33 @@
   function moscowPill(amount) {
     const pill=document.createElement('span');pill.className='moscow-pill';pill.textContent=amount;pill.dataset.moscowPoints=amount;return pill;
   }
-  function moscowList(awards) {
+  function moscowList(awards,section=0) {
     const list=document.createElement('div');list.className='moscow-list';
     for(const [id,amount] of [...awards].reverse()){
       const row=document.createElement('div');row.className='moscow-list-row';row.dataset.country=id;
-      const flagBox=document.createElement('span');flagBox.className='moscow-list-flag';flag(id,flagBox,true);
+      const flagBox=document.createElement('span');flagBox.className='moscow-list-flag';
+      // Only two pleats intersect the square flag. Avoid decoding it in all eleven.
+      if(section<2)flag(id,flagBox,true);
       const name=document.createElement('span');name.className='moscow-list-name';window.ESCScoreLettering.set(name,countryLabel(byId(id)));
       const score=document.createElement('span');score.className='moscow-list-score';score.textContent=amount;score.dataset.moscowPoints=amount;
       row.append(flagBox,name,score);list.append(row);
     }
     return list;
   }
-  async function moscowFlight(amount,start,end,clock,token,duration=moscow.timing.flight,rising=false) {
+  async function moscowFlight(amount,start,end,clock,token,kind='high',delay=0,source=null) {
     if(reduced||!start.width||!end.width)return true;
     const box=$('broadcast').getBoundingClientRect(),tile=moscowPill(amount);
     tile.classList.add('flying-tile','moscow-flying');
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:`${end.height/box.width*125}cqw`});
+    const duration=kind==='rise'?moscow.timing.headerFlight:kind==='drop'?moscow.timing.drop:moscow.timing.flight;
+    const frames=kind==='rise'?moscow.headerFrames(start,end):moscow.pillFrames(start,end,kind==='drop');
+    // Queue the whole cascade on one animation frame. Keep the source visible
+    // through the native delay, then exchange it for the moving copy.
+    tile.style.opacity='0';frames[0].opacity=frames.at(-1).opacity=1;
     $('broadcast').append(tile);
-    const done=await clock.animate(tile,rising?moscow.headerFrames(start,end):moscow.pillFrames(start,end),{duration,easing:'linear'});
+    const moving=clock.animate(tile,frames,{duration,delay,easing:'linear',commitStyles:false});
+    const hide=source&&clock.animate(source,[{opacity:0},{opacity:0}],{delay,duration:1,commitStyles:false});
+    const [done]=await Promise.all([moving,hide]);
     tile.remove();return done&&token===runToken;
   }
   async function moscowLand(id,amount,clock,token) {
@@ -753,13 +769,20 @@
   }
   async function moscowReorder(clock,token,awardId) {
     const next=ranked(),mobile=isMobile(),from=order.findIndex(c=>c.id===awardId),to=next.findIndex(c=>c.id===awardId);
+    // Short fields still have 13 pitches of silver. Hide the off-board
+    // handoff immediately below the last occupied pitch.
+    const {rowsPerColumn,visibleRows}=track.geometry;
+    const crop=!mobile&&rowsPerColumn<visibleRows&&document.documentElement.dataset.theme==='2009';
+    if(crop)$('scoreboard').style.clipPath=`inset(0 0 ${100*(1-rowsPerColumn/visibleRows)}% 0)`;
     const moves=next.flatMap((c,target)=>{
       const previous=order.findIndex(old=>old.id===c.id);if(previous===target)return [];
-      rows.get(c.id).style.zIndex=c.id===awardId?'12':'1';
+      // Keep all seven climbing plates above displaced neighbours.
+      rows.get(c.id).style.zIndex=c.id===awardId?'12':active.has(c.id)&&target<previous?'5':'1';
       const frames=awardId&&c.id!==awardId?moscow.neighborFrames(track,from,to,previous,target,mobile):moscow.rowFrames(track,previous,target,mobile,Boolean(awardId));
-      return [clock.animate(rows.get(c.id),frames,{duration:moscow.timing.move,easing:'linear'})];
+      return [clock.animate(rows.get(c.id),frames,{duration:moscow.timing.move,easing:'linear',commitStyles:false})];
     });
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
+    if(crop)$('scoreboard').style.clipPath='';
     order=next;layout();return true;
   }
   function prepareMoscowFold(awards) {
@@ -768,23 +791,27 @@
       const slat=document.createElement('div');slat.className='moscow-slat';
       slat.style.left=`${i/slats*100}%`;slat.style.width=`${100/slats}%`;
       const front=document.createElement('div');front.className='moscow-fold-face moscow-fold-front';
-      const old=moscowList(awards);old.style.width=`${slats*100}%`;old.style.left=`${-i*100}%`;front.append(old);
+      const old=moscowList(awards,i);old.style.width=`${slats*100}%`;old.style.left=`${-i*100}%`;front.append(old);
       const top=document.createElement('div');top.className='moscow-fold-face moscow-fold-top';
       const side=document.createElement('div');side.className='moscow-fold-side';
       const shade=document.createElement('div');shade.className='moscow-fold-shade';front.append(shade);
       const left=document.createElement('div');left.className='moscow-fold-side moscow-fold-left';
-      slat.append(front,top,side,left);sections.push({slat,old,shade});
+      slat.append(front,top,side,left);sections.push({slat,old,top,shade});
     }
     $('moscowTransition').append(...sections.map(section=>section.slat));
     return sections;
   }
   async function moscowSmall(ballot,clock,token) {
     const awards=Object.entries(ballot).filter(([,p])=>p<=7).sort((a,b)=>a[1]-b[1]);
-    const compact=!isMobile()&&order.length<=32&&document.documentElement.dataset.theme==='2009';
+    const compact=!reduced&&!isMobile()&&order.length<=track.geometry.visibleRows*2&&document.documentElement.dataset.theme==='2009';
     if(!compact){
       const done=await Promise.all(awards.map(async([id,p],i)=>{
         if(!await clock.wait(i*moscow.timing.stagger)||token!==runToken)return false;
-        return moscowLand(id,p,clock,token);
+        const tile=rows.get(id).querySelector('.award-tile');
+        const landing=moscowLand(id,p,clock,token);
+        const appear=clock.animate(tile,[{opacity:0,transform:'scale(.78)'},{opacity:1,transform:'scale(1)'}],
+          {duration:160,easing:'ease-out',commitStyles:false});
+        return (await Promise.all([landing,appear])).every(Boolean);
       }));
       if(done.includes(false)||token!==runToken)return false;
       return moscowReorder(clock,token,null);
@@ -798,22 +825,24 @@
     const contents=[...list.children].map(row=>clock.animate(row,[{opacity:0},{opacity:1}],{duration:moscow.timing.listIn,easing:'linear'}));
     if((await Promise.all(contents)).includes(false)||token!==runToken)return false;
     if(!await clock.wait(moscow.timing.listRead)||token!==runToken)return false;
-    const colours=await Promise.all(awards.map(async([id],i)=>{
-      if(!await clock.wait(i*moscow.timing.stagger)||token!==runToken)return false;
-      const score=[...list.children].find(r=>r.dataset.country===id).querySelector('.moscow-list-score');
-      score.classList.add('moscow-pill');
-      return clock.animate(score,[{opacity:0},{opacity:1}],{duration:160,easing:'linear'});
+    const labels=new Map([...list.children].map(r=>[r.dataset.country,r.querySelector('.moscow-list-score')]));
+    const colours=await Promise.all(awards.flatMap(([id],i)=>{
+      const score=labels.get(id),back=document.createElement('span');
+      back.className='moscow-list-tint';score.append(back);
+      const options={delay:i*moscow.timing.stagger,duration:moscow.timing.listColour,easing:'linear',commitStyles:false};
+      return [
+        clock.animate(back,[0,.18,.4,.59,.76,.86,.95,1].map(opacity=>({opacity})),options),
+        clock.animate(score,[0,.08,.15,.28,.4,.63,.85,1].map(light=>({
+          color:`rgb(${[67,68,65].map(c=>Math.round(c+(255-c)*light)).join(',')})`
+        })),options)
+      ];
     }));
     if(colours.includes(false)||token!==runToken)return false;
-    const upBoxes=new Map(awards.map(([id])=>[id,{
-      start:[...list.children].find(row=>row.dataset.country===id).querySelector('.moscow-list-score').getBoundingClientRect(),
-      end:headers.get(id).getBoundingClientRect()
-    }]));
+    if(!await clock.wait(moscow.timing.launch)||token!==runToken)return false;
+    const upBoxes=awards.map(([id])=>[labels.get(id).getBoundingClientRect(),headers.get(id).getBoundingClientRect()]);
     const up=Promise.all(awards.map(async([id,p],i)=>{
-      if(!await clock.wait(i*moscow.timing.stagger)||token!==runToken)return false;
-      const score=[...list.children].find(r=>r.dataset.country===id).querySelector('.moscow-list-score');
-      const {start,end}=upBoxes.get(id);score.style.opacity='0';
-      if(!await moscowFlight(p,start,end,clock,token,moscow.timing.headerFlight,true))return false;
+      const [start,end]=upBoxes[i];
+      if(!await moscowFlight(p,start,end,clock,token,'rise',i*moscow.timing.stagger,labels.get(id)))return false;
       headers.get(id).style.opacity='1';return true;
     }));
     // Start the pleats while the last rising pill is still settling.
@@ -821,17 +850,13 @@
     $('scoreboard').style.clipPath='inset(0 100% 0 0)';
     const folds=[clock.animate($('scoreboard'),moscow.boardRevealFrames(),{duration:moscow.timing.fold,easing:'linear'})];
     $('broadcast').dataset.moscowView='fold';
-    sections.forEach(({slat,old,shade},i)=>{
-      const tracks=moscow.foldTracks(i,sections.length),options={duration:moscow.timing.fold,easing:'linear'};
+    sections.forEach(({slat,old,top,shade},i)=>{
+      const tracks=moscow.foldTracks(i,sections.length),options={duration:moscow.timing.fold,easing:'linear',commitStyles:false};
       folds.push(clock.animate(slat,tracks.rotation,options),clock.animate(old,tracks.outgoing,options),
-        clock.animate(shade,tracks.shade,options));
+        clock.animate(top,tracks.incoming,options),clock.animate(shade,tracks.shade,options));
     });
     $('pointsTray').style.opacity=reduced?'1':'0';
-    folds.push((async()=>{
-      if(reduced)return true;
-      if(!await clock.wait(600)||token!==runToken)return false;
-      return clock.animate($('pointsTray'),[{opacity:0},{opacity:1}],{duration:480,easing:'linear'});
-    })());
+    if(!reduced)folds.push(clock.animate($('pointsTray'),[{opacity:0},{opacity:1}],{delay:600,duration:480,easing:'linear'}));
     // Keep the board/pleats visible during the first descending pill.
     const folding=Promise.all(folds).then(results=>{
       if(results.includes(false)||token!==runToken)return false;
@@ -844,9 +869,8 @@
       end:rows.get(id).querySelector('.award-tile').getBoundingClientRect()
     }]));
     const down=await Promise.all(awards.map(async([id,p],i)=>{
-      if(!await clock.wait(i*moscow.timing.stagger)||token!==runToken)return false;
-      const {start,end}=downBoxes.get(id);headers.get(id).style.opacity='0';
-      if(!await moscowFlight(p,start,end,clock,token))return false;
+      const {start,end}=downBoxes.get(id);
+      if(!await moscowFlight(p,start,end,clock,token,'drop',i*moscow.timing.stagger,headers.get(id)))return false;
       return moscowLand(id,p,clock,token);
     }));
     if(down.includes(false)||(await up).includes(false)||!await folding||token!==runToken)return false;
@@ -869,8 +893,8 @@
     const source=chip.getBoundingClientRect(),target=rows.get(id).querySelector('.award-tile').getBoundingClientRect();
     if(source.width&&!reduced){
       // CSS gradients switch discretely; fade a real colour layer instead.
-      const tint=document.createElement('span');tint.className='moscow-chip-tint';tint.setAttribute('aria-hidden','true');chip.append(tint);
-      const coloured=await clock.animate(tint,[{opacity:0},{opacity:1}],{duration:moscow.timing.colour,easing:'linear'});
+      const tint=moscowPill(amount);tint.classList.add('moscow-chip-tint');tint.setAttribute('aria-hidden','true');chip.append(tint);
+      const coloured=await clock.animate(tint,moscow.tintFrames(),{duration:moscow.timing.colour,easing:'linear'});
       if(coloured&&token===runToken)chip.style.background='var(--moscow-award-gradient)';
       tint.remove();
       if(!coloured||token!==runToken)return;
@@ -4179,6 +4203,10 @@
     if(!osloResult)row.classList.add('public-done');
     if(!await clock.wait(timing.publicVote.retireDelay)||token!==runToken)return false;
     const fading=[tile,fill].map(el=>clock.animate(el,[{opacity:1},{opacity:0}],{duration:timing.publicVote.retire,easing:'linear'}));
+    if(document.documentElement.dataset.theme==='2009'){
+      fading.push(clock.animate(row.querySelector('.flag-image'),[{opacity:0},{opacity:1}],
+        {duration:timing.publicVote.retire,easing:'linear',commitStyles:false}));
+    }
     if(osloResult){
       const cue={duration:timing.publicVote.retire,easing:'linear',commitStyles:false};
       fading.push(clock.animate(row.querySelector('.flag-image'),[{opacity:0},{opacity:1}],cue),
@@ -4316,7 +4344,9 @@
       if(!await award(c.id,value,'public-active',clock,token))return;
       revealed.add(c.id);publicCount++;
       if(!await clock.wait(timing.publicVote.read)||token!==runToken)return;
-      if(!await moveAward(c.id,clock,token))return;
+      const move=document.documentElement.dataset.theme==='2009'
+        ?moscowReorder(clock,token,c.id):moveAward(c.id,clock,token);
+      if(!await move)return;
       focusAward(c.id);
       if(!await retirePublicAward(c.id,clock,token))return;
       setStatus(`${c.name} · ${value} public points · ${scores[c.id]} total`);

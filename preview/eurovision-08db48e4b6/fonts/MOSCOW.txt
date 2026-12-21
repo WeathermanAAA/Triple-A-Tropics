@@ -20,10 +20,10 @@ a close caption shape. Individual alternatives fit some words more closely;
 none is claimed to duplicate Myriad or every broadcast glyph.
 
 Native 1920px metrics:
-- Country names: 43px / 400 weight / -1px tracking / 1.03 horizontal scale.
-- Totals: 46px / 450 weight / -.5px tracking / .97 horizontal scale.
-- Seven-recipient names: 71px / 400 weight / -1px tracking / .94 scale.
-- Country caption: 54px / 650 weight / .35px tracking.
+- Country names: 43px / 385 weight / -1px tracking / 1.09 horizontal scale.
+- Totals: 46px / 405 weight / -.5px tracking / 1.0 horizontal scale.
+- Seven-recipient names: 71px / 385 weight / -1px tracking / .978 scale.
+- Country caption: up to 55px / 680 weight / .2px tracking.
 - Voting progress: 38px / 650 weight / .5px tracking.
 Mobile uses separate readable sizes. The variable face is preloaded to avoid
 switching between separately downloaded regular and bold fonts during reveals.
