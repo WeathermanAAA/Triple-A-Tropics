@@ -85,7 +85,6 @@ window.ESCBaselV2=(()=>{
       el.style.fontSize=fitText(el.textContent.toUpperCase(),sans,maxSize,width)+'cqw';
     }
     $('bv2Name').style.setProperty('--bv2-name-size',fitText(voter.name,'italic bold 100px "Times New Roman"',2.5,34)+'cqw');
-    $('bv2Jury').style.setProperty('--bv2-flag','url("flags/'+voter.id+'.svg")');
     flag(voter.id,$('bv2Flag'));
   }
   // A single solid heart meets the segmented mask across the bars.

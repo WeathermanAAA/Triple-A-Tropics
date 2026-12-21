@@ -39,11 +39,6 @@
 [data-theme="2023-v2"] .broadcast .on-air{display:block;position:absolute;left:0;top:8.796296%;width:26.25%;height:82.407407%;z-index:3}
 [data-theme="2023-v2"] .country-card{position:absolute;inset:0;height:100%;padding:0;background:var(--v2-navy);border:0;border-radius:0;overflow:hidden}
 [data-theme="2023-v2"] .country-card:before{display:none}
-/* The portrait jury window and landscape reaction share a fixed flag face.
-   A dark crop of the concept ribbons frames the flag without masking its edges. */
-[data-theme="2023-v2"] .on-air :is(.country-card,.lv2-reaction){
-  background:#080986 url('backgrounds/liverpool-v2-panel.svg') center / cover no-repeat;
-}
 [data-theme="2023-v2"] .main-flag{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0;padding:0;box-shadow:none}
 [data-theme="2023-v2"] .on-air :is(.main-flag,.lv2-reaction){
   flex-direction:column;align-items:center;justify-content:center;gap:1.1cqw;

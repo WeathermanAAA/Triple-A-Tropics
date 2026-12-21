@@ -74,27 +74,6 @@
 @keyframes dr-light {from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}
 @keyframes dr-map {from{transform:translateX(-2%)}to{transform:translateX(2%)}}
 
-/* The remote windows are country graphics. Keep the flag clear of the
-   light sources and keep a single horizon across the studio. */
-[data-theme="2014"] .country-card:not(.has-photo) {
-  background:linear-gradient(145deg,#101f54,#030e32 47%,#290d4c);
-}
-[data-theme="2014"] .country-card:not(.has-photo)::before {
-  background:radial-gradient(ellipse 68% 17% at 78% 94%,#2575d386,transparent),
-    url('backgrounds/copenhagen-2014-map.svg') 42% bottom/auto 88% no-repeat,
-    conic-gradient(at 54% 68%,#091433,#123572 12deg,#061135 13deg,#235299 24deg,
-      #11174a 25deg,#05082b 43deg,#30194e 272deg,#080e3460 307deg,#194188 322deg,
-      #0b1b46 324deg,#0a0e32 353deg,#091433);
-}
-[data-theme="2015"] .country-card:not(.has-photo) {
-  background:linear-gradient(155deg,#03162abb,#100c28ab 51%,#37112895);
-}
-[data-theme="2015"] .country-card:not(.has-photo)::before {
-  background:radial-gradient(ellipse 68% 38% at 0 62%,#1965ce50,transparent),
-    radial-gradient(ellipse 55% 54% at 100% 68%,#e5913a55,transparent),
-    radial-gradient(ellipse 70% 48% at 60% 100%,#d8356944,transparent),
-    linear-gradient(166deg,#060c1f 2%,#060a2033 46%,#0a07206b 96%);
-}
 [data-theme="2015"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-progress {
   text-shadow:0 .06em .26em #06010d,0 0 .6em #05021a;
 }

@@ -1,0 +1,210 @@
+/* The country graphic stands in for a remote camera. Sample only the
+   unobstructed edges of broadcast plates that include a scoreboard matte.
+   Keep the year, colour and crop together, including Studio's scenery choice. */
+[data-theme="2009"] {
+  --jury-base:#1c1021;
+  --jury-art:linear-gradient(#16082833,#16082866),
+    url("backgrounds/moscow-2009-broadcast.jpg") right center / 720% 125% no-repeat;
+}
+[data-theme="2010"], .ts-stage[data-ts-bg="oslo"] {
+  --jury-base:#291326;
+  --jury-art:linear-gradient(#291326c9,transparent 39%,#29132644 75%,#291326c9),
+    url("backgrounds/oslo-2010-broadcast.jpg") right 31% / 1220% auto no-repeat;
+}
+[data-theme="2011"] {
+  --jury-base:#0c0916;
+  --jury-art:linear-gradient(#0c091611,#0c091655),
+    url("backgrounds/dusseldorf-2011-broadcast.jpg") right 50% / 965% 238% no-repeat;
+}
+[data-theme="2012"] {
+  --jury-base:#100602;
+  --jury-art:linear-gradient(#10060299,#10060244 74%,#10060288),
+    url("backgrounds/baku-2012-broadcast.jpg") left 81% / 950% auto no-repeat;
+}
+[data-theme="2013"] {
+  --jury-base:#001b24;
+  --jury-art:linear-gradient(#001b2411,#001b2466),
+    url("backgrounds/malmo-2013-loop.jpg") right 24% / 965% auto no-repeat;
+}
+[data-theme="2014"] {
+  --jury-base:#060a24;
+  --jury-art:linear-gradient(#060a2433,#060a2466),
+    url("backgrounds/copenhagen-2014-rays.jpg") center / cover no-repeat;
+}
+[data-theme="2015"], .ts-stage[data-ts-bg="vienna"] {
+  --jury-base:#020409;
+  --jury-art:linear-gradient(#020409 8%,#02040944 60%,#02040918),
+    url("backgrounds/vienna-2015-europe.jpg") center bottom / auto 85% no-repeat;
+}
+[data-theme="2016"], .ts-stage[data-ts-bg="stockholm"] {
+  --jury-base:#0b2041;
+  --jury-art:linear-gradient(#0c183b33,#0b2041a8),
+    url("backgrounds/stockholm-2016-broadcast.jpg") right center / 463% auto no-repeat;
+}
+[data-theme="2017"] {
+  --jury-base:#080959;
+  --jury-art:linear-gradient(#080959,#0c1a7e);
+}
+[data-theme="2017"] .jury-reaction-window {
+  --jury-art:linear-gradient(#0b1981aa,#0c1a7e55),
+    url("backgrounds/kyiv-2017-broadcast.jpg") 77% bottom / auto 480% no-repeat;
+}
+[data-theme="2018"], .ts-stage[data-ts-bg="lisbon"] {
+  --jury-base:#063465;
+  --jury-art:linear-gradient(180deg,transparent 63%,#06265133 80%,#042044cf),
+    url("backgrounds/lisbon-2018-broadcast.jpg") center bottom / cover no-repeat;
+}
+[data-theme="2019"] {
+  --jury-base:#081b31;
+  --jury-art:var(--jury-stars,none) center / cover no-repeat,
+    linear-gradient(#081b31cc,#081b3133),
+    url("backgrounds/telaviv-2019-broadcast.jpg") 6% bottom / auto 1820% no-repeat;
+}
+[data-theme="2021"], .ts-stage[data-ts-bg="rotterdam"] {
+  --jury-base:#060723;
+  --jury-art:linear-gradient(transparent 60%,#060723df),
+    var(--jury-planes,url("backgrounds/rotterdam-2021-backdrop-still.svg")) 68% center / cover no-repeat;
+}
+[data-theme="2022"], .ts-stage[data-ts-bg="turin"] {
+  --jury-base:#150d23;
+  --jury-art:linear-gradient(transparent 58%,#150d23f5),
+    url("backgrounds/turin-2022-cymatics.jpg") 15% center / cover no-repeat;
+}
+[data-theme="2023"], .ts-stage[data-ts-bg="liverpool"] {
+  --jury-base:#030051;
+  --jury-art:linear-gradient(transparent 60%,#030051),
+    var(--jury-ribbons,url("backgrounds/liverpool-2023-ribbons-still.svg")) 8% center / cover no-repeat;
+}
+[data-theme="2024"], [data-theme="2024-v2"], .ts-stage[data-ts-bg="mv2"] {
+  --jury-base:#240c45;
+  --jury-art:linear-gradient(#240c4544,#240c4577 43%,#160934cf),
+    url("backgrounds/malmo-2024-arena.jpg") center / cover no-repeat;
+}
+[data-theme="2025"] {
+  --jury-base:#170526;
+  --jury-art:linear-gradient(#17052624,#1705268a 50%,#170526bf),
+    url("backgrounds/basel-2025-arena.jpg") center / cover no-repeat;
+}
+[data-theme="2023-v2"], .ts-stage[data-ts-bg="lv2"] {
+  --jury-base:#080986;
+  --jury-art:url("backgrounds/liverpool-v2-panel.svg") center / cover no-repeat;
+}
+[data-theme="2025-v2"], .ts-stage[data-ts-bg="bv2"] {
+  --jury-base:#120e20;
+  --jury-art:linear-gradient(#120e2040,#120e20b3 58%,#120e20d9),
+    url("backgrounds/basel-2025-wings.jpg") center / cover no-repeat;
+}
+
+/* One isolated moving layer. Its transform never reaches a flag, a caption,
+   or the parent on which the voting clock animates the camera handoff. */
+[data-theme] .on-air .country-card:not(.has-photo),
+[data-theme="2024-v2"] .mv2-portrait,
+[data-theme="2025-v2"] #bv2Jury {
+  background:var(--jury-base);
+  isolation:isolate;
+}
+[data-theme] .on-air .country-card:not(.has-photo)::before,
+.jury-panorama::before,
+[data-theme="2024-v2"] .mv2-portrait::before,
+[data-theme="2025-v2"] #bv2Jury::before {
+  display:block;content:"";position:absolute;inset:0;height:auto;
+  z-index:-1;pointer-events:none;
+  background:var(--jury-art);
+}
+
+/* Kyiv and Lisbon have shorter camera boxes over a separate caption.
+   Span both, without clipping the lower feed when the screen splits. */
+.jury-panorama {display:none}
+:is([data-theme="2017"],[data-theme="2018"]) .on-air .jury-panorama {
+  display:block;position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  pointer-events:none;background:var(--jury-base);
+}
+:is([data-theme="2017"],[data-theme="2018"]) .on-air .country-card:not(.has-photo) {
+  background:transparent;
+}
+:is([data-theme="2017"],[data-theme="2018"]) .on-air .country-card:not(.has-photo)::before {
+  content:none;
+}
+
+/* Only the two outer edges of the Kyiv presenter still are scenery.
+   The left 21% and right 16% contain the illuminated stage beads.
+   Their fades end inside those margins, even on a wide phone card. */
+[data-theme="2017"] .on-air .jury-panorama {
+  background:var(--jury-art);
+}
+[data-theme="2017"] .on-air .jury-panorama::before,
+[data-theme="2017"] .on-air .jury-panorama::after {
+  content:"";position:absolute;inset:0 46% 0 0;z-index:-1;pointer-events:none;
+  background:url("backgrounds/kyiv-2017-hosts.jpg") left 59% / var(--kyiv-left,475%) auto no-repeat;
+  mask-image:linear-gradient(to right,#000 20%,transparent);
+  opacity:.41;
+}
+[data-theme="2017"] .on-air .jury-panorama::after {
+  inset:0 0 0 58%;opacity:.55;
+  background-position:right 72%;background-size:var(--kyiv-right,625%) auto;
+  mask-image:linear-gradient(to left,#000 20%,transparent);
+}
+
+@media (min-width:651px) {
+  [data-theme="2017"] .jury-panorama {--kyiv-left:600%;--kyiv-right:770%}
+  [data-theme="2016"] .on-air:has(.stockholm-jury-camera) .entry-card {
+    background:linear-gradient(115deg,#092437bf,#092437e8),var(--jury-art);
+  }
+}
+
+/* The wide reaction feed gets a different view of the same venue. */
+[data-theme="2024-v2"] #mv2Recipient::before {
+  inset:-38% -23% -4%;
+  background-position:center bottom;
+}
+[data-theme="2024-v2"] #mv2Jury::before {
+  background-image:linear-gradient(#21185133,#110d36b0),url("backgrounds/malmo-2024-arena.jpg");
+}
+/* Non-photographic reactions keep the same show identity through the split. */
+[data-theme] .broadcast[data-phase="jury"] .on-air :is(.jury-reaction-window,.rotterdam-reaction,.turin-reaction,.liverpool-reaction,.lv2-reaction),
+[data-theme="2024-v2"] .m24v-reaction {
+  background:var(--jury-art),var(--jury-base);
+}
+
+@keyframes jury-drift {
+  from {transform:scale(1.015)}
+  to {transform:translate(-1%,.65%) scale(1.075)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Reuse the stage loops where the moving vector artwork is available. */
+  html:not(.reduced-motion)[data-theme="2021"],
+  html:not(.reduced-motion) .ts-stage[data-ts-bg="rotterdam"]:not(.ts-still) {
+    --jury-planes:url("backgrounds/rotterdam-2021-backdrop.svg");
+  }
+  html:not(.reduced-motion)[data-theme="2023"],
+  html:not(.reduced-motion) .ts-stage[data-ts-bg="liverpool"]:not(.ts-still) {
+    --jury-ribbons:url("backgrounds/liverpool-2023-ribbons.svg");
+  }
+  html:not(.reduced-motion)[data-theme="2019"] {
+    --jury-stars:url("backgrounds/telaviv-2019-ambient.svg");
+  }
+  html:not(.reduced-motion)[data-theme="2017"] .jury-panorama::after,
+  html:not(.reduced-motion) :is(.on-air .country-card:not(.has-photo),.jury-panorama,.mv2-portrait,#bv2Jury)::before,
+  html:not(.reduced-motion) .ts-stage:not(.ts-still) .ts-panel-art {
+    animation:jury-drift 15s ease-in-out infinite alternate;
+  }
+}
+@media (max-width:650px) {
+  /* The portrait layout becomes a single side-by-side graphic on phones. */
+  :is([data-theme="2012"],[data-theme="2013"],[data-theme="2016"]) .on-air:has(#countryCard:not(.has-photo)) .jury-panorama {
+    display:block;position:absolute;inset:0;overflow:hidden;isolation:isolate;
+    pointer-events:none;background:var(--jury-base);
+  }
+  :is([data-theme="2012"],[data-theme="2013"],[data-theme="2016"]) .on-air .country-card:not(.has-photo),
+  :is([data-theme="2012"],[data-theme="2013"]) .on-air .country-caption,
+  [data-theme="2016"] #countryCard:not(.has-photo) ~ .entry-card {background:none}
+  :is([data-theme="2012"],[data-theme="2013"],[data-theme="2016"]) .on-air .country-card:not(.has-photo)::before {content:none}
+  [data-theme="2016"] #countryCard:not(.has-photo) ~ .entry-card .entry-flag {display:none}
+  [data-theme="2016"] .jury-panorama::after {
+    content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#061b32db 65%);
+  }
+  [data-theme="2012"] .jury-panorama::after,
+  [data-theme="2013"] .jury-panorama::after {
+    content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 20%,var(--jury-base) 99%);
+  }
+}

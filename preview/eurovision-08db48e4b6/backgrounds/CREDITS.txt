@@ -818,3 +818,14 @@ Natural Earth index map credited above, the public domain coastlines in
 lettering uses the bundled Montserrat face (SIL Open Font License).
 The studio uses the existing silent Vienna hosts crop credited above.
 The full Malta sequence served as a timing and framing reference only.
+
+Jury flag windows and recipient graphics
+The simulator's substitute flag windows reuse the show frames, arena
+photographs and theme artwork credited above. The 2009–2013 and 2016–2019
+plates use unobstructed areas of the broadcast backgrounds. Kyiv also uses
+the stage beads at the edges of kyiv-2017-hosts.jpg (UA:PBC / EBU).
+Copenhagen and Vienna use the rays and Europe artwork. Turin uses the
+RAI / EBU cymatics. Malmö and Basel use the arena and stage lighting
+images. Rotterdam, Liverpool and the V2 concepts retain the project's
+vector reconstructions or their corresponding arena photography.
+The framing, lighting and camera drift are simulator adaptations.

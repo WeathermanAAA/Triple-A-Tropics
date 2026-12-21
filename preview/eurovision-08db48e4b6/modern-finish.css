@@ -113,28 +113,13 @@
   object-fit:contain;
   object-position:center;
 }
-[data-theme="2021"] .broadcast[data-rotterdam-reaction="true"] .rotterdam-reaction {
-  background:linear-gradient(28deg,#0d1033 44%,#12164a 44% 69%,#080628 69%);
-}
-[data-theme="2022"] .on-air .turin-reaction {
-  background:linear-gradient(155deg,#140c21f5 25%,#48112bc4);
-}
 [data-theme="2022"] .turin-country-disc {
   text-wrap:balance;
   overflow-wrap:anywhere;
   padding-inline:3.1cqw;
 }
 [data-theme="2023"] .broadcast[data-phase="jury"][data-liverpool-reaction="true"] .liverpool-reaction {
-  background:linear-gradient(180deg,#0c1184c9,#030052);
   text-transform:uppercase;
-}
-[data-theme="2024"] .on-air .country-card {
-  /* Continue the 16-column light curtain behind the camera. */
-  background:linear-gradient(155deg,#a11ec64d,#2e0d5e33 55%,#881d9e55);
-}
-[data-theme="2025"] .on-air .country-card {
-  /* Keep SRG's heart field moving through the lower part of the frame. */
-  background:linear-gradient(155deg,#5c12b155,#170526a6 45%,#17052640);
 }
 [data-theme="2025"] .on-air .country-card .main-flag {
   width:66%;
@@ -142,37 +127,6 @@
   inset:0 0 10%;
   margin:auto;
   aspect-ratio:auto;
-}
-
-/* Crop the programme artwork independently of the camera aspect ratio.
-   A single moving layer sits underneath the still, full-size flag. */
-:is([data-theme="2021"],[data-theme="2022"],[data-theme="2023"]) .on-air .country-card:not(.has-photo)::before {
-  content:"";
-  display:block;
-  position:absolute;
-  inset:0;
-  height:auto;
-  pointer-events:none;
-  background:linear-gradient(transparent 65%,var(--camera-edge)),var(--camera-art) var(--camera-position,center) / cover no-repeat;
-}
-[data-theme="2021"] .on-air .country-card {
-  --camera-edge:var(--rt-navy);
-  --camera-art:url('backgrounds/rotterdam-2021-backdrop-still.svg');
-  --camera-position:90% center;
-}
-[data-theme="2022"] .on-air .country-card {
-  --camera-edge:#150d23;
-  --camera-art:url('backgrounds/turin-2022-cymatics.jpg');
-}
-[data-theme="2023"] .on-air .country-card {
-  --camera-edge:var(--lf-navy);
-  --camera-art:url('backgrounds/liverpool-2023-ribbons-still.svg');
-  --camera-position:18% center;
-}
-@media(min-width:651px) and (prefers-reduced-motion:no-preference) {
-  :is([data-theme="2021"],[data-theme="2022"],[data-theme="2023"]):not(.reduced-motion) .broadcast[data-phase="jury"] .on-air .country-card:not(.has-photo)::before {
-    animation:jury-scenery 14s ease-in-out infinite alternate;
-  }
 }
 
 /* Two stacked camera windows on twelve. Keep the voter identifiable

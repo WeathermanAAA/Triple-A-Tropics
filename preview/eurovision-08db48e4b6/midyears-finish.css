@@ -219,20 +219,8 @@
   [data-theme="2016"] .score-row .row-body .score-total[data-digits="4"] {font-size:13px}
 }
 
-/* The live feeds cut to local cameras. With no matching video, light the
-   complete national flag with that year's stage artwork. The camera's
-   ::before normally draws a 1px rule. Reset both its display and height.
-   The only moving part is the backdrop, below the undistorted flag. */
-:is([data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"]) .country-card:not(.has-photo)::before {
-  display:block;content:"";position:absolute;inset:0;height:auto;pointer-events:none;
-}
 :is([data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"]) .country-card .main-flag img {
   object-fit:contain;filter:drop-shadow(0 .16cqw .34cqw #03031b93);
-}
-/* The clean region of the SVT plate is on the right of the scoreboard. */
-[data-theme="2016"] .country-card:not(.has-photo)::before {
-  background:linear-gradient(155deg,#0b18401c,#08143477),
-    url('backgrounds/stockholm-2016-broadcast.jpg') right center/460% auto no-repeat;
 }
 [data-theme="2016"] .broadcast[data-phase="jury"] .progress-track {
   background:#8bdad9;box-shadow:0 0 .08cqw #b6f9fb88;
@@ -240,42 +228,6 @@
 [data-theme="2016"] .broadcast[data-phase="jury"] .progress-track i {
   margin-left:auto;background:#061830;box-shadow:none;
 }
-/* Kyiv's concentric beads, with a clean lower edge at the caption. */
-[data-theme="2017"] .on-air .country-card {
-  background:linear-gradient(180deg,#090636 36%,#0c1a7e);
-}
-[data-theme="2017"] .country-card:not(.has-photo)::before {
-  mask-image:radial-gradient(circle at 92% -5%,#000 22%,transparent 38%),
-    radial-gradient(circle at -5% 93%,#000 18%,transparent 32%);
-  background:linear-gradient(180deg,transparent 74%,#0c1a7e),
-    radial-gradient(circle at 92% -5%,transparent 22%,#d31044 22.5% 24%,transparent 24.5%),
-    radial-gradient(circle at -5% 93%,transparent 18%,#bb134a 18.5% 20%,transparent 20.5%),
-    repeating-radial-gradient(circle at 87.3% -7.14%,#4124a9 0 1.3%,#18146a 1.5% 2.9%) right top/63% 70% no-repeat,
-    repeating-radial-gradient(circle at -8.93% 89.4%,#352aa5 0 1.8%,#16186d 2% 3.8%) left bottom/56% 66% no-repeat,
-    #090636;
-}
-/* The RTP handoff ends on the mint voting strip. Keep the optical fibres
-   entirely inside the camera window, away from the score text. */
-[data-theme="2018"] .country-card:not(.has-photo)::before {
-  background:linear-gradient(#03225777 0%,#06275b55 48%,transparent 90%),
-    url('backgrounds/lisbon-2018-broadcast.jpg') center bottom/cover no-repeat;
-}
-[data-theme="2019"] .country-card:not(.has-photo)::before {
-  background:url('backgrounds/telaviv-2019-ambient.svg') center/cover no-repeat,
-    radial-gradient(ellipse at 108% 18%,#2485bc9c,transparent 56%),
-    radial-gradient(ellipse at 5% 104%,#097bd4,transparent 52%),
-    linear-gradient(155deg,#050d25,#102d4a 58%,#060f2c);
-}
-@keyframes jury-scenery {
-  from {transform:scale(1.025)}
-  to {transform:scale(1.108) translate(-1%,.9%)}
-}
-@media(min-width:651px) and (prefers-reduced-motion:no-preference) {
-  :is([data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"]):not(.reduced-motion) .broadcast[data-phase="jury"] .country-card:not(.has-photo)::before {
-    animation:jury-scenery 14s ease-in-out infinite alternate;
-  }
-}
-
 /* The host feed stays in place above the recipient. In Kyiv and Lisbon
    the second feed covers both the jury caption and its voting strip. */
 .jury-reaction-window {display:none}
@@ -292,18 +244,13 @@
   }
   [data-theme="2017"] .jury-reaction-window {
     top:66.666667%;height:41.212121%;
-    background:radial-gradient(circle at 105% 3%,transparent 27%,#cb1041 27.5% 29%,transparent 29.5%),
-      repeating-radial-gradient(circle at 105% 3%,#372590 0 1%,#18146a 1.3% 2.7%) right top / 34% 100% no-repeat,
-      linear-gradient(165deg,#090636,#0c1a7e);color:#fff;
+    color:#fff;
   }
   [data-theme="2018"] .jury-reaction-window {
     top:66.865672%;height:41.343284%;color:#d3eeee;
-    background:linear-gradient(#03225755,#06275b97),url('backgrounds/lisbon-2018-broadcast.jpg') center bottom/cover no-repeat #003b66;
   }
   [data-theme="2019"] .jury-reaction-window {
     top:49.73822%;height:50.26178%;color:#fff;
-    background:url('backgrounds/telaviv-2019-ambient.svg') center/cover no-repeat,
-      radial-gradient(ellipse at 5% 104%,#097bd4,transparent 52%),linear-gradient(155deg,#050d25,#102d4a 58%,#060f2c);
     border-top:.18cqw solid #071831;
   }
   [data-theme="2019"] .on-air:has(.jury-reaction-window) .country-card .main-flag {

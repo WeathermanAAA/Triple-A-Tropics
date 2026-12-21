@@ -92,6 +92,8 @@
       stop(set.media);
       picture.replaceChildren();
       set.src = src;
+      // The same validated JPEG is shared by the stage and both flag views.
+      stage.style.setProperty('--ts-image',custom ? 'url("'+custom+'")' : 'none');
       if (art) {
         set.media = art.background(picture,mix,reduced);
       } else {
@@ -110,6 +112,7 @@
     }
     // Deterministic scatter, independent of the voting seed. Negative delays fill
     // the whole field before the first frame so turning it on doesn't pop a line.
+    stage.classList.toggle('ts-still',!!reduced);
     dust.hidden = !mix.particles || reduced;
     if (!dust.hidden && !dust.children.length) {
       for (let i=1; i<=54; i++) {
@@ -184,7 +187,7 @@
     for (const [key,value] of Object.entries(values)) stage.style.setProperty('--'+key,value);
     Object.assign(stage.dataset, {
       tsBars:mix.bars,tsShape:mix.shape,tsPanel:mix.layout,tsRail:mix.rail,tsProgress:mix.progress,
-      tsFlags:mix.flags,tsFont:mix.font
+      tsFlags:mix.flags,tsFont:mix.font,tsBg:mix.bg
     });
     stage.classList.toggle('wide',mix.flags==='wide');
     stage.classList.toggle('arc',mix.flight==='oslo');

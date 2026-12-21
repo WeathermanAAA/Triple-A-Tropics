@@ -122,18 +122,6 @@ html:not([data-theme="2025-v2"]) :is(.bv2-rank-echo,.bv2-row-flight){display:non
   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.08cqw;
   background:#120e20;isolation:isolate;
 }
-#bv2Jury:before,#bv2Jury:after{content:"";position:absolute;pointer-events:none;z-index:-1}
-#bv2Jury:before{
-  /* The flag behind the panel is entirely defocused. Blur the
-     smaller texture before enlarging, keeping the same light spread. */
-  inset:34.5%;background:var(--bv2-flag) center/cover;
-  transform:rotate(-19deg) scale(4);filter:blur(.675cqw);opacity:.44;
-}
-#bv2Jury:after{
-  inset:0;background:radial-gradient(ellipse 54% 42% at 47% 37%,#c4acff3d,transparent),
-    linear-gradient(163deg,#100c2280 1%,#100c2200 47%,#100b20b0 72%,#090610e0),
-    linear-gradient(94deg,#0d041953,transparent 48%,#06051955);
-}
 #bv2Flag{position:relative;width:62%;aspect-ratio:1;filter:drop-shadow(0 .24cqw .31cqw #06031170)}
 #bv2Name{max-width:94%;text-align:center;text-wrap:balance;font:italic 700 var(--bv2-name-size,2.5cqw)/.96 var(--bv2-serif);letter-spacing:-.034em;text-shadow:0 .08em .12em #0d0628}
 [data-theme="2025-v2"] #bv2Twelve{inset:auto auto 0 0;width:11.16279%;height:11.743772%}

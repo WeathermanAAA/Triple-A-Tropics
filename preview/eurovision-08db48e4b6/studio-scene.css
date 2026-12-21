@@ -364,15 +364,14 @@
   box-shadow:0 0 1.5cqw var(--ts-light);
 }
 .ts-stage[data-ts-panel="left"] .ts-panel { left:0;right:auto }
+.ts-stage[data-ts-bg="custom"] {--jury-art:var(--ts-image) center / cover no-repeat}
 .ts-stage :is(.ts-panel-art,.ts-intro-art) {
   z-index:-1;
-  background:
-    radial-gradient(ellipse at 80% 0%,var(--ts-wash),transparent 72%),
-    repeating-radial-gradient(ellipse 86% 55% at 28% 20%,transparent 0 5%,color-mix(in srgb,var(--lo) 8%,transparent) 5.08% 5.28%,transparent 5.4% 6%),
-    radial-gradient(ellipse at 5% 100%,var(--ts-light),transparent 58%);
+  background:var(--jury-art,none);
+  opacity:.84;
 }
 /* Fade strong lighting back to the selected plate beneath the lettering. */
-.ts-stage .ts-panel-art {mask-image:linear-gradient(#000 40%,#0003 78%)}
+.ts-stage .ts-panel-art {mask-image:linear-gradient(#000 40%,#0007 86%)}
 .ts-stage .ts-intro-art {mask-image:linear-gradient(#000 18%,#0003 50% 78%,#000)}
 .ts-stage .ts-panel-flag { grid-row:1;width:77%;height:65%;object-fit:contain;filter:drop-shadow(0 .38cqw .68cqw #0003) }
 .ts-stage .ts-panel-name {
