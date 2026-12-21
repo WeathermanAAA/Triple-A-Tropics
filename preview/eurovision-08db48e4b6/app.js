@@ -300,7 +300,7 @@
     const selected=document.documentElement.dataset.theme,narrow=isNarrow(),speed=Number($('speed').value);
     // Carry the settled globe into the public vote, even across a pause.
     if(selected==='2015')window.ESCClassicLinks.syncViennaStudio($('viennaLanding'),narrow||phase!=='jury');
-    for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
+    for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonJuryBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
       const video=$(id);if(typeof video.play!=='function')continue;
       // Warm the selected theme's local clips before its first cue.
       const preload=selected===theme&&!narrow&&!reduced?'auto':'none';
@@ -315,7 +315,7 @@
       let visible=selected===theme&&!narrow;
       if(visible){
         if(ambient){
-          if(id==='moscowBackground')visible=phase==='jury';
+          if(id==='moscowBackground'||id==='lisbonJuryBackground')visible=phase==='jury';
           if(id==='moscowPublicBackground')visible=phase!=='jury';
           if(id==='viennaBackground')visible=!$('viennaLanding').children.length;
         }else if(id.endsWith('PublicHosts')){

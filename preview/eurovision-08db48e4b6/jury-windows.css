@@ -49,10 +49,11 @@
   --jury-art:linear-gradient(#0b1981aa,#0c1a7e55),
     url("backgrounds/kyiv-2017-broadcast.jpg") 77% bottom / auto 480% no-repeat;
 }
+/* The main Lisbon plate has a blank rectangle for the scores. The jury
+   window uses the unobstructed light field beside the public scoreboard. */
 [data-theme="2018"], .ts-stage[data-ts-bg="lisbon"] {
-  --jury-base:#063465;
-  --jury-art:linear-gradient(180deg,transparent 63%,#06265133 80%,#042044cf),
-    url("backgrounds/lisbon-2018-broadcast.jpg") center bottom / cover no-repeat;
+  --jury-base:#051741;
+  --jury-art:url("backgrounds/lisbon-2018-jury.jpg") center 76% / cover no-repeat;
 }
 [data-theme="2019"] {
   --jury-base:#081b31;
@@ -124,6 +125,40 @@
 }
 :is([data-theme="2017"],[data-theme="2018"]) .on-air .country-card:not(.has-photo)::before {
   content:none;
+}
+
+/* The fibres stay behind the flag and caption as one image. Use the
+   first frame until the silent loop is ready and on low-motion layouts. */
+#lisbonJuryBackground {display:none}
+[data-theme="2018"] .jury-panorama::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 60%,#043d8433 74%,#043579c9 100%);
+}
+/* Keep the light field continuous behind both flags. The second feed
+   becomes opaque before it reaches the outgoing caption and ticker. */
+[data-theme="2018"] .jury-reaction-window {
+  --jury-base:transparent;
+  --jury-art:linear-gradient(180deg,transparent,#063469 36%,var(--lisbon-blue));
+}
+[data-theme="2018"] .country-caption {
+  font-size:clamp(1.16cqw,calc(38cqw / var(--jury-letters,1)),2.6cqw);
+  overflow-wrap:anywhere;
+}
+@media (min-width:651px) and (prefers-reduced-motion:no-preference) {
+  html[data-theme="2018"]:not(.reduced-motion) #lisbonJuryBackground {
+    display:block;width:100%;height:100%;object-fit:cover;object-position:center 76%;
+  }
+  html[data-theme="2018"]:not(.reduced-motion) #onAir .jury-panorama::before {
+    animation:none;
+  }
+}
+@media (max-width:650px) {
+  [data-theme="2018"] .country-caption {
+    font-size:clamp(14px,calc(78cqw / var(--jury-letters,1)),20px);
+  }
+  [data-theme="2018"] .jury-panorama::after {
+    background:linear-gradient(115deg,transparent 33%,#04265aaf 85%);
+  }
 }
 
 /* Only the two outer edges of the Kyiv presenter still are scenery.

@@ -183,6 +183,12 @@ Historical scores, presenters and labels are masked out. The twelve-point
 tray is removed with a small inpainted region. The final second cross-blends to
 create a seven-second ambient loop. Not an original broadcast master.
 
+lisbon-2018-jury.mp4 / lisbon-2018-jury.jpg
+RTP / EBU, Eurovision Song Contest 2018 Grand Final, same official upload.
+Source 12612.80–12624.80 seconds at 25 fps, 1920x1080. The 424x600 region
+at x1496 y480 is clear of the results board. One silent 300-frame cycle
+of fibre lights with the opening frame as the jury window poster.
+
 lisbon-2018-hosts.mp4 / lisbon-2018-hosts.jpg:
 Separate silent 1026x444 presenter crop, source 10452–10458 seconds;
 brief cross-blend at the loop boundary. Presenter footage remains under
