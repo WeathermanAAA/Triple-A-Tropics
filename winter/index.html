@@ -281,7 +281,7 @@ table.mini td,table.mini th{padding:2px 6px}
     <div class="headline"><h2 id="hTitle">Loading the latest run</h2><div class="status" id="liveStatus"></div></div>
     <div class="tiles">
       <div class="tile tsig"><svg id="tSig" viewBox="0 0 100 100" aria-hidden="true"></svg><span class="eyebrow">Highest signal</span><span class="v" id="tSigV">-</span><span class="s" id="tSigS"></span></div>
-      <div class="tile"><span class="eyebrow">Named storms</span><span class="v num" id="tNamed">-</span><span class="s" id="tNamedS"></span></div>
+      <div class="tile"><span class="eyebrow">Active storms</span><span class="v num" id="tNamed">-</span><span class="s" id="tNamedS"></span></div>
       <div class="tile"><span class="eyebrow">Counties under signals</span><span class="v num" id="tCty">-</span><span class="s" id="tCtyS"></span></div>
       <div class="tile"><span class="eyebrow">People under signals</span><span class="v num" id="tPop">-</span><span class="s">next 72 h</span></div>
       <div class="tile"><span class="eyebrow">Next update</span><span class="v num" id="tNext">-</span><span class="s" id="tNextS"></span></div>
@@ -388,7 +388,7 @@ table.mini td,table.mini th{padding:2px 6px}
     </nav>
     <section id="hb-signals">
       <h2>Signals: what to expect in your county</h2>
-      <p class="lede">A signal is the impact level a named storm is expected to bring to one county, issued once the storm has a name. It does not change with lead time: Signal 3 three days out means the same as Signal 3 during the storm. Signals are issued only for counties inside a named storm's expected footprint.</p>
+      <p class="lede">A signal is the impact level a storm is expected to bring to one county, issued once the storm is a winter depression or a named storm. It does not change with lead time: Signal 3 three days out means the same as Signal 3 during the storm. Signals are issued only for counties inside a winter depression's or named storm's expected footprint.</p>
       <div class="signals" id="sigCards"></div>
     </section>
     <section id="hb-thresholds">
@@ -418,7 +418,7 @@ table.mini td,table.mini th{padding:2px 6px}
     </section>
     <section id="hb-naming">
       <h2>Naming</h2>
-      <p class="lede">Every run rates the expected impact in every county, Level 1 Minor to Level 5 Extreme, whether or not a storm has a name. A storm is named when its forecast footprint, within 72 hours and touching the lower 48, meets all three in two runs in a row (12 hours): Storm Index 3 or more (a firm W1), at least 250,000 people expecting impacts (Level 1 Minor or worse), and at least 10,000 km² (about four average counties) expecting impacts. A system that clears the bar once and then fades is never named, and one county alone can never trigger a name. Once a storm is named, the impact levels inside its footprint are issued as signals. It keeps its name from run to run as long as its footprint overlaps the previous one, and the name retires for the season when no impacts remain in its footprint. Impacted areas that do not qualify are shown as monitored areas, outlined on the map, with no signals. Alaska and Hawaii systems are monitored but not named.</p>
+      <p class="lede">Every run rates the expected impact in every county, Level 1 Minor to Level 5 Extreme, whether or not a storm has a name. A storm becomes a <b>winter depression</b> when its forecast footprint, within 72 hours and touching the lower 48, meets all three in two runs in a row (12 hours): Storm Index 3 or more (a firm W1), at least 250,000 people expecting impacts (Level 1 Minor or worse), and at least 10,000 km² (about four average counties) expecting impacts. Depressions are numbered in the order they form (Winter Depression Seven), like tropical depressions, and the impact levels inside their footprint are issued as signals. A depression, or a new storm, <b>earns a name</b> when its Storm Index is 25 or more (W3 High-impact) in two runs in a row, and keeps its number in the season record. A system that clears either bar once and then fades never gets that status, and one county alone can never trigger it. It keeps its name from run to run as long as its footprint overlaps the previous one, and the name retires for the season when no impacts remain in its footprint. Impacted areas that do not qualify are shown as monitored areas, outlined on the map, with no signals. Alaska and Hawaii systems are monitored but not named.</p>
     </section>
     <section id="hb-products">
       <h2>Advisories</h2>
@@ -545,6 +545,15 @@ const snowNeed=(thr,l)=>{ for(let i=1;i<thr*10;i++){ const x=i/10; if(snowLevel(
 
 /* ================= helpers ================= */
 const stOf=f=> FIPS[f.slice(0,2)]||'';
+/* Winter depressions: storms that earn signals (index 3+) but not a name (index 25+, W3) carry
+   "Depression N" in the name field, numbered in order of formation like tropical depressions. */
+const NUMW='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' ');
+const TENS=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const numWord=n=> n<20? NUMW[n] : TENS[Math.floor(n/10)]+(n%10?'-'+NUMW[n%10]:'');
+const isDep=n=> /^Depression \d+$/.test(n||'');
+const depNum=n=> +String(n).split(' ')[1];
+const stormLabel=n=> isDep(n)? `Winter Depression ${numWord(depNum(n))}` : `Winter Storm ${n}`;
+const stormShort=n=> isDep(n)? `Depression ${numWord(depNum(n))}` : n;
 const cname=f=> (GRID&&GRID[f]&&GRID[f].n) || (GEO&&GEO.byF[f]&&GEO.byF[f].n) || f;
 function fmtPop(n){ return n>=1e6? (n/1e6).toFixed(1)+'M' : n>=1e3? Math.round(n/1e3)+'K' : String(n||0); }
 function fmtT(d){ return d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Chicago',timeZoneName:'short'}); }
@@ -600,10 +609,10 @@ function writeAdvisory(storm,seg,rows,runDate,opts={}){
   const L=[];
   L.push('WINTER STORM CENTER'+(opts.scenario?'  ***SCENARIO, NOT A REAL FORECAST***':''));
   // a special advisory reissues an already-used model run (rule change, correction) at the time it went out
-  L.push(`WINTER STORM ${U(storm.name)} ${opts.special?'SPECIAL ':''}ADVISORY NUMBER ${storm.adv||1}`);
+  L.push(`${U(stormLabel(storm.name))} ${opts.special?'SPECIAL ':''}ADVISORY NUMBER ${storm.adv||1}`);
   L.push(`ISSUED ${stampTZ(opts.special&&opts.issued?opts.issued:runDate,tz)}`,'');
   if(opts.special) L.push(`SPECIAL ADVISORY ISSUED TO UPDATE SIGNALS. BASED ON THE ${U(stampTZ(runDate,tz))} MODEL RUN.`,'');
-  L.push(`WINTER STORM ${U(storm.name)}: CATEGORY W${storm.cat} (${U(CAT[storm.cat]?CAT[storm.cat].n:'below W1')}), STORM INDEX ${(+storm.index).toFixed(1)}`,'');
+  L.push(`${U(stormLabel(storm.name))}: CATEGORY W${storm.cat} (${U(CAT[storm.cat]?CAT[storm.cat].n:'below W1')}), STORM INDEX ${(+storm.index).toFixed(1)}`,'');
   L.push(`...SIGNAL ${lvl} (${U(SIGNALS[lvl].w)} IMPACTS) FOR...`);
   const byS={}; fs.forEach(f=>{ (byS[stOf(f)]=byS[stOf(f)]||[]).push(U(cname(f))); });
   Object.keys(byS).sort().forEach(st=>wrap(`${STNAME[st]||st}: ${byS[st].sort().join(', ')}.`,68).forEach(l=>L.push(l)));
@@ -682,7 +691,7 @@ function tipLines(f){
   if(TAB==='live'){
     const s=LIVE_SIG[f], r=LIVE_ROWS[f];
     L.push(`${cname(f)}, ${stOf(f)} · ${s?`Signal ${s} ${SIGNALS[s].w}`: LIVE_MON.has(f)?'Monitored, no signal':'No signal'}`);
-    if(STORM_OF[f]) L.push(`Winter Storm ${STORM_OF[f]}`);
+    if(STORM_OF[f]) L.push(stormLabel(STORM_OF[f]));
     if(r) L.push(`snow ${r.snow} in (24 h ${r.s24}) · ice ${r.ice} in · gust ${r.gust} mph · chill ${r.chill??'-'} °F${r.sb?' · SUPER BLIZZARD':''}`);
     if(s) L.push('Click for the advisory');
   } else if(TAB==='guidance'&&g){
@@ -736,14 +745,14 @@ function buildMap(){
 let TEXT_SRC='live';
 function buildSegs(storms,rows,runDate,opts){
   const out=[];
-  storms.forEach(s=>{ segmentsFor(s,rows).forEach(seg=>out.push({storm:s,seg,label:`${s.name} · Signal ${seg.lvl} ${SIGNALS[seg.lvl].w} · ${seg.counties.length} ${seg.counties.length===1?'county':'counties'} (${[...new Set(seg.counties.map(stOf))].join(', ')})`,text:()=>writeAdvisory(s,seg,rows,runDate,opts)})); });
+  storms.forEach(s=>{ segmentsFor(s,rows).forEach(seg=>out.push({storm:s,seg,label:`${stormShort(s.name)} · Signal ${seg.lvl} ${SIGNALS[seg.lvl].w} · ${seg.counties.length} ${seg.counties.length===1?'county':'counties'} (${[...new Set(seg.counties.map(stOf))].join(', ')})`,text:()=>writeAdvisory(s,seg,rows,runDate,opts)})); });
   return out;
 }
 function renderSegSel(){
   SEG_OF={}; SEGS.forEach((s,i)=>s.seg.counties.forEach(f=>SEG_OF[f]=i));
   $('segSel').innerHTML= SEGS.length? SEGS.map((s,i)=>`<option value="${i}">${s.label}</option>`).join('') : '<option>No advisories in effect</option>';
   $('segSel').disabled=!SEGS.length;
-  $('advText').textContent= SEGS.length? SEGS[0].text() : (TEXT_SRC==='live'? 'WINTER STORM CENTER\n\nNO NAMED STORMS. NO SIGNALS ARE IN EFFECT.\n\n$$' : 'Paint snow or ice to generate scenario advisories.');
+  $('advText').textContent= SEGS.length? SEGS[0].text() : (TEXT_SRC==='live'? 'WINTER STORM CENTER\n\nNO NAMED STORMS OR WINTER DEPRESSIONS. NO SIGNALS ARE IN EFFECT.\n\n$$' : 'Paint snow or ice to generate scenario advisories.');
 }
 $('segSel').addEventListener('change',()=>{ const s=SEGS[+$('segSel').value]; if(s) $('advText').textContent=s.text(); });
 function showSegFor(f){ const i=SEG_OF[f]; if(i==null) return; $('segSel').value=i; $('advText').textContent=SEGS[i].text(); $('textSec').scrollIntoView({behavior:'smooth',block:'nearest'}); }
@@ -787,7 +796,7 @@ function svSeason(L){
   const storms=arc.map(a=>{
     let a0=new Date(a.first).getTime(), a1=new Date(a.last).getTime();
     if(live.has(a.name)&&a.onsetEnd&&a.onsetEnd[1]!=null) a1+=a.onsetEnd[1]*3600e3;   // still in the latest run: run to its forecast end
-    return {shortName:a.name, peakCat:Math.max(1,a.peakCat||1), recs:[{tick:H(a0)},{tick:H(Math.max(a1,a0))}]};
+    return {shortName:isDep(a.name)? 'WD '+numWord(depNum(a.name)) : a.name, peakCat:Math.max(1,a.peakCat||1), recs:[{tick:H(a0)},{tick:H(Math.max(a1,a0))}]};
   });
   const months=[]; for(let i=0;i<6;i++){ const ms=Date.UTC(y,10+i,1); months.push({tick:H(ms),label:new Date(ms).toLocaleString('en-US',{month:'short',timeZone:'UTC'})}); }
   return {storms, season:`${y}-${String(y+1).slice(2)}`, span:{t0:0,t1:H(t1ms),months}};
@@ -886,9 +895,10 @@ function renderGantt(d, el) {
 function renderSeasonTimeline(){
   const el=$('seasonGantt'); if(!el) return;
   const d=svSeason(LIVE); el.textContent='';
-  $('seasonSub').textContent=`${d.season} · ${d.storms.length} named storm${d.storms.length===1?'':'s'}`;
+  const nDep=d.storms.filter(x=>/^WD /.test(x.shortName)).length, nNamed=d.storms.length-nDep;
+  $('seasonSub').textContent=`${d.season} · ${nNamed} named storm${nNamed===1?'':'s'} · ${nDep} depression${nDep===1?'':'s'}`;
   if(d.storms.length) renderGantt(d, el);
-  else { const e=document.createElement('div'); e.className='sv-empty'; e.textContent='No named storms yet this season.'; el.appendChild(e); }
+  else { const e=document.createElement('div'); e.className='sv-empty'; e.textContent='No storms yet this season.'; el.appendChild(e); }
 }
 function renderLive(){
   try{ renderSeasonTimeline(); }catch(e){}
@@ -897,15 +907,15 @@ function renderLive(){
   const named=(LIVE.storms||[]).filter(s=>s.name), mon=(LIVE.storms||[]).filter(s=>!s.name);
   const sigs=Object.values(LIVE_SIG).filter(Boolean); const maxSig=sigs.length?Math.max(...sigs):0;
   const pop=Object.keys(LIVE_SIG).reduce((a,f)=>a+((GRID&&GRID[f]&&GRID[f].pop)||0),0);
-  $('hTitle').textContent= named.length? named.map(s=>`Winter Storm ${s.name} (W${s.cat})`).join(' · ') : 'No named storms';
+  $('hTitle').textContent= named.length? named.map(s=>`${stormLabel(s.name)} (W${s.cat})`).join(' · ') : 'No active storms';
   $('liveStatus').innerHTML=`${LIVE.special&&LIVE.issued?`Special advisory issued <b>${fmtT(new Date(LIVE.issued))}</b>, from the`:'From the'} NBM run of <b>${fmtT(t)}</b> · ${st.season||''} season, List ${['','One','Two','Three'][st.list]||''}${st.used&&st.used.length?' · named so far: <b>'+st.used.join(', ')+'</b>':''}`;
   sigBlock('tSig','tSigV','tSigS',maxSig);
-  $('tNamed').textContent=named.length; $('tNamedS').textContent= named.length? named.map(s=>s.name).join(', ') : `${mon.length} monitored area${mon.length===1?'':'s'}`;
+  $('tNamed').textContent=named.length; $('tNamedS').textContent= named.length? named.map(s=>stormShort(s.name)).join(', ') : `${mon.length} monitored area${mon.length===1?'':'s'}`;
   $('tCty').textContent=sigs.length; $('tCtyS').textContent= sigs.length? `${new Set(Object.keys(LIVE_SIG).map(stOf)).size} states` : 'none';
   $('tPop').textContent=fmtPop(pop);
   $('tNext').textContent='~'+next.toLocaleString('en-US',{hour:'numeric',minute:'2-digit'}); $('tNextS').textContent=(Date.now()>next.getTime()+30*60e3?'Running late · ':'')+next.toLocaleString('en-US',{weekday:'long'});
   $('namedCount').textContent= named.length? `${named.length}`:'';
-  $('storms').innerHTML= named.length? named.map((s,i)=>`<button type="button" class="storm" data-i="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${glyph(s.maxLvl)}</svg><span class="sn">Winter Storm ${s.name}</span>${catChip(s.cat).replace(/ [A-Za-z-]+<\/span>$/,'</span>')}<span class="sm">Storm Index ${Number(s.index).toFixed(1)} · up to ${sigChip(s.maxLvl)} · <span class="nw">${s.n} counties</span> · <span class="nw">${fmtPop(s.pop)} people</span> · onset ${onsetText(s.onset)} · <span class="nw">advisory ${s.adv}</span>${s.sb?' · SUPER BLIZZARD':''}</span></button>`).join('') : '<div class="empty">None. Monitored areas are named once they meet the naming criteria.</div>';
+  $('storms').innerHTML= named.length? named.map((s,i)=>`<button type="button" class="storm" data-i="${i}"><svg viewBox="0 0 100 100" aria-hidden="true">${glyph(s.maxLvl)}</svg><span class="sn">${stormLabel(s.name)}</span>${catChip(s.cat).replace(/ [A-Za-z-]+<\/span>$/,'</span>')}<span class="sm">Storm Index ${Number(s.index).toFixed(1)} · up to ${sigChip(s.maxLvl)} · <span class="nw">${s.n} counties</span> · <span class="nw">${fmtPop(s.pop)} people</span> · onset ${onsetText(s.onset)} · <span class="nw">advisory ${s.adv}</span>${s.sb?' · SUPER BLIZZARD':''}</span></button>`).join('') : '<div class="empty">None. Monitored areas are named once they meet the naming criteria.</div>';
   $('storms').onclick=e=>{ const b=e.target.closest('.storm'); if(b){ const s=named[+b.dataset.i]; zoomCounties(s.counties); const i=SEGS.findIndex(x=>x.storm===s); if(i>=0){ $('segSel').value=i; $('advText').textContent=SEGS[i].text(); } } };
   $('monitored').innerHTML= mon.length? mon.map((s,i)=>`<button type="button" class="storm mon" data-i="${i}"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="url(#hatchsm)"/></svg><span class="sn un">${sysLabel(s)}</span><span class="chip" style="background:#fff">Index ${s.index}</span><span class="sm">Expected impacts up to Level ${s.maxLvl} ${SIGNALS[s.maxLvl].w} · ${s.n} ${s.n===1?'county':'counties'} · onset ${onsetText(s.onset)}${s.counties.every(f=>/^(02|15)/.test(f))?' · AK/HI, not named':''}</span></button>`).join('') : '<div class="empty">None.</div>';
   $('monitored').onclick=e=>{ const b=e.target.closest('.storm'); if(b) zoomCounties(mon[+b.dataset.i].counties); };

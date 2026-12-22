@@ -31,7 +31,12 @@ POP_W, AREA_W = 0.6, 0.4                    # population counts a bit more than 
 POP_REF, AREA_REF = 1_000_000, 50_000       # people, km2
 CAT_T = [1, 6, 25, 80, 200]                 # index thresholds for W1..W5
 NAME_POP, NAME_AREA = 250_000, 10_000       # naming floors: people and km2 expecting impact Level 1+ (signals come after naming)
-NAME_INDEX = 3.0                            # naming needs Storm Index >= 3 in two runs in a row (a firm W1 held 12 h)
+SIGNAL_INDEX = 3.0                          # a winter depression (signals issued, numbered): Storm Index >= 3 in two runs in a row
+NAME_INDEX = 25.0                           # a name: Storm Index >= 25 (W3) in two runs in a row; depressions are upgraded
+
+def is_dep(name):
+    return bool(name) and name.startswith('Depression ')
+
 
 LISTS = {
     1: 'Aiden Bella Chris Dennis Everett Frances Gretel Hayden Ira James Kamila Lane Mateo Noah Opal Pearl Quincy Ronan Solomon Thomas Uriel Vince Walden Xander Yardley Zane'.split(),
@@ -296,10 +301,11 @@ def build(results, grid, prev, now, failed=(), tracks=None):
         sig2 = [f for f in comp if results[f]['lvl'] >= 1]   # expected impact Level 1+, not signals
         pop2 = sum(grid[f].get('pop', 0) for f in sig2)
         area2 = sum(grid[f].get('area') or 1500 for f in sig2)
-        eligible = lower48 and idx >= NAME_INDEX and pop2 >= NAME_POP and area2 >= NAME_AREA
+        eligible = lower48 and idx >= SIGNAL_INDEX and pop2 >= NAME_POP and area2 >= NAME_AREA
         # persistence: the same area must also have been eligible (an unnamed 'elig' storm) in the previous run
-        persisted = any(p.get('elig') and len(comp & set(p['counties'])) >= max(1, 0.2 * len(comp))
-                        for p in (prev.get('storms') or []) if not p.get('name'))
+        pers = [p for p in (prev.get('storms') or []) if not p.get('name') and p.get('elig')
+                and len(comp & set(p['counties'])) >= max(1, 0.2 * len(comp))]
+        persisted = bool(pers)
         # Which earlier storm does this continue? It must share counties with it AND overlap it in time
         # (within a day), so a new wave over the same mountains does not inherit an old name. When pieces
         # of one system merge, the oldest name wins.
@@ -323,18 +329,27 @@ def build(results, grid, prev, now, failed=(), tracks=None):
                 best = p
         if not lower48:
             best = None
-        if best and idx < NAME_INDEX:      # the storm has wound down below the naming bar: its name ends
+        if best and idx < SIGNAL_INDEX:    # the storm has wound down below the depression bar: its name ends
             claimed.add(best['name'])
             best = None
             eligible = False
-        if best:
-            claimed.add(best['name'])
-            s = {'name': best['name'], 'adv': best['adv'] + 1, 'first': best['first'], 'peakCat': max(best.get('peakCat', 0), cat)}
-        elif eligible and persisted:
+        def next_name():
             nm = names[st['idx']] if st['idx'] < len(names) else f"Storm {st['idx'] + 1}"
             st['idx'] += 1
             st['used'] = (st.get('used') or []) + [nm]
-            s = {'name': nm, 'adv': 1, 'first': now.isoformat(), 'peakCat': cat}
+            return nm
+        w3_held = idx >= NAME_INDEX    # W3 now; it also has to have been W3 in the previous run to earn a name
+        if best:
+            claimed.add(best['name'])
+            s = {'name': best['name'], 'adv': best['adv'] + 1, 'first': best['first'], 'peakCat': max(best.get('peakCat', 0), cat),
+                 'dep': best.get('dep')}
+            if is_dep(best['name']) and w3_held and best.get('index', 0) >= NAME_INDEX:   # upgraded to a named storm
+                s['name'] = next_name(); s['upgraded'] = best['name']
+        elif eligible and persisted:
+            st['dep'] = st.get('dep', 0) + 1
+            named = w3_held and any(p.get('index', 0) >= NAME_INDEX for p in pers)
+            s = {'name': next_name() if named else f"Depression {st['dep']}", 'adv': 1, 'first': now.isoformat(),
+                 'peakCat': cat, 'dep': st['dep']}
         else:   # monitored; 'elig' marks a first eligible run, named if it holds next run
             s = {'name': None, 'adv': 0, 'first': now.isoformat(), 'peakCat': cat, 'elig': bool(eligible)}
         comp_l = sorted(comp)
@@ -374,11 +389,14 @@ def build(results, grid, prev, now, failed=(), tracks=None):
     for s in storms:
         if not s['name']:
             continue
+        if s.get('upgraded') and s['upgraded'] in arch:   # the depression's record carries on under its new name
+            a = arch.pop(s['upgraded']); a['name'] = s['name']; arch[s['name']] = a
         a = arch.get(s['name'])
         if not a:
             a = {'name': s['name'], 'first': s['first'], 'last': now.isoformat(), 'peakCat': 0, 'peakSig': 0, 'states': []}
             st['archive'].append(a); arch[s['name']] = a
         a['last'] = now.isoformat()
+        if s.get('dep'): a['dep'] = s['dep']
         a['peakCat'] = max(a['peakCat'], s['cat'])
         a['peakSig'] = max(a['peakSig'], s['maxLvl'])
         a['states'] = sorted(set(a['states']) | set(s['states']))
