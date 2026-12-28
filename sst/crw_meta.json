@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-26",
-  "updated_utc": "2026-12-28 13:48 UTC",
+  "date": "2026-12-27",
+  "updated_utc": "2026-12-28 19:29 UTC",
   "record_years": [
     1985,
     1986,
@@ -100,7 +100,7 @@
     2020
   ],
   "record_start": 1985,
-  "global_mean_ssta": 0.7704836275156816,
+  "global_mean_ssta": 0.7697709492052102,
   "change_periods": [
     7,
     15,
