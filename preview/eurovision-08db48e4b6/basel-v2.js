@@ -366,7 +366,7 @@ window.ESCBaselV2=(()=>{
     caption.textContent='12 points from '+voter.name;
     caption.style.setProperty('--bv2-caption-size',fitText(caption.textContent.toUpperCase(),sans,2.06,76)+'cqw');
     flag(country.id,heart);
-    panel.style.setProperty('--bv2-country','url("flags/'+country.id+'.svg")');
+    panel.style.setProperty('--bv2-country','url("'+window.ESCFlags.source('flags',country.id)+'")');
     const {start,ready,hold,fade}=reactionTiming;
     const exit=ready-start+hold,end=exit+fade;
     const current=revision;

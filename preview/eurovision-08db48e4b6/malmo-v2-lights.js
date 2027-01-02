@@ -155,11 +155,11 @@
     [342,152.7],[348,146.5],[354,141.6],[360,137.7],[364,136],[391,136]
   ];
   const overviewPitch=measuredPitch(overviewWidths);
-  function paint(ctx, image, runs, strips, at, pitch) {
+  function paint(ctx, image, runs, strips, at, pitch, palette=overviewColours) {
     const stops = strips ? times : overviewTimes;
     const zoom = Math.min(1,Math.max(0,(at-280)/62));
     const scan = Math.min(14,2130/pitch);
-    const pixels=image.data, colours=strips||overviewColours;
+    const pixels=image.data, colours=strips||palette;
     for (let i=0; i<lag.length; i++) {
       const left = Math.max(0,width/2+(i-7.5)*pitch);
       const x1 = Math.floor(left);
@@ -201,7 +201,7 @@
   // The inset opens independently of the column pitch. Two soft pools
   // of magenta cross the centre, first up, then down. They add to the
   // moving colours, turning the green bands almost white around f330.
-  async function overview(field,layer,clock,canvas,ctx,image,runs) {
+  function overviewFrames(layer,clock,canvas,ctx,image,runs,visible,palette) {
     layer.className='mv2-overview-light';
     const screen=document.createElement('div'), glow=document.createElement('div');
     const shade=document.createElement('div');
@@ -217,7 +217,7 @@
       [312,.33,-40],[318,.35,-38],[325,.69,-24],[331,1,-4],[337,1,12],
       [344,.79,42],[350,.5,68],[357,0,97],[391,0,97]];
     let previous;
-    const jobs=[
+    return [
       clock.animate(screen,iris.map(([at,inset])=>({
         offset:(at-246)/38,clipPath:'inset('+inset/19.2+'%)'
       })),{...timing,duration:38*frame}),
@@ -229,15 +229,26 @@
       })),timing),
       clock.animate(layer,[{opacity:1},{offset:121/145,opacity:1},{opacity:0}],{
         ...timing,onFrame:ms=>{
-          if (active.get(field)!==layer) return;
+          if (!visible()) return;
           const at=Math.min(391,246+ms/frame);
           if(previous===at)return;
           previous=at;
-          paint(ctx,image,runs,null,at,overviewPitch(at));
+          paint(ctx,image,runs,null,at,overviewPitch(at),palette);
         }
       })
     ];
-    return (await Promise.all(jobs)).every(Boolean);
+  }
+
+  // Studio owns the lifetime of the layers, including when seeking back
+  // after a completed entrance. Keep the source camera and colour timing.
+  function studioOverview(layer,clock,tint) {
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    if(!ctx)return;
+    const image=ctx.createImageData(width,height);
+    const palette=spectrum.flatMap(([,rgb])=>tint(rgb));
+    overviewFrames(layer,clock,canvas,ctx,image,new Uint32Array(image.data.buffer),()=>true,palette);
   }
 
   // The map opens out to a second, broad wash, not another set of
@@ -268,7 +279,7 @@
   }
 
   async function play(field, clock, scene = 'transfer') {
-    const opening=scene==='open', closing=scene==='close', ranked=scene==='overview';
+    const opening=scene==='open'||scene==='map-turn', closing=scene==='close', ranked=scene==='overview';
     if (clock.reduced) return true;
     const canvas = document.createElement('canvas');
     canvas.width=width; canvas.height=height;
@@ -285,7 +296,10 @@
     field.classList.add('mv2-curtain-playing');
     field.append(layer);
     try {
-      if (ranked) return await overview(field,layer,clock,canvas,ctx,image,runs);
+      if (ranked) {
+        const jobs=overviewFrames(layer,clock,canvas,ctx,image,runs,()=>active.get(field)===layer);
+        return (await Promise.all(jobs)).every(Boolean);
+      }
       const turn=opening||closing;
       if (!palettes.has(turn)) palettes.set(turn,prepare(turn));
       const strips=palettes.get(turn);
@@ -309,7 +323,7 @@
           paint(ctx,image,runs,strips,at,pitchAt(at)*pitchScale);
         }
       }).finally(()=>canvas.remove());
-      if (!opening) return await curtain;
+      if (!opening || scene==='map-turn') return await curtain;
       return (await Promise.all([curtain,...mapReturn(layer,clock)])).every(Boolean);
     } finally {
       layer.remove();
@@ -319,5 +333,5 @@
       }
     }
   }
-  return {play};
+  return {play,studioOverview};
 });

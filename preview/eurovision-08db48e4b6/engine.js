@@ -1,10 +1,25 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'), require('./replay-archive.js'), require('./voting-order.js'));
-  else root.ESC2016Engine = factory(root.ESCOddsArchive, root.ESCReplayArchive, root.ESCVotingOrder);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives, replayArchives, votingOrder) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./odds-archive.js'), require('./replay-archive.js'), require('./voting-order.js'), require('./asc-import.js'));
+  else root.ESC2016Engine = factory(root.ESCOddsArchive, root.ESCReplayArchive, root.ESCVotingOrder, root.ASCImport);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (oddsArchives, replayArchives, votingOrder, ascImport) {
   'use strict';
 
   const POINTS = Object.freeze([12, 10, 8, 7, 6, 5, 4, 3, 2, 1]);
+  // States and D.C. use subdivision IDs. The five territories already have
+  // entries in the worldwide catalog, shared by both contest pools.
+  const ASC_STATES = Object.freeze(Object.entries({
+    al:'Alabama', ak:'Alaska', az:'Arizona', ar:'Arkansas', ca:'California', co:'Colorado',
+    ct:'Connecticut', de:'Delaware', fl:'Florida', ga:'Georgia', hi:'Hawaii', id:'Idaho',
+    il:'Illinois', in:'Indiana', ia:'Iowa', ks:'Kansas', ky:'Kentucky', la:'Louisiana',
+    me:'Maine', md:'Maryland', ma:'Massachusetts', mi:'Michigan', mn:'Minnesota',
+    ms:'Mississippi', mo:'Missouri', mt:'Montana', ne:'Nebraska', nv:'Nevada',
+    nh:'New Hampshire', nj:'New Jersey', nm:'New Mexico', ny:'New York',
+    nc:'North Carolina', nd:'North Dakota', oh:'Ohio', ok:'Oklahoma', or:'Oregon',
+    pa:'Pennsylvania', ri:'Rhode Island', sc:'South Carolina', sd:'South Dakota',
+    tn:'Tennessee', tx:'Texas', ut:'Utah', vt:'Vermont', va:'Virginia', wa:'Washington',
+    dc:'Washington, D.C.', wv:'West Virginia', wi:'Wisconsin', wy:'Wyoming'
+  }).map(([code, name]) => Object.freeze({id:'us-' + code, name})));
+  const ASC_IDS = [...ASC_STATES.map(state => state.id), 'as', 'gu', 'mp', 'pr', 'vi'];
   const copy = value => JSON.parse(JSON.stringify(value));
 
   function countryRegistry(data) {
@@ -52,7 +67,8 @@
 
   function contestPool(data, pool = 'eurovision') {
     const registry=countryRegistry(data);
-    if(pool==='world')return [...registry.keys()];
+    if(pool==='world')return [...registry.keys()].filter(id=>!id.startsWith('us-'));
+    if(pool==='asc')return ASC_IDS.filter(id=>registry.has(id));
     if(pool!=='eurovision')throw new Error('Unknown country pool: '+pool);
     return [...new Set([...data.voters.map(c=>c.id),'ad','lu','mc','ma','ro','sk','tr'])].filter(id=>registry.has(id));
   }
@@ -239,6 +255,11 @@
 
   function createContest(data, options = {}) {
     const mode = options.mode || 'historical';
+    if(mode==='upload'){
+      const contest=ascImport.create(data,options);
+      contest.televoteOrder=rank(contest,contest.juryTotals,{phase:'jury'}).reverse().map(c=>c.id);
+      return arrangeBallots(contest);
+    }
     if (!['historical', 'random'].includes(mode)) throw new Error('Unknown contest mode: ' + mode);
     if (mode === 'historical') return createReplay(data,options);
     // The country registry includes Stockholm 2016 results and credits. Only
@@ -358,6 +379,11 @@
       const difference = score(b.id) - score(a.id);
       if (difference) return difference;
       if (juryComplete || finalComplete) {
+        // Generated state reveals must never break ties in an uploaded result.
+        if(contest.mode==='upload'){
+          const publicMargin=finalComplete?contest.televoteTotals[b.id]-contest.televoteTotals[a.id]:0;
+          return publicMargin || a.runningOrder-b.runningOrder;
+        }
         if (contest.mode === 'historical' && !contest.modified) {
           const key = finalComplete ? 'finalPlace' : 'juryPlace';
           return a[key] - b[key];
@@ -374,5 +400,5 @@
     });
   }
 
-  return Object.freeze({POINTS, TIERS, votingOrder, oddsArchives, replayArchives, getReplayArchive, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
+  return Object.freeze({POINTS, TIERS, ASC_STATES, votingOrder, oddsArchives, replayArchives, getReplayArchive, getOddsArchive, getArchiveLineup, getOddsProfile, isOddsPreset, contestPool, drawLineup, oddsTier, tierOdds, oddsShares, seededRandom, getOddsPreset, totals, createContest, rank});
 });

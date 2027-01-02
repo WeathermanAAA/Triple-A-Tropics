@@ -10,6 +10,7 @@
   };
   const boards = {lv2:'2023-v2',mv2:'2024-v2',bv2:'2025-v2'};
   const backgrounds = {
+    asc:['asc-tide.mp4','asc-tide.webp'],
     lisbon:['lisbon-2018-loop.mp4','lisbon-2018-broadcast.jpg'],
     stockholm:['stockholm-2016-loop.mp4','stockholm-2016-broadcast.jpg'],
     vienna:['vienna-2015-loop.mp4','vienna-2015-broadcast.jpg'],
@@ -31,23 +32,28 @@
   // Keep the small gallery previews, live board and rehearsal on one set
   // of cuts, including the countries with dedicated Malmö artwork.
   function flagSource(id, style) {
-    return root.ESCFlags.board(boards[style] || (style === 'wide' ? '2014' : '2021'), id);
+    const theme = style==='asc' ? 'asc' : boards[style] || (style === 'wide' ? '2014' : '2021');
+    return root.ESCFlags.board(theme,id);
   }
 
   function flag(parent, country, cls, style) {
-    if (!country || !/^[a-z]{2}$/.test(country.id)) return;
+    if (!country || !/^(?:(?:us-)?[a-z]{2}|gb-(?:eng|wls))$/.test(country.id)) return;
     const img = add(parent, cls, null, 'img');
     img.alt = '';
     img.draggable = false;
+    if(style==='asc')root.ESCFlags.frameASC(img,country.id);
     img.src = style ? flagSource(country.id,style) : root.ESCFlags.source('flags-native',country.id);
   }
 
   // The three concept boards use different artwork, not one file stretched
   // into three aspect ratios. The eleven Malmö cuts replace the square set.
-  function boardFlag(surface, entry, style) {
+  function boardFlag(surface, entry, mix) {
+    const style = mix.flags;
     const seat = style === 'wide' ? add(surface,'ts-facets') :
       style === 'bv2' ? add(surface,'ts-heart') : style === 'mv2' ? add(surface,'ts-gloss') : surface;
-    flag(seat,entry,'flag',style);
+    // Apply the ASC flag cut only to the default wide slot. Mixed
+    // Studio designs retain their chosen square, heart or glossy cut.
+    flag(seat,entry,'flag',mix.bars === 'asc' && style === 'wide' ? 'asc' : style);
   }
 
   function stop(media) {
@@ -84,6 +90,14 @@
       mounted.set(stage,set);
     }
     const {picture,dust} = set;
+    if (!reduced && mix.intro==='asc' && root.fetch && root.Path2D) {
+      // Warm the vector paths before the first turn, including at fast pace.
+      root.ESCASCGeography.preload();
+      root.ESCASCGeography.surroundings();
+    }
+    if (!reduced && mix.bars==='asc' && mix.batch==='mv2' && !set.contours) {
+      set.contours=document.fonts?.load?.('700 32px ASCContour')?.catch(()=>{});
+    }
     const custom = mix.bg === 'custom' && mix.image;
     const [loop, poster] = backgrounds[mix.bg] || backgrounds.lisbon;
     const art = boards[mix.bg] && root.ESCStudioArt;
@@ -159,7 +173,7 @@
       return backgrounds.some(c=>contrast(paint,luminance(rgb(c)))<1.5)
         ? root.ESCStudioModel.ink(tile === '#fff' ? '#ffffff' : tile) : 'transparent';
     };
-    const publicTile = boards[mix.bars] ? mix.lo : root.ESCStudioModel.ink(mix.hi);
+    const publicTile = boards[mix.bars] || mix.bars==='asc' ? mix.lo : root.ESCStudioModel.ink(mix.hi);
     return {
       blend,accentTotal,
       lowerRim:rim(mix.lo,[mix.awarded,mix.bar]),
@@ -202,7 +216,8 @@
   // The available width changes with the flag, rank, typeface and badge.
   function label(parent, cls, name, labels) {
     const node = add(parent,cls), text = add(node,'ts-spelling',name,'span');
-    const breaks = cls==='nm' && name.length>10 ? [...name.matchAll(/ /g)].map(m=>m.index) : [];
+    const breaks = (cls==='nm'||cls==='asc-award-name') && name.length>10 ?
+      [...name.matchAll(/ /g)].map(m=>m.index) : [];
     const at = breaks.sort((a,b)=>Math.abs(a-name.length/2)-Math.abs(b-name.length/2))[0];
     labels.push({node,text,name,at});
   }
@@ -229,11 +244,45 @@
     });
   }
 
-  function introduction(parent, scene, index, title) {
+  // Reparenting the old field restarts its CSS animation just like a
+  // fresh panel. Pick up the same angle on both sides of the wipe.
+  function syncWheel(shore) {
+    const t=document.timeline?.currentTime;
+    if(t!=null)shore.style.setProperty('--asc-phase',-(t%48000)+'ms');
+  }
+  function coast(parent) {
+    const shore = add(parent,'asc-shore');
+    syncWheel(shore);
+    shore.setAttribute('aria-hidden','true');
+  }
+  function localMap(panel,id) {
+    const geo=root.ESCASCGeography;
+    if(!geo?.locations[id] || !root.fetch || !root.Path2D)return;
+    const map=add(panel,'asc-inset');
+    map.setAttribute('aria-hidden','true');
+    const land=add(map,'asc-inset-land');
+    add(land,'asc-inset-silk');
+    const pin=add(map,'asc-inset-pin');
+    function draw(){
+      const area=geo.inset(id);
+      if(!area?.mask)return false;
+      land.style.maskImage=area.mask;
+      pin.style.left=area.x+'%';
+      pin.style.top=area.y+'%';
+      map.classList.add('mapped');
+      return true;
+    }
+    if(!draw())geo.preload().then(draw);
+  }
+  function displayName(country, mix) {
+    return mix.bars === 'asc' && country?.id === 'vi' ? 'U.S. Virgin Islands' : country?.name;
+  }
+  function introduction(parent, scene, index, title, mix) {
     const overlay = add(parent,'ts-intro');
     add(overlay,'ts-intro-art');
-    flag(overlay,scene.voter,'ts-intro-flag');
-    const name = add(overlay,'ts-intro-name',scene.voter?.name);
+    if (mix.bg === 'asc') coast(overlay);
+    flag(overlay,scene.voter,'ts-intro-flag',mix.intro==='asc'?'asc':undefined);
+    const name = add(overlay,'ts-intro-name',displayName(scene.voter,mix));
     if (name.textContent.length > 22) name.style.fontSize = '4.9cqw';
     add(overlay,'ts-intro-count',title+'  ·  '+index+' of '+scene.voters);
     return overlay;
@@ -245,8 +294,11 @@
     const winner = kind === 'winner' || scene.phase === 'final';
     const tele = !winner && (kind === 'public' || scene.phase === 'public');
     const overview = winner || tele || mix.layout === 'wide';
+    const starRail = !tele && !winner && mix.bars === 'asc' && mix.shape === 'star' &&
+      mix.flight === 'mv2' && mix.flags === 'wide';
     const ranks = mix.bars === 'lv2' && overview;
     const turns = (tele ? mix.badge : mix.flight) === 'mv2';
+    const entering = kind==='public-start' && root.ESCStudioASC.overviewEnabled(mix,scene,stage);
     // Jury boxes sit on a bright blue plate in Liverpool; the other two
     // concepts keep the original plate. Public completion is always distinct.
     mix.awarded = mix.bars === 'lv2' ? mix.gradient : boards[mix.bars] ? mix.bar : mix.done;
@@ -254,53 +306,86 @@
     const recipient = kind === 'public' || kind === 'twelve' ? Object.keys(awards)[0] : null;
     const country = winner ? entries.get(order[0]) : tele ? entries.get(recipient) || scene.voter : scene.voter;
     const frame = scenery(stage,mix,scene.reduced);
-    const oldScroll = frame.querySelector('.ts-window')?.scrollTop || 0;
+    // The last visible caller may differ from the last entry in the
+    // results, especially when jumping ahead with Show final result.
+    const wasVoting=stage.classList.contains('ts-public') ||
+      (scene.combined && stage.classList.contains('asc-rail'));
+    // Rebuilding a wipe after a resize must keep the same caller. By
+    // this point the live results already include every remaining vote.
+    const carry=winner && mix.bg==='asc' ?
+      frame.querySelector(wasVoting?'.ts-panel':'.asc-final-caller') : null;
+    const oldScroll = frame.querySelector('.ts-scroll')?.scrollTop || 0;
     // Floating tiles are stage children so a scrolling viewport never cuts them.
-    for (const node of stage.querySelectorAll('.ts-flight,.ts-ribbon')) node.remove();
+    for (const node of stage.querySelectorAll('.ts-flight,.ts-ribbon,.asc-air')) node.remove();
+    frame.style.opacity='';
     frame.replaceChildren();
     style(stage,mix,tele);
+    stage.classList.toggle('asc-rail',starRail);
+    stage.classList.toggle('asc-full',mix.bars==='asc' && mix.shape==='star' &&
+      mix.flight==='mv2' && mix.layout!=='wide');
+    stage.classList.toggle('asc-compact',!!scene.ascList && kind==='jury');
     stage.classList.toggle('ts-public',tele);
     stage.classList.toggle('ts-winner',winner);
     stage.classList.toggle('ts-three-rank',ranks && order.length >= 100);
-    const field = add(frame,'ts-field');
+    // Build the public board in its wipe from the start. Reparenting a
+    // measured board would invalidate every row just as the wipe begins.
+    // The recap and its returning board must share the full-frame wipe
+    // coordinates. The field itself is inset for the broadcast safe area.
+    const group = entering ? add(frame,'asc-curtain') :
+      kind==='race' ? add(frame,'asc-race-field') : frame;
+    const field = add(group,'ts-field');
     const viewport = add(field,'ts-window');
     const board = add(viewport,'ts-board');
-    const track = root.ESCTrack.forCount(order.length,boards[mix.bars] || '2021',overview);
+    const grid = root.ESCTrack.forCount(order.length,boards[mix.bars] || '2021',overview,scene.imported);
+    // A folded row is composited independently, while a resting row may
+    // be painted into its parent. Share pixel-aligned *slots* between the
+    // two. Keep the flight itself subpixel, including on a live resize.
+    const align=stage.classList.contains('asc-full') && mix.rank==='mv2' &&
+      root.CSS?.supports('transform','translateY(round(10%, 1px))');
+    const track=align ? {...grid,transformAt(i,mobile){
+      return grid.transformAt(i,mobile).replace(/-?[\d.]+%/g,'round($&,1px)');
+    }} : grid;
     const {visibleRows,rowsPerColumn,rowWidth,rowFraction} = track.geometry;
     board.style.setProperty('--w',rowWidth*100+'%');
     board.style.setProperty('--h',rowFraction*100+'%');
+    if (mix.bars === 'asc') board.style.setProperty('--asc-row',rowFraction);
     const labels = [], rows = new Map(), chips = new Map();
-    for (const [position,id] of order.entries()) {
+    function makeRow(parent,id,position,ranking=false) {
       const entry = entries.get(id);
-      const row = add(board,'row');
+      const row = add(parent,'row');
       row.dataset.country = id;
-      row.style.transform = track.transformAt(position);
+      if(!ranking)row.style.transform = track.transformAt(position);
       if (prior[id]) row.classList.add('marked');
       if (revealed?.has(id)) row.classList.add('done');
       if (recipient === id) row.classList.add('active');
       const surface = add(row,'surface');
-      const separateFace = boards[mix.bars] || (turns && recipient === id);
+      // The Atlantic City star stays on the flag side of the hinge. One slot
+      // owns the arriving award, its glint and the held score on the next cue.
+      const railBox = starRail && !ranking ? add(surface,'box',prior[id] || '') : null;
+      if (railBox && (prior[id] || awards[id]) >= 10) railBox.classList.add('asc-double');
+      const separateFace = boards[mix.bars] || entering || ranking || (turns && recipient === id);
       if (!separateFace) add(surface,'base');
       // Other plates normally extend under the flag. When Malmö turns just
       // the printed face, keep the stationary piece beneath that flag too.
       if (separateFace && !boards[mix.bars]) {
         const seat = add(surface,'ts-flag-seat');
         add(seat,'ts-flag-bed');
-        boardFlag(seat,entry,mix.flags);
-      } else boardFlag(surface,entry,mix.flags);
+        boardFlag(seat,entry,mix);
+      } else boardFlag(surface,entry,mix);
       if (ranks) add(surface,'ts-rank-digit',String(position+1).padStart(2,'0'));
       const rankBox = ranks && tele ? add(surface,'box') : null;
       // Malmö turns the entire printed face around its horizontal axis
       // while the flag stays fixed. Liverpool's public tile covers the rank.
       const face = separateFace ? add(surface,'ts-face') : surface;
       if (separateFace) add(face,'base');
-      label(face,'nm',mix.bars === 'lv2' && id === 'nl' ? 'The Netherlands' : entry.name,labels);
-      const box = rankBox || add(face,'box',prior[id] || '');
+      label(face,'nm',mix.bars === 'lv2' && id === 'nl' ? 'The Netherlands' : displayName(entry,mix),labels);
+      const box = railBox || rankBox || add(face,'box',prior[id] || '');
       const score = add(face,'score',scores[id]);
       if (awards[id] >= 1000) box.classList.add('ts-four');
       if (scores[id] + (awards[id] || 0) >= 1000) score.classList.add('ts-four');
-      rows.set(id,row);
+      return row;
     }
+    order.forEach((id,i)=>rows.set(id,makeRow(board,id,i)));
 
     // The source slot and destination slot can be in opposite ends of a long field.
     const focus = (id,positions=order) => {
@@ -318,29 +403,107 @@
       viewport.tabIndex = 0;
       viewport.setAttribute('aria-label','Scroll the standings');
       viewport.scrollTop = oldScroll;
-      if (winner || (kind === 'idle' && !count)) viewport.scrollTop = 0;
+      if (winner || entering || (kind === 'idle' && !count)) viewport.scrollTop = 0;
       else focus(recipient);
     }
 
-    const title = winner ? 'Winner' : tele ? 'Public vote' : scene.combined ? 'National vote' : 'National jury';
-    if (mix.layout !== 'wide') {
+    const title = winner ? 'Winner' : tele ? 'Public vote' : mix.bars === 'asc' ? (scene.combined ? 'Voting' : 'Jury vote') : scene.combined ? 'National vote' : 'National jury';
+    const atlantic = mix.bg==='asc' && stage.classList.contains('asc-full');
+    function makePanel(country, tag, mode='', publicScores=count) {
       const panel = add(field,'ts-panel');
       add(panel,'ts-panel-art');
-      flag(panel,country,'ts-panel-flag');
-      const panelName = add(panel,'ts-panel-name',country?.name || title);
+      const publicPanel=atlantic && mode==='public' && order.length>0;
+      const onCall=publicPanel || (atlantic && mode==='jury' && country && index>0);
+      const capital=onCall && country && root.ESCASCGeography?.cities[country.id];
+      if (mix.bg === 'asc') {
+        const decor=scene.ascList ? add(panel,'asc-panel-decor') : panel;
+        coast(decor);
+        add(decor,'asc-location','Atlantic City, NJ');
+        if(capital && scene.ascList)localMap(panel,country.id);
+      }
+      flag(panel,country,'ts-panel-flag',mix.bg==='asc'?'asc':undefined);
+      if(tele && !country && mix.bg==='asc' && mix.bars==='asc'){
+        const dial=add(panel,'asc-public-dial');
+        add(dial,'asc-public-ring');
+        if(publicPanel)add(dial,'asc-public-star');
+        else add(dial,'asc-public-count','0 of '+order.length);
+      }
+      // Washington, D.C. is both the district's display name and capital.
+      const name=capital && country.id==='us-dc'?'District of Columbia':displayName(country,mix);
+      const panelName = add(panel,'ts-panel-name',name || title);
       if (panelName.textContent.length > 20) panelName.classList.add('ts-long');
       if (panelName.textContent.length > 32) panelName.classList.add('ts-extra-long');
-      add(panel,'ts-panel-tag',country && !winner ? title : 'Grand Final');
+      const strip=add(panel,'ts-panel-tag',onCall?null:tag);
+      if(winner && tag==='Winner'){
+        panel.classList.add('asc-champion');
+        add(strip,'asc-final-total',scores[order[0]]+' points','span');
+      }else if(onCall){
+        panel.classList.add('asc-on-call');
+        if(capital)add(panel,'asc-capital',capital);
+        const max=publicPanel?order.length:voters;
+        const value=publicPanel?Math.min(publicScores,max):index;
+        const meter=add(strip,'asc-progress');
+        meter.setAttribute('role','progressbar');
+        meter.setAttribute('aria-label',publicPanel?'Public scores revealed':scene.combined?'Voting progress':'Jury progress');
+        meter.setAttribute('aria-valuemin','0');
+        meter.setAttribute('aria-valuemax',String(max));
+        meter.setAttribute('aria-valuenow',String(value));
+        const fill=add(meter,'asc-progress-fill');
+        fill.style.transform='scaleX('+(value/max)+')';
+        const counter=add(strip,'asc-ballot',null,'span');
+        counter.setAttribute('aria-hidden','true');
+        if(publicPanel)counter.classList.add('asc-public-count');
+        const digit=add(counter,'asc-ballot-index',String(value).padStart(value===0?1:2,'0'),'span');
+        if(!value)digit.classList.add('asc-zero');
+        add(counter,'asc-ballot-of',' of ','span');
+        add(counter,'asc-ballot-count',String(max).padStart(2,'0'),'span');
+      }
+      return panel;
+    }
+    function winnerSource() {
+      const last=entries.get(Array.from(revealed||[]).at(-1));
+      const caller=scene.voterIds?.[scene.index] ?? scene.voterIds?.at(-1);
+      const out=carry || (scene.combined ?
+        makePanel(entries.get(caller),'Voting','jury') : makePanel(last,'Public vote','public',revealed?.size ?? count));
+      if(carry){
+        carry.querySelectorAll('.asc-shore').forEach(syncWheel);
+        field.append(carry);
+      }
+      out.classList.add('asc-final-caller');
+      out.setAttribute('aria-hidden','true');
+      return out;
+    }
+    let spotlight,previousPanel;
+    if (mix.layout !== 'wide') {
+      const champion=winner && mix.bg==='asc' && mix.bars==='asc';
+      makePanel(country,champion || (country && !winner) ? title : 'Grand Final',
+        winner?'':tele?'public':'jury',count+Number(kind==='public'));
+      if(kind==='public' && mix.bg==='asc' && mix.bars==='asc' && !scene.reduced){
+        const last=entries.get(Array.from(revealed||[]).at(-1));
+        previousPanel=makePanel(last,last?title:'Grand Final','public');
+        previousPanel.setAttribute('aria-hidden','true');
+      }
+      if (kind === 'twelve' && mix.reaction === 'asc' && entries.has(recipient)) {
+        spotlight = makePanel(entries.get(recipient),'12 points');
+        spotlight.classList.add('asc-spotlight');
+        if (starRail) {
+          const banner = add(spotlight,'asc-award');
+          label(banner,'asc-award-name',displayName(entries.get(recipient),mix),labels);
+          add(banner,'asc-award-star','12');
+          const sender = displayName(scene.voter,mix);
+          if (sender) label(banner,'asc-award-from','From '+sender,labels);
+        }
+      }
     }
 
-    const footer = add(frame,'ts-footer');
+    const footer = add(group,'ts-footer');
     const caption = add(footer,'ts-caption');
     if (mix.layout === 'wide') {
-      flag(caption,country,'ts-caption-flag','wide');
-      label(caption,'ts-caption-name',country?.name || 'Grand Final',labels);
+      flag(caption,country,'ts-caption-flag',mix.bars === 'asc' ? 'asc' : 'wide');
+      label(caption,'ts-caption-name',displayName(country,mix) || 'Grand Final',labels);
     } else if (winner) {
       const credit = [country.artist,country.song].filter(Boolean).join(' · ');
-      label(caption,'ts-caption-name',credit || country.name,labels);
+      label(caption,'ts-caption-name',credit || displayName(country,mix),labels);
     }
     const tally = add(caption,'ts-tally');
     const reading = n => winner ? scores[order[0]]+' points' :
@@ -368,14 +531,52 @@
         chips.set(amount,chip);
       }
     }
-    const intro = kind === 'intro' ? introduction(frame,scene,index,title) : null;
-    mounted.get(stage).labels = labels;
-    fit(labels);
-    if (document.fonts?.status === 'loading') {
-      document.fonts.ready.then(()=>{ if (board.isConnected) fit(labels); });
+    // The map clears directly onto the empty compact set. Keep the full
+    // board hidden until its own entrance, including on manual playback.
+    const host = scene.ascList ? root.ESCStudioASC.host(field,coast) : null;
+    if (host && kind === 'intro') viewport.style.visibility='hidden';
+    const intro = kind === 'intro' || scene.linked ? introduction(frame,scene,index,title,mix) : null;
+    // Leave the regular field intact under the race cut. The same fitted
+    // labels, artwork and current totals are used on the five larger plates.
+    let race;
+    if(kind==='race' && atlantic){
+      const door=add(frame,'asc-curtain asc-race');
+      const heading=add(door,'asc-race-heading','State of the Race');
+      const list=add(door,'asc-race-list');
+      const ranked=order.slice(0,5).map((id,i)=>{
+        const row=makeRow(list,id,i,true);
+        add(row,'asc-place',String(i+1));
+        return row;
+      });
+      const remaining=(tele?order.length:voters)-count;
+      const votersLabel=scene.combined?'delegations':'juries';
+      const line=tele ? remaining+' public '+(remaining===1?'score':'scores')+' remaining' :
+        remaining===5 ? '5 '+votersLabel+' remaining' : count+' of '+voters+' '+votersLabel+' voted';
+      const caption=add(door,'asc-race-caption',line);
+      race={door,field:group,heading,list,ranked,caption};
     }
-    return {stage,board,footer,track,rows,chips,mix,intro,tallyBefore,tallyAfter,focus};
+    const set=mounted.get(stage);
+    function fitBoard(){
+      set.labels=labels;
+      fit(labels);
+      if(document.fonts?.status==='loading'){
+        document.fonts.ready.then(()=>{if(board.isConnected)fit(labels);});
+      }
+    }
+    // The outgoing standings and the new list never appear together. Keep
+    // the incoming rows out of layout while the flag covers the old field.
+    let revealBoard;
+    if(scene.linked && host && kind==='jury' && rowsPerColumn<=visibleRows){
+      set.labels=[];
+      viewport.style.display='none';
+      revealBoard=()=>{
+        if(viewport.style.display!=='none')return;
+        viewport.style.display='';
+        fitBoard();
+      };
+    }else fitBoard();
+    return {stage,board,footer,track,rows,chips,mix,starRail,host,intro,spotlight,previousPanel,tallyBefore,tallyAfter,focus,revealBoard,entering,winnerSource,race};
   }
 
-  root.ESCStudioScene = Object.freeze({render,clear,flagSource});
+  root.ESCStudioScene = Object.freeze({render,clear,flagSource,syncWheel});
 })(window);

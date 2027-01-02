@@ -49,22 +49,39 @@
     mask-image:linear-gradient(90deg,#000,transparent 7.8% 92.2%,#000),
                linear-gradient(#000 1%,transparent 10.4% 89%,#000 97%);
   }
-  [data-theme="2014"] .broadcast[data-phase="jury"] .dr-floor::before {
-    background-position:67% 90%,center,center;
-    background-size:127% auto,100% 100%,100% 100%;
+  /* The live compact plate ends behind the caller. Continue the horizon
+     across the opening and lift the dotted coast into the lit floor. */
+  [data-theme="2014"] .broadcast[data-phase="jury"] .dr-floor {
+    background:radial-gradient(ellipse 325% 578% at 84% 630.5%,
+      #250628 93.4%,#03082c 97%,#081841 98.25%,#4389dc 99.38%,#affaff 99.75%,
+      #fff 99.96%,#ebfaff 100%,#728be877 100.37%,transparent 101.8%);
   }
-  /* When the cube falls, only the hosts have arrived. Expose just that
-     window, then dissolve to the recorded light fan under the rising card. */
+  [data-theme="2014"] .broadcast[data-phase="jury"] .dr-floor::before {
+    background-position:63% 107%,center,center;
+    background-size:137% auto,100% 100%,100% 100%;
+    mask-image:linear-gradient(167deg,transparent 55%,#000 65%);
+    filter:brightness(1.8) contrast(1.4);
+  }
+  /* Let the real light fan carry across the cut. The outer camera matte
+     still excludes the recorded caller and numbers. Fade the floor edge
+     back in as the right window opens, with the host shot always visible. */
   [data-theme="2014"] .broadcast[data-phase="jury"][data-copenhagen-view="full"] .copenhagen-studio {display:none}
   [data-theme="2014"] .broadcast[data-copenhagen-view="compact"]:has(.dr-return) .copenhagen-background {
     --edge:rgb(0 0 0 / calc(1 - var(--dr-studio-blend,1)));
     mask-image:url('backgrounds/copenhagen-compact-mask.svg?v=dr-orf-1'),
-      linear-gradient(var(--edge),var(--edge)),linear-gradient(black,black);
-    mask-mode:luminance,alpha,alpha;
-    mask-size:100% 100%,100% 100%,47.03% 45.52%;
-    mask-position:0 0,0 0,8.07cqw 6.15cqw;
-    mask-repeat:no-repeat;
-    mask-composite:intersect,add;
+      linear-gradient(var(--edge),var(--edge)),
+      linear-gradient(90deg,#000 55%,transparent 56.75% 92.1%,#000 98%),
+      linear-gradient(#000,transparent 10.8% 88.6%,#000 98%);
+    mask-mode:luminance,alpha,alpha,alpha;
+    mask-composite:intersect,add,add;
+  }
+  [data-theme="2014"] .broadcast[data-phase="jury"] .dr-floor::after {
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(ellipse 3% 1.4% at 80.5% 78.6%,#f0faffdc,transparent),
+      radial-gradient(ellipse 8% 4% at 79% 77%,#72cbffce,transparent),
+      radial-gradient(ellipse 10% 9% at 31% 84%,#379dff80,transparent),
+      linear-gradient(transparent 52%,#0000189a 65%,#04002287 75%,#21013647);
+    pointer-events:none;
   }
 }
 @media(prefers-reduced-motion:no-preference){

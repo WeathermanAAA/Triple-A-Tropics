@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <radialGradient id="night" cx=".78" cy=".27" r=".83">
+      <stop stop-color="#124797"/><stop offset=".46" stop-color="#091c4a"/><stop offset="1" stop-color="#020720"/>
+    </radialGradient>
+    <linearGradient id="ice" x1="0" y1=".85" x2=".92" y2=".13">
+      <stop stop-color="#1128ad" stop-opacity="0"/><stop offset=".25" stop-color="#0077eb"/>
+      <stop offset=".42" stop-color="#c8f5ff"/><stop offset=".51" stop-color="#3b99ff"/>
+      <stop offset=".6" stop-color="#2368fe"/><stop offset=".89" stop-color="#234ab6"/><stop offset="1" stop-color="#607ac4"/>
+    </linearGradient>
+    <linearGradient id="spectrum" x1=".24" y1=".99" x2=".88" y2=".02">
+      <stop stop-color="#094ddd" stop-opacity=".24"/><stop offset=".26" stop-color="#1e59fc"/>
+      <stop offset=".48" stop-color="#164ed8"/><stop offset=".64" stop-color="#a23263"/>
+      <stop offset=".71" stop-color="#d5204b"/><stop offset=".78" stop-color="#ff5f72"/>
+      <stop offset=".8" stop-color="#e21042"/><stop offset=".94" stop-color="#960a2c"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".32" y2=".94">
+      <stop stop-color="#02afff" stop-opacity=".66"/><stop offset=".43" stop-color="#0e219f" stop-opacity=".08"/>
+      <stop offset=".74" stop-color="#3363ff" stop-opacity=".13"/><stop offset="1" stop-color="#1541cd" stop-opacity=".72"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="#fff"/><stop offset=".06" stop-color="#eeffff"/><stop offset=".19" stop-color="#4da5ff" stop-opacity=".72"/>
+      <stop offset=".42" stop-color="#009afa" stop-opacity=".3"/><stop offset="1" stop-color="#0a5afc" stop-opacity="0"/>
+    </radialGradient>
+    <path id="arc" d="M-310 1270Q697 1180 1048 629T1706 -217"/>
+    <g id="glint">
+      <ellipse rx="234" ry="65" fill="url(#flare)" opacity=".8"/>
+      <ellipse rx="190" ry="4" fill="url(#flare)"/>
+      <ellipse rx="36" ry="42" fill="url(#flare)"/>
+    </g>
+    <g id="prism">
+      <path d="M-300 1160C438 1080 709 997 1026 443S1514 -138 1726 -214Q1382 -33 1089 555T-300 1160" fill="url(#glass)"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="66" opacity=".46"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="28"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="5" transform="translate(-14 -8)"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="2" transform="translate(-25 -13)"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="1" transform="translate(-55 -29)"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="2" transform="translate(18 10)"/>
+      <use href="#arc" stroke="url(#ice)" stroke-width="8" transform="translate(26 15)" opacity=".7"/>
+      <use href="#arc" stroke="url(#spectrum)" stroke-width="19" transform="translate(66 27)"/>
+      <use href="#arc" stroke="url(#spectrum)" stroke-width="2" transform="translate(85 36)"/>
+      <use href="#arc" stroke="url(#spectrum)" stroke-width="2" transform="translate(140 68)" opacity=".5"/>
+    </g>
+  </defs>
+  <path fill="url(#night)" d="M0 0H1920V1080H0Z"/>
+  <use href="#prism" transform="translate(2290 1290) rotate(180)" opacity=".42"/>
+  <use href="#prism" transform="translate(1390 1120) rotate(180)"/>
+  <use href="#prism" transform="translate(150 -70)" opacity=".35"/>
+  <use href="#prism" transform="translate(732 -118)"/>
+  <path d="M842 1080Q1581 932 1899 348L1920 716Q1490 1060 842 1080" fill="url(#glass)"/>
+  <use href="#glint" transform="translate(1784 511) rotate(-57)"/>
+  <use href="#glint" transform="translate(329 511) rotate(-57) scale(.9)"/>
+  <use href="#glint" transform="translate(648 36) rotate(-24) scale(.65)"/>
+</svg>

@@ -4,7 +4,8 @@
   'use strict';
   // KAN/EBU official final, Portugal ballot 11477–11509s, 25fps.
   // Dialogue/reaction holds are shortened; graphic movement is frame-fitted.
-  const timing=Object.freeze({intro:480,listIn:520,listStagger:80,listRead:1280,
+  const timing=Object.freeze({intro:440,listIn:320,listRead:1280,
+    plateDelay:400,plateIn:560,totalDelay:760,totalIn:320,railDelay:600,railOut:520,
     hostOut:480,hostDelay:160,boardDelay:280,boardIn:560,boardStagger:80,count:560,read:360,
     reactionDelay:0,reaction:400,reactionEase:'cubic-bezier(.35,0,.65,1)',
     flight:680,fill:440,twelveFill:440,twelveInkDelay:160,twelveInk:280,twelveCount:80,goldParticles:1080,goldEmission:640,twelveMove:680,twelveRead:800,dimDelay:120,dim:400,move:1040,hold:800,retire:440,twelveRankEase:'cubic-bezier(.3,0,.7,1)',rankEase:'cubic-bezier(.32,0,.69,1)',easing:'cubic-bezier(.25,.1,.25,1)'});
@@ -42,7 +43,10 @@
     return Array.from({length:69},(_,i)=>({offset:i/68,
       transform:`skewY(${Number(at(bank,i/68).toFixed(4))}deg) rotateY(${-Number(at(yaw,i/68).toFixed(4))}deg)`}));
   }
-  function compactDelay(index){return (index%5)*timing.listStagger;}
+  // KAN, Malta and North Macedonia. The right column follows the left
+  // down the page. These offsets are measured from the first ten.
+  const delays=[0,40,110,160,230,300,350,410,470];
+  function compactDelay(index){return delays[index];}
   // Greece 24 / Norway 291, KAN public excerpt at 00:00 and 00:18.
   // The plate descends through a stationary aperture. Counter-clip its top
   // edge locally instead of clipping the whole flag slot or the particle glow.

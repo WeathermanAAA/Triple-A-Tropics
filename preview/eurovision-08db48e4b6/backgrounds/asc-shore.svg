@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="340" viewBox="0 0 820 340" fill="none">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#0a4fd4" stop-opacity="0"/><stop offset=".64" stop-color="#3864fc" stop-opacity=".57"/>
+      <stop offset=".85" stop-color="#325cbf" stop-opacity=".82"/><stop offset="1" stop-color="#bc3657"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#1c338c"/><stop offset="1" stop-color="#061033" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="light">
+      <stop stop-color="#97ceff"/><stop offset=".37" stop-color="#8fe5ff"/>
+      <stop offset=".59" stop-color="#698bff"/><stop offset=".78" stop-color="#e33e61"/><stop offset="1" stop-color="#fff6f1"/>
+    </linearGradient>
+    <pattern id="deck" width="21" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 1h6m3 0h3m3 0h5" stroke="#6ea6ff" stroke-width="3"/>
+      <path d="M1 1h4" stroke="#e1fcff" stroke-width="2"/>
+    </pattern>
+    <pattern id="pilings" width="39" height="46" patternUnits="userSpaceOnUse">
+      <path d="M0 0 39 46M39 0 0 46M3 0v46" stroke="#070f38" stroke-width="5"/>
+    </pattern>
+    <path id="towers" d="M0 254V97h24v-9h14V42h71V22h4v20h17v39h37v31h19v56h24V72h46V51h34v21h14v84h28v-43h17v-10h24v10h18v86h37v-19h36v-32h25v23h40v42h45v-29h53v12h94v7h99v51Z"/>
+    <g id="city">
+      <use href="#towers" fill="#071646"/>
+      <use href="#towers" fill="url(#deck)" opacity=".64"/>
+      <path d="M0 251V144h45v-29h59v62h19v-52h58v50h15v-49h33v61h40v-37h34v52h30v-40h21v34h15v-21h39v13h13v26h38v-21h91v49h270v9Z" fill="#091439"/>
+      <path d="M38 110V42h92v39h37v31M210 126V72h46V51h34v21h14v84m28 6v-49h17v-10h24v10h18v58" stroke="#80caff" stroke-width="3"/>
+      <path d="M14 211v-62h25m7 31v-65h58v62m19 0v-52h58v50m15-1v-48h33v58m40 12v-46h34v41" stroke="#708eff" stroke-width="4"/>
+      <path d="M0 201h319v13H0zm0 21h398v8H0z" fill="url(#deck)"/>
+      <path d="M0 194h186m11-8h38m30 13h40m4 11h65m35 13h65" stroke="#fff9e9" stroke-width="3" stroke-dasharray="5 4"/>
+      <path d="M390 206q47-39 79 0t72 0 65 0" stroke="#ef9aaf" stroke-width="4"/>
+      <path d="M410 235v-40m13 40v-44m13 40v-40m14 40v-38m15 40v-31m15 31v-17m10 17v-13" stroke="#3a66c5" stroke-width="3"/>
+      <path d="M570 221l65-109 65 109m-113 0 48-109 47 109" stroke="#151946" stroke-width="10"/>
+      <path d="M570 221l65-109 65 109" stroke="#f3acba" stroke-width="3"/>
+      <path d="M353 221h467v38H353Z" fill="url(#pilings)"/>
+      <path d="M336 224h484" stroke="#071335" stroke-width="14"/>
+      <path d="M333 220h487M0 241h361" stroke="url(#light)" stroke-width="5"/>
+      <path d="M0 248h360m-4-24h464" stroke="#fff0a3" stroke-width="2.6" stroke-dasharray="4 5"/>
+    </g>
+    <pattern id="ripples" width="163" height="21" patternUnits="userSpaceOnUse">
+      <path d="M2 3h67m7 0h75M40 9h55m27 0h5M2 14h23m34 0h92M24 19h20m25 0h46" stroke="white" stroke-width="2"/>
+    </pattern>
+    <mask id="shimmer"><path d="M0 252h820v88H0z" fill="url(#ripples)"/></mask>
+  </defs>
+  <path d="M0 0h820v255H0z" fill="url(#dusk)"/>
+  <use href="#city"/>
+  <path d="M0 253h820v87H0z" fill="url(#water)"/>
+  <g mask="url(#shimmer)" opacity=".66">
+    <use href="#city" transform="translate(0,354) scale(1,-.4)"/>
+    <path d="M539 262h175m-145 7h117m-146 16h164m-125 10h99" stroke="url(#light)" stroke-width="6"/>
+  </g>
+</svg>

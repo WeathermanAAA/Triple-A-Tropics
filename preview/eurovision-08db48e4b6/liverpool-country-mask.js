@@ -42,6 +42,149 @@ function prelude(paint,ms){
  paint([shoulder,crest],'#0748f4',-dt*2.38,dt*2.86);
  paint([rightArc,rightTip],'#0748f4',dt*2.81,-dt*3.04);
 }
+// The 50 fps recording carries each moving ribbon twice. Follow the last
+// frame of each pair (the measured 3180/3220 ms positions), but keep the
+// 50 fps opening behind it. Curves join and separate on their way across
+// the screen, so interpolating polygon vertices would twist the loops.
+const pitch=6,lines=1080/pitch,intervals=[];
+function scan(shapes,vertical=false){
+ const count=vertical?width:lines;
+ const rows=Array.from({length:count},()=>[]);
+ for(const loops of shapes){
+  // These two strips have their own live join with the opening.
+  if(loops[0].length===98&&loops[0][1][1]===22.5)continue;
+  const points=[];
+  for(const path of loops){
+   const loop=vertical?path.map(([x,y])=>[y,x]):path;
+   let [x0,y0]=loop.at(-1);
+   for(const [x1,y1] of loop){
+    const first=Math.max(0,Math.ceil(Math.min(y0,y1)/pitch-.5));
+    const end=Math.min(count,Math.ceil(Math.max(y0,y1)/pitch-.5));
+    for(let j=first;j<end;j++){
+     (points[j]??=[]).push(x0+(x1-x0)*((j+.5)*pitch-y0)/(y1-y0));
+    }
+    x0=x1;y0=y1;
+   }
+  }
+  points.forEach((xs,j)=>{
+   xs.sort((a,b)=>a-b);
+   for(let i=0;i+1<xs.length;i+=2)rows[j].push([xs[i],xs[i+1]]);
+  });
+ }
+ return rows.map(spans=>{
+  const edges=[];
+  for(const [l,r] of spans.sort((a,b)=>a[0]-b[0])){
+   if(!edges.length||l>edges.at(-1)+.5)edges.push(l,r);
+   else edges[edges.length-1]=Math.max(edges.at(-1),r);
+  }
+  return edges;
+ });
+}
+// Work in the 2D plane so a moving crest can clear a scanline. A
+// horizontal-only interpolation folds back on itself at the ribbon tips.
+const width=1920/pitch;
+// Only the two endpoints needed by the following interval are retained.
+const cache=new Map();
+function field(shapes){
+ if(cache.has(shapes))return cache.get(shapes);
+ const rows=scan(shapes);
+ const values=new Float32Array(width*lines),inside=new Uint8Array(width*lines);
+ for(let j=0,p=0;j<lines;j++){
+  const edges=rows[j];
+  for(let i=0,k=0;i<width;i++,p++){
+   const x=(i+.5)*pitch;
+   while(k<edges.length&&x>=edges[k])k++;
+   const l=k?edges[k-1]:0,r=k<edges.length?edges[k]:1920;
+   const d=Math.min(l<2?256:x-l,r>1917?256:r-x)/pitch;
+   inside[p]=k&1;
+   values[p]=d*d;
+  }
+ }
+ const columns=scan(shapes,true);
+ for(let i=0;i<width;i++){
+  const edges=columns[i];
+  for(let j=0,k=0,p=i;j<lines;j++,p+=width){
+   const y=(j+.5)*pitch;
+   while(k<edges.length&&y>=edges[k])k++;
+   const a=k?edges[k-1]:0,b=k<edges.length?edges[k]:1080;
+   const d=Math.min(a<2?256:y-a,b>1077?256:b-y)/pitch;
+   values[p]=Math.min(values[p],d*d);
+  }
+ }
+ // Lower envelope of squared distance parabolas in each column.
+ const site=new Int32Array(lines),edge=new Float32Array(lines+1),cost=new Float32Array(lines);
+ for(let i=0;i<width;i++){
+  let k=0;site[0]=0;cost[0]=values[i];edge[0]=-Infinity;edge[1]=Infinity;
+  for(let y=1;y<lines;y++){
+   cost[y]=values[i+y*width];
+   let x;
+   do{
+    const q=site[k];
+    x=(cost[y]-cost[q]+y*y-q*q)/(2*(y-q));
+    if(x>edge[k])break;
+    k--;
+   }while(k>=0);
+   site[++k]=y;edge[k]=x;edge[k+1]=Infinity;
+  }
+  k=0;
+  for(let y=0,p=i;y<lines;y++,p+=width){
+   while(edge[k+1]<y)k++;
+   const q=site[k],d=Math.sqrt(cost[q]+(q-y)**2);
+   values[p]=inside[p]?-d:d;
+  }
+ }
+ if(cache.size>=2)cache.delete(cache.keys().next().value);
+ cache.set(shapes,values);
+ return values;
+}
+// Keep crossings and the cells between them. The full distance fields
+// can then be released, and the contour can be evaluated at any clock time.
+function register(from,to){
+ const a=field(from),b=field(to);
+ cache.delete(from);
+ const profile=[];
+ for(let j=0,p=0;j<lines;j++){
+  const row=[];
+  for(let i=0;i<width;i++,p++){
+   if(i&&i!==width-1&&a[p]*b[p]>0&&a[p]*a[p-1]>0&&a[p]*a[p+1]>0&&
+      b[p]*b[p-1]>0&&b[p]*b[p+1]>0)continue;
+   row.push((i+.5)*pitch,a[p],b[p]-a[p]);
+  }
+  profile.push(new Float32Array(row));
+ }
+ return profile;
+}
+function interval(i){
+ return intervals[i]??=[register(navies[i],navies[i+2]),register(frames[i],frames[i+2])];
+}
+function section(row,f){
+ const xs=[];
+ let prev=0;if(row[1]+row[2]*f<0)xs.push(0);
+ for(let i=0;i<row.length;i+=3){
+  const d=row[i+1]+row[i+2]*f;
+  if(i&&(d<0)!==(prev<0))xs.push(row[i-3]+(row[i]-row[i-3])*prev/(prev-d));
+  prev=d;
+ }
+ if(prev<0)xs.push(1920);return xs;
+}
+function shade(ctx,profile,f,ink){
+ const rows=profile.map(row=>section(row,f));
+ ctx.beginPath();ctx.fillStyle=ink;
+ for(let start=0,end;start<lines;start=end){
+  const count=rows[start].length;
+  end=start+1;
+  while(end<lines&&rows[end].length===count&&
+    rows[end].every((x,i)=>Math.abs(x-rows[end-1][i])<80))end++;
+  for(let i=0;i<count;i+=2){
+   ctx.moveTo(rows[start][i],start*pitch);
+   for(let j=start;j<end;j++)ctx.lineTo(rows[j][i],(j+.5)*pitch);
+   ctx.lineTo(rows[end-1][i],end*pitch);ctx.lineTo(rows[end-1][i+1],end*pitch);
+   for(let j=end-1;j>=start;j--)ctx.lineTo(rows[j][i+1],(j+.5)*pitch);
+   ctx.lineTo(rows[start][i+1],start*pitch);ctx.closePath();
+  }
+ }
+ ctx.fill();
+}
 function draw(ctx,ms,width,height){
  if(ms<2600)return;
  ctx.setTransform(width/1920,0,0,height/1080,0,0);ctx.clearRect(0,0,1920,1080);
@@ -62,8 +205,26 @@ function draw(ctx,ms,width,height){
   return;
  }
  // The dark back of each fold stays underneath its electric blue face.
- paint(navies[index(ms)],'#0a0362');
- paint(sample(ms),'#0748f4');
+ const time=Math.min((ms-start)/step,frames.length-1);
+ const i=Math.max(1,2*Math.floor((time-1)/2)+1);
+ if(time<=1||i+2>=frames.length){
+  paint(navies[index(ms)],'#0a0362');paint(sample(ms),'#0748f4');
+  return;
+ }
+ const f=(time-i)/2,[dark,blue]=interval(i);
+ shade(ctx,dark,f,'#0a0362');
+ // Keep the two 150 px linings flush against the aperture, which is
+ // interpolated by the browser from all 77 of the original samples.
+ if(time>8){
+  const j=Math.floor(time),fraction=time-j;
+  for(let side=0;side<2;side++){
+   const delta=(side?150:-150)*Math.min(1,time-8);
+   const edge=openings[j][side].map(([x,y],k)=>[x+(openings[j+1][side][k][0]-x)*fraction,y]);
+   const band=edge.concat(edge.slice().reverse().map(([x,y])=>[x+delta,y]));
+   paint([[band]],'#0a0362');
+  }
+ }
+ shade(ctx,blue,f,'#0748f4');
 }
 async function play(parent,clock,duration){
  const canvas=document.createElement('canvas');canvas.className='liverpool-country-curves';canvas.setAttribute('aria-hidden','true');parent.append(canvas);
@@ -72,12 +233,18 @@ async function play(parent,clock,duration){
  const ctx=canvas.getContext('2d');
  // Three seconds of the cue have no moving blue artwork. Avoid clearing
  // a full-resolution transparent surface on every display refresh.
- let last=-1;
+ let last=-1,upcoming=1;
  const paint=ms=>{
-  if(!ctx?.beginPath||ms<2600)return;
-  const key=ms<start?ms:start+index(ms)*step;
-  if(key!==last)draw(ctx,key,canvas.width,canvas.height);
-  last=key;
+  if(!ctx?.beginPath)return;
+  // Compile at most one pair per refresh during the title hold. Reset
+  // interrupts this work with the rest of the cue. Later juries reuse it.
+  if(ms<start&&upcoming+2<frames.length&&ms>=850+upcoming*26){
+   interval(upcoming);
+   upcoming+=2;
+  }
+  if(ms<2600)return;
+  if(ms!==last)draw(ctx,ms,canvas.width,canvas.height);
+  last=ms;
  };
  try{return await clock.animate(canvas,[{opacity:1},{opacity:1}],{duration,easing:'linear',onFrame:paint,commitStyles:false});}
  finally{canvas.remove();}

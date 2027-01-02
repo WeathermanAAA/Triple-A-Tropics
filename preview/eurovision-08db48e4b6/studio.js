@@ -10,26 +10,26 @@ window.ESCStudio = (() => {
   };
   const v2={lv2:'2023 V2 · Liverpool',mv2:'2024 V2 · Malmö',bv2:'2025 V2 · Basel'};
   const choices={
-    intro:['Country intro',{ribbon:'2023 Ribbons',iris:'2022 Iris',fade:'Fade',none:'Cut',...v2}],
-    batch:['1–10 reveal',{rise:'2018 Rise',slide:'2022 Slide',roll:'2021 Roll',...v2}],
-    flight:['12 points',{oslo:'2010 Arc',lisbon:'2018 Glide',telaviv:'2019 Flip',...v2}],
-    reaction:['12-point card',{none:'Off',bv2:'2025 V2 · Basel'}],
-    rank:['Bar movement',{vienna:'2015 Vienna',lisbon:'2018 Lisbon',telaviv:'2019 Tel Aviv',rotterdam:'2021 Rotterdam',turin:'2022 Turin',...v2}],
+    intro:['Country intro',{asc:'ASC · Map & prism',ribbon:'2023 Ribbons',iris:'2022 Iris',fade:'Fade',none:'Cut',...v2}],
+    batch:['1–10 reveal',{asc:'ASC · Chase',rise:'2018 Rise',slide:'2022 Slide',roll:'2021 Roll',...v2}],
+    flight:['12 points',{asc:'ASC · Sweep',oslo:'2010 Arc',lisbon:'2018 Glide',telaviv:'2019 Flip',...v2}],
+    reaction:['12-point card',{none:'Off',asc:'ASC · Spotlight',bv2:'2025 V2 · Basel'}],
+    rank:['Bar movement',{asc:'ASC · Tide',vienna:'2015 Vienna',lisbon:'2018 Lisbon',telaviv:'2019 Tel Aviv',rotterdam:'2021 Rotterdam',turin:'2022 Turin',...v2}],
     lift:['Bar emphasis',{yes:'2021 Lift',no:'Flat'}],
-    badge:['Televote',{lisbon:'2018 Drop',turin:'2022 Slide',rotterdam:'2021 Roll',...v2}],
+    badge:['Televote',{asc:'ASC · Breaker',lisbon:'2018 Drop',turin:'2022 Slide',rotterdam:'2021 Roll',...v2}],
     layout:['Jury panel',{left:'Left',wide:'Full board',right:'Right'}],
-    bars:['Country bars',{classic:'Classic',liverpool:'2023 Liverpool',glass:'Glass',...v2}],
+    bars:['Country bars',{asc:'ASC',classic:'Classic',liverpool:'2023 Liverpool',glass:'Glass',...v2}],
     rail:['Point rail',{top:'Top',bottom:'Bottom'}],
     progress:['Progress',{left:'Left',right:'Right'}],
     flags:['Flags',{wide:'2014 Wide',square:'2021 Square',...v2}],
-    shape:['Point boxes',{square:'Square',round:'Round',diamond:'Diamond'}],
-    bg:['Background',{lisbon:'2018 · Lisbon',stockholm:'2016 · Stockholm',rotterdam:'2021 · Rotterdam',
+    shape:['Point boxes',{square:'Square',round:'Round',diamond:'Diamond',star:'Star'}],
+    bg:['Background',{asc:'ASC · Atlantic City',lisbon:'2018 · Lisbon',stockholm:'2016 · Stockholm',rotterdam:'2021 · Rotterdam',
       turin:'2022 · Turin',oslo:'2010 · Oslo',vienna:'2015 · Vienna',liverpool:'2023 · Liverpool',...v2,custom:'My image'}],
     font:['Lettering',{montserrat:'Montserrat',source:'Source Sans 3',barlow:'Barlow Semi Condensed',basel:'Basel · Inter',...v2}]
   };
   const descriptions={
     bv2:'Hearts and violet bars',mv2:'Map zoom and light beams',lv2:'Ribbons and bold ranks',
-    lisbon:'Mint points and a flip',oslo:'Round points and an arc'
+    asc:'Stars and Malmö V2 turns',lisbon:'Mint points and a flip',oslo:'Round points and an arc'
   };
   const ranges={
     hold:['Reading time',400,3000,100],inset:['Safe margins',3,10,1],blend:['Gradient strength',0,100,1],
@@ -187,7 +187,10 @@ window.ESCStudio = (() => {
       const tile=el('span','ts-mini ts-mini-'+id);
       tile.setAttribute('aria-hidden','true');
       for(const key of ['bar','gradient','lo','hi'])tile.style.setProperty('--mini-'+key,mix[key]);
-      for(const [i,[flag,country,points]] of [['se','Sweden','183'],['no','Norway','171'],['fr','France','168']].entries()){
+      const previewRows = id==='asc'
+        ? [['us-nj','New Jersey','183'],['us-oh','Ohio','171'],['us-ca','California','168']]
+        : [['se','Sweden','183'],['no','Norway','171'],['fr','France','168']];
+      for(const [i,[flag,country,points]] of previewRows.entries()){
         const row=el('span'),img=el('img');
         img.src=window.ESCStudioScene.flagSource(flag,mix.flags);img.alt='';
         if(id==='lv2')row.append(el('b','','0'+(i+1)));
@@ -209,9 +212,9 @@ window.ESCStudio = (() => {
           b.setAttribute('aria-pressed',Object.keys(mix).every(k=>k==='name'||mix[k]===draft()[k]));
           b.querySelector('small').textContent=scope==='motion'?{
             bv2:'Heart wipe and recipient card',mv2:'Map zoom and folding awards',lv2:'Map and ribbon flight',
-            lisbon:'Rising points and a flip',oslo:'Rolling points and an arc'}[b.dataset.id]:
+            asc:'Malmö V2 turns and map zoom',lisbon:'Rising points and a flip',oslo:'Rolling points and an arc'}[b.dataset.id]:
             scope==='design'?{bv2:'Heart flags and violet bars',mv2:'Gloss flags and light beams',
-              lv2:'Bold ranks and yellow totals',lisbon:'Ocean blue and mint',oslo:'Round badges and purple bars'}[b.dataset.id]:
+              lv2:'Bold ranks and yellow totals',asc:'Navy, white stars and a red 12',lisbon:'Ocean blue and mint',oslo:'Round badges and purple bars'}[b.dataset.id]:
             descriptions[b.dataset.id];
         }
         explain.textContent={all:'Start with a preset, then customise any part.',

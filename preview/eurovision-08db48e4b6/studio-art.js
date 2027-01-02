@@ -54,20 +54,20 @@
 
   // Map source time onto the adjustable reading hold. Preserve the measured
   // speeds on either side, including the outgoing frames of short holds.
-  function shot(time, hold, enter, leave, end) {
+  function shot(time, hold, enter, leave, end, lead=0) {
     const clear = enter + hold;
     const at = t => t <= enter ? t : t >= leave ? clear + (t-leave) :
       enter + (t-enter)*hold/(leave-enter);
     const source = t => t <= enter ? t : t >= clear ? leave + (t-clear) :
       enter + (t-enter)*(leave-enter)/hold;
-    const duration = at(end);
+    const duration = lead+at(end);
     function record(node, keys, span = end) {
       const length = at(span);
-      time.cue(node,keys.map(key=>({...key,offset:at(key.offset*span)/length})),0,length);
+      time.cue(node,keys.map(key=>({...key,offset:at(key.offset*span)/length})),lead,length);
     }
     function finish(canvas, draw) {
       if (canvas) time.fade(canvas,1,1,0,duration);
-      const plan = time.finish(duration,[['Enter',0],['Hold',enter],['Clear',clear]]);
+      const plan = time.finish(duration,[['Enter',0],['Hold',lead+enter],['Clear',lead+clear]]);
       if (canvas) plan.tracks.at(-1).onFrame = ms=>draw(source(ms),ms);
       return plan;
     }
@@ -82,19 +82,30 @@
     const map = add(intro,'ts-lv-map');
     if (camera) {
       const plane = add(map,'ts-lv-plane');
+      // On portrait boards expose more of the Mercator map above and
+      // below the 16:9 camera, leaving the projected pin on the same plane.
+      const box=camera.viewBox.slice();
+      const portrait=intro.clientHeight>intro.clientWidth&&intro.clientWidth>0;
+      if(portrait){
+        const height=box[2]*intro.clientHeight/intro.clientWidth;
+        plane.style.setProperty('--coast-height',100*height/box[3]+'%');
+        box[1]-=(height-box[3])/2;
+        box[3]=height;
+      }
       image(plane,'ts-lv-coast','backgrounds/liverpool-v2-map.svg?v=20261209-v2-flow#svgView(viewBox(' +
-        camera.viewBox.map(n=>n.toFixed(5)).join(',') + '))');
+        box.map(n=>n.toFixed(5)).join(',') + '))');
       const pin = add(plane,'ts-lv-pin');
       pin.style.left = camera.initialMarker[0]/19.2 + '%';
       pin.style.top = camera.initialMarker[1]/10.8 + '%';
       pin.style.width = pin.style.height = 1.2/camera.planeEnd.scale + 'cqw';
-      time.cue(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],
-        at(lv.timing.swap),duration-at(lv.timing.swap),'cubic-bezier(.2,0,.25,1)');
-      time.fade(pin,0,1,at(2240),280);
+      // Compact calls have no second map scene. Keep the same arc and
+      // register the spot after the camera settles, before the list opens.
+      time.cue(plane,lv.mapFrames(camera,portrait),at(lv.timing.swap),duration-at(lv.timing.swap)-145);
+      time.fade(pin,0,1,at(2720),135);
     }
     time.fade(map,0,1,at(lv.timing.swap),1);
     const field = add(intro,'ts-lv-field',null,'canvas');
-    const rect = intro.getBoundingClientRect();
+    const rect = field.getBoundingClientRect();
     const ratio = Math.min(2,root.devicePixelRatio||1,2560/Math.max(1,rect.width));
     field.width = Math.ceil(rect.width*ratio);
     field.height = Math.ceil(rect.height*ratio);
@@ -112,26 +123,72 @@
     record(plate,frames.plate);
     record(face,frames.face);
     intro.style.opacity = '1';
-    time.fade(map,1,0,duration-180,180,'forwards');
+    time.fade(intro,1,0,duration-170,170,'forwards');
     return finish(field,ms=>lv.paintCountry(ctx,field.width,field.height,layers,ms));
   }
 
-  function malmo({intro, mix}, scene, time, colours) {
-    const {voter} = scene;
-    const {record, finish, duration} = shot(time,mix.hold,84*frame,108*frame,193*frame);
-    const map = add(intro,'ts-mv-map');
+  function ascAvailable(id){
+    return !!(root.ESCASCGeography?.locations[id] && root.ESCMalmoV2Map &&
+      typeof root.Path2D==='function' && typeof root.fetch==='function');
+  }
+
+  function malmo({intro, mix, stage}, scene, time, colours) {
+    const asc=mix.intro==='asc';
+    const geo=asc ? root.ESCASCGeography : root.ESCLiverpoolV2Geography;
+    const voter=asc ? {...scene.voter,name:intro.querySelector('.ts-intro-name')?.textContent||scene.voter.name} : scene.voter;
+    // Keep the looping sea in the same position through the whole handoff.
+    // Only the board, the ID and the map take turns above it.
+    const sharedSea = asc && mix.bg==='asc';
+    // Give the ASC push 40 frames (1078–1103 on the source clock). Retime
+    // every cue on the same axis so the plate, pin, title and fold never
+    // drift apart. The reading hold and the handoff retain their own clocks.
+    const extra = asc ? 15*frame : 0;
+    const push = t => t + extra*Math.max(0,Math.min(1,(t/frame-35)/25));
+    const lead=sharedSea?12*frame:0;
+    const {record, finish, duration, at} = shot(time,mix.hold,84*frame+extra,108*frame+extra,
+      193*frame+extra,lead);
+    const layer = sharedSea ? add(stage,'asc-air') : intro;
+    if (sharedSea) layer.append(intro);
+    const map = add(layer,asc?'ts-mv-map ts-link-mv2 asc-map':'ts-mv-map');
     map.dataset.theme = '2024-v2';
-    const voters = (scene.voterIds || scene.order).map(id=>({id}));
+    // Only a jury sequence can tell the ASC map who has already voted.
+    // A preview without one must never infer voting history from standings.
+    const voters = (scene.voterIds || (asc ? [] : scene.order)).map(id=>({id}));
     // The native map registers its full camera, caption and beacon tracks
     // synchronously. The two coastline plates decode into this scene alone.
     const recorder = {animate(node, keys, timing) {
-      record(node, keys, timing.duration);
+      const span = timing.duration;
+      if(asc){
+        // The native map extends every cue back to frame zero. Store the
+        // first pose on the node instead so live playback can register
+        // later effects during the turn. Studio sees the same poses on seek.
+        const held=keys.length>2 && Object.keys(keys[0]).every(key=>
+          key==='offset'||key==='easing'||keys[0][key]===keys[1][key]);
+        const start=held?at(push(keys[1].offset*span)):0;
+        const length=at(push(span))-start;
+        time.cue(node,keys.slice(held?1:0).map(k=>({...k,
+          offset:(at(push(k.offset*span))-start)/length})),lead+start,length);
+      }else record(node,keys,span);
       return true;
     }};
-    root.ESCMalmoV2Map.open(voter,recorder,root.ESCLiverpoolV2Geography,colours,
-      root.ESCFlags.board('2024-v2',voter.id),voters,map);
-    time.fade(intro,0,1,0,frame*4);
-    time.fade(intro,1,0,duration-frame*6,frame*6,'forwards');
+    root.ESCMalmoV2Map.open(voter,recorder,geo,colours,
+      root.ESCFlags.board(asc?'asc':'2024-v2',voter.id),voters,map);
+    if(sharedSea){
+      root.ESCMalmoV2Map.turnCard(intro,recorder);
+      // The linked compact list owns the returning panels. In standalone
+      // preview the scoreboard is already waiting below the map.
+      if(scene.linked){
+        // Retire the full-resolution map after its outgoing mask has closed.
+        time.cue(layer,[{visibility:'visible'},{visibility:'hidden'}],duration-1,1,'linear','forwards');
+        return {...finish(),listAt:duration-52*frame};
+      }
+      const board=stage.querySelector('.ts-frame');
+      time.fade(board,0,1,duration-frame*20,frame*16);
+    }else{
+      time.fade(intro,0,1,0,frame*4);
+      if(asc)time.fade(map,0,1,frame*17,frame*5);
+      time.fade(intro,1,0,duration-frame*6,frame*6,'forwards');
+    }
     return finish();
   }
 
@@ -145,7 +202,7 @@
     const hall = add(field,'bv2-hall');
     const sheet = art.grid(field,'voting');
     const emblem = add(field,'bv2-emblem');
-    const flag = image(emblem,'','flags/' + voter.id + '.svg');
+    const flag = image(emblem,'',root.ESCFlags.source('flags',voter.id));
     flag.dataset.country = voter.id;
     const core = add(emblem,'',null,'i');
     const caption = add(field,'ts-bv-caption');
@@ -162,7 +219,8 @@
     subtitle.style.fontSize = Math.min(2.6,8000/advance) + 'cqw';
     const cover = art.grid(intro,'curtain');
     const rect = caption.getBoundingClientRect();
-    if (rect.width) time.cue(caption,art.stencil(caption,rect.width,rect.height,rect.width*92.5/1920),
+    const pitch=92.5*Math.max((field.clientWidth||0)/1920,(field.clientHeight||0)/1080);
+    if (rect.width) time.cue(caption,art.stencil(caption,rect.width,rect.height,pitch||rect.width*92.5/1920),
       frame*10,frame*33);
     const zoom = (node,poses)=>record(node,poses.map(([f,k])=>({
       offset:(f-1238)/176,transform:'scale('+k+')'
@@ -205,11 +263,41 @@
       time.fade(intro,1,0,mix.hold,1);
       return time.finish(mix.hold+1,[['Hold',0]]);
     }
+    if(mix.intro==='asc')return malmo(view,scene,time);
     intro.replaceChildren();
     intro.classList.add('ts-link','ts-link-' + mix.intro);
     const colours = root.ESCLiverpool.countryColours(scene.voter.id);
     return ({lv2:liverpool,mv2:malmo,bv2:basel})[mix.intro](view,scene,time,colours,ctx);
   }
 
-  root.ESCStudioArt = Object.freeze({background,intro});
+  // The phone scoreboard has no permanent 16:9 jury window. Borrow only
+  // the seekable country shot, at native speed, then return to the live board.
+  const phoneShots={
+    '2023-v2':['lv2',1900-50000/30,1900],
+    '2024-v2':['mv2',24*frame,84*frame],
+    '2025-v2':['bv2',111*frame,43*frame]
+  };
+  const phoneLink={
+    has:theme=>Object.hasOwn(phoneShots,theme),
+    async play({theme,stage,voter,clock,voters,combined,handoff}){
+      const [intro,hold,swap]=phoneShots[theme];
+      const host=add(stage,'jury-link ts-stage v2-phone-link');
+      host.setAttribute('aria-hidden','true');
+      try{
+        const view={intro:add(host,'ts-intro'),mix:{intro,hold}};
+        const scene={kind:'intro',voter,voterIds:voters.map(v=>v.id),combined};
+        const plan=root.ESCStudioMotion.plan(view,scene);
+        const jobs=plan.tracks.map(({node,frames,duration,delay,easing,onFrame})=>
+          clock.animate(node,frames,{duration,delay,easing,onFrame,commitStyles:false}));
+        if(theme==='2024-v2'){
+          const lights=add(view.intro,'mv2-lights');
+          jobs.push(root.ESCMalmoV2Lights.play(lights,clock,'map-turn'));
+        }
+        jobs.push(clock.animate(host,[],{duration:Math.min(swap,plan.duration),commitStyles:false})
+          .then(ok=>{if(ok&&host.isConnected)handoff();return ok;}));
+        return (await Promise.all(jobs)).every(Boolean);
+      }finally{host.remove();}
+    }
+  };
+  root.ESCStudioArt = Object.freeze({background,intro,ascAvailable,phoneLink});
 })(window);

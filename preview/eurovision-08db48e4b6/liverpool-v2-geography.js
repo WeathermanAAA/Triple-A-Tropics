@@ -14,15 +14,20 @@
     const regional=project(Math.round(location[0]/4)*4,Math.round(location[1]/2)*2);
     // Leave room for the host window on the left and the city name on the
     // right. Move the whole map, never the marker relative to its coastline.
-    const centre=point.map((n,i)=>n+(regional[i]-n)*.35);
-    const scale=({us:1.7,ca:1.4,ru:1.2,cn:2,au:2.1,br:2.2,aq:.8,gl:1.3}[id]||5.2);
-    const end={x:1490-centre[0]*scale,y:350-centre[1]*scale,scale};
-    const start={x:1380-centre[0]*scale*.72,y:510-centre[1]*scale*.72,scale:scale*.72};
+    const centre=id==='de'?point:point.map((n,i)=>n+(regional[i]-n)*.18);
+    const scale=({us:1.7,ca:1.4,ru:1.2,cn:2,au:2.1,br:2.2,aq:.8,gl:1.3}[id]||9.8);
+    const end={x:1472-centre[0]*scale,y:354-centre[1]*scale,scale};
+    // Approximate the tilt of the Channel in the Hamburg artwork. Leave
+    // enough coastline beyond the frame for both the tilt and camera roll.
+    const bearing=id==='de'?18:0;
+    const wide=scale*.4265/(bearing?1.55:1.14);
+    const start={x:(bearing?1180:1275)-centre[0]*wide,
+                 y:(bearing?530:621)-centre[1]*wide,scale:wide};
     const ratio=end.scale/start.scale;
     const viewBox=[-start.x/start.scale,-start.y/start.scale,1920/start.scale,1080/start.scale];
     const initialMarker=[point[0]*start.scale+start.x,point[1]*start.scale+start.y];
     const planeEnd={x:end.x-start.x*ratio,y:end.y-start.y*ratio,scale:ratio};
-    return {location,point,start,end,viewBox,initialMarker,planeEnd,marker:[point[0]*scale+end.x,point[1]*scale+end.y]};
+    return {location,point,start,end,bearing,viewBox,initialMarker,planeEnd,marker:[point[0]*scale+end.x,point[1]*scale+end.y]};
   }
   function transform(p){return `translate3d(${p.x/19.2}cqw,${p.y/19.2}cqw,0) scale(${p.scale})`;}
   return Object.freeze({locations,cities,project,camera,transform});

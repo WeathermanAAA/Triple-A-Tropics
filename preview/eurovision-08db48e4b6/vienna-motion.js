@@ -6,6 +6,9 @@
   // Reconstructed from Montenegro's opening ballot in the official 2015
   // final. See TIMING.txt for observed intervals and measurement limits.
   const timing=Object.freeze({flight:480,
+    // Montenegro f446–488. Each 1–7 disc flies for 18 frames, with
+    // text and score entry starting 8 and 12 frames into its flight.
+    compactFlight:720,compactEase:'cubic-bezier(.4,0,.6,1)',compactAppear:320,compactCountDelay:480,
     // ORF Montenegro twelve, 97.60–98.60. The disc moves 300px in 25 frames.
     twelveFlight:1000,twelveEase:'cubic-bezier(.4,0,.6,1)',fill:400,countDelay:240,count:480,read:160,move:1200,crossMove:1600,restingOpacity:.24,
     settle:400,stagger:160,smallRead:720,hold:400,

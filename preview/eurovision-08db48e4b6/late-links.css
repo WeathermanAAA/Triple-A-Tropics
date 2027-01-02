@@ -7,33 +7,55 @@
 .late-sign{display:flex;align-items:center;justify-content:center}
 .late-name{flex:none;white-space:nowrap;line-height:1;background:linear-gradient(95deg,var(--light-0),var(--light-1),var(--light-2),var(--light-0),var(--light-1),var(--light-2),var(--light-0));background-size:215% 100%;background-clip:text;-webkit-background-clip:text;color:transparent}
 .late-malmo .late-arena{background-image:url("backgrounds/malmo-2024-arena.jpg")}
-.late-malmo .late-sign{left:28%;width:42%;top:16.8%;height:9%;font:345 3.55cqw/1 Malmo24,Arial,sans-serif;clip-path:inset(0 50%);filter:drop-shadow(0 0 .17cqw #e18aff99) brightness(1.29)}
-.late-malmo .late-name{letter-spacing:-.045em}
-.late-malmo .late-reflection{top:70%;transform:scaleY(-.66);opacity:.21;filter:blur(.075cqw)}
-.late-panels{left:27%;width:43.4%;height:9.1%;top:16.55%;display:flex;overflow:hidden}
-.late-panels.late-lower{top:37.9%;height:11.6%;transform:scaleY(-1)}
-.late-panels.late-floor{top:67.5%;height:10.2%;transform:scaleY(-1);clip-path:polygon(13% 0,87% 0,76% 100%,24% 100%);filter:blur(.15cqw)}
-.late-panels .late-half{position:relative;overflow:hidden;width:50%}
-.late-half:first-child{transform:scaleX(-1)}
-.late-half:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#25062630 0 26%,transparent 26% 72%,#ffffff19 72%);background-size:3.8% 100%}
-.late-band{inset:0;background:linear-gradient(90deg,transparent,var(--light-2) 29%,var(--light-1) 49%,var(--light-0) 70%,transparent);filter:brightness(1.3) saturate(1.22);transform:translate3d(-100%,0,0)}
+.late-malmo .late-sign{z-index:2;left:27.5%;width:43%;top:17%;height:9%;font:375 3.66cqw/1 Malmo24,Arial,sans-serif;clip-path:inset(0 50%);filter:drop-shadow(0 0 .19cqw #e18aff77) brightness(1.19)}
+.late-malmo .late-name{letter-spacing:-.043em;
+  background-image:linear-gradient(95deg,var(--light-2) 2%,var(--light-1) 10%,var(--light-0) 19%,var(--light-1) 27%,var(--light-2) 36%,var(--light-1) 45%,var(--light-0) 53%,var(--light-1) 62%,var(--light-2) 70%,var(--light-1) 79%,var(--light-0) 87%,var(--light-1) 96%);
+  background-size:200% 100%;text-shadow:0 0 .42cqw #b407eb4d}
+.late-malmo .late-reflection{top:70.5%;transform:scale(.95,-.83);opacity:.21;filter:blur(.075cqw);mask-image:linear-gradient(180deg,transparent 6%,#000 44%,#0008)}
+.late-panels{position:absolute;left:27%;width:43.4%;height:9.1%;top:16.55%;image-rendering:pixelated;filter:brightness(1.06) saturate(1.21) blur(.105cqw)}
+.late-panels.late-lower{left:27.4%;width:42.9%;top:37.9%;height:11.6%;transform:scaleY(-1)}
+.late-panels.late-floor{top:67.5%;height:10.2%;transform:scaleY(-1);opacity:.35;clip-path:polygon(13% 0,87% 0,76% 100%,24% 100%);filter:blur(.21cqw);mask-image:linear-gradient(0deg,#0003,#000 56%,transparent)}
+.late-roof{left:27.2%;top:25.6%;width:43.2%;height:4.6%;opacity:0;clip-path:polygon(0 0,100% 0,87% 100%,12% 100%);background:linear-gradient(102deg,var(--light-2) 8%,var(--light-0) 21%,var(--light-1) 35%,var(--light-2) 45% 55%,var(--light-0) 66%,var(--light-1) 79%,var(--light-2) 87%);mask-image:repeating-conic-gradient(from -18deg at 50% 1200%,#000 0 .38deg,#0009 .4deg .68deg)}
+.late-roof-floor{top:63.4%;height:5.9%;transform:scale(.74,-.84);filter:blur(.095cqw)}
 .late-wall{left:27.35%;width:42.9%;top:37.85%;height:11.7%;opacity:0}
-.late-place,.late-monitor{top:0;bottom:0;width:26%;background:#10043eeb}
-.late-place{left:15%;padding-left:2.2%;display:flex;align-items:center;font:510 1.02cqw/1.13 Malmo24,Arial,sans-serif;letter-spacing:-.04em;white-space:pre;color:white;box-shadow:inset .45cqw 0 .7cqw -.26cqw #ec23fa}
-.late-monitor{right:14%;display:grid;place-items:center;background:radial-gradient(ellipse,#5522a7,#09012d)}
-.late-monitor img{width:66%;height:76%;object-fit:contain;filter:drop-shadow(0 0 .25cqw #fff3)}
-.late-centre{left:45.8%;width:6%;height:11.7%;top:37.85%;background:linear-gradient(77deg,var(--light-2) 49%,var(--light-1) 62%,var(--light-0) 77%,var(--light-1) 91%,var(--light-2));opacity:0;z-index:1;filter:brightness(1.2) saturate(1.2)}
-.late-centre:before{content:"";position:absolute;inset:0;background:inherit;transform:scaleX(-1);clip-path:inset(0 0 0 50%)}
-.late-centre:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#05004859 0 25%,#fff2 80%,#fff1);background-size:7.14% 100%}
+.late-place,.late-monitor{top:0;bottom:0;width:26.7%;background:#10043ef5}
+.late-place{left:13.25%;padding-left:2.2%;display:flex;align-items:center;font:510 1.085cqw/1.13 Malmo24,Arial,sans-serif;letter-spacing:-.04em;white-space:pre;color:white;box-shadow:inset .45cqw 0 .7cqw -.26cqw #ec23fa}
+.late-monitor{right:12.5%;display:grid;place-items:center;background:radial-gradient(ellipse,#5522a7,#09012d)}
+.late-monitor img{width:76%;height:78%;object-fit:contain;filter:drop-shadow(0 0 .25cqw #fff3)}
+.late-centre{left:45.6%;width:6.15%;height:11.5%;top:38%;opacity:0;overflow:hidden;z-index:1;
+  background:radial-gradient(ellipse 30% 128% at 31% -22%,var(--light-1) 0%,var(--light-2) 86%,transparent 92%),
+    radial-gradient(ellipse 29% 119% at 72% 114%,var(--light-0) 21%,var(--light-1) 54%,var(--light-2) 96%),
+    var(--light-2);
+  filter:saturate(1.38);mask-image:linear-gradient(90deg,transparent,#000 7% 92%,transparent)}
+.late-centre:before{content:"";position:absolute;inset:0;background:linear-gradient(68deg,var(--light-0),var(--light-1) 6%,transparent 19%),repeating-linear-gradient(90deg,#10066c30 0 1.2%,#f0f6ff10 4%,transparent 7.14%)}
+.late-centre-floor{top:54%;height:7%;transform:scaleY(-1);clip-path:polygon(0 0,100% 0,100% 100%,78% 100%,78% 20%,22% 20%,22% 100%,0 100%)}
 
 .late-basel .late-arena{background-image:url("backgrounds/basel-2025-arena.jpg")}
-.late-gate,.late-gate:before{position:absolute;inset:0}
-.late-gate:before{content:"";clip-path:polygon(24.4% 21.5%,76.8% 14.1%,78.9% 62.6%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,22.9% 61.3%);background:linear-gradient(105deg,var(--tower) 30.5%,var(--light-0) 30.6%,#17062e 44.9%,var(--light-0) 45%,var(--light-0) 54%,var(--light-1) 66%,var(--light-0) 66.1% 72%,var(--tower) 72.1%);filter:saturate(1.45) brightness(1.28)}
-.late-gate:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff7 0 29%,#11032055 56% 100%);background-size:.39cqw .39cqw;opacity:.5;clip-path:polygon(26% 24.2%,74.8% 17.9%,76.6% 62.4%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,24.6% 61.3%)}
-.late-basel .late-sign{left:29%;width:42.5%;height:23%;top:29.7%;font:485 8.12cqw/1 BaselStage,Georgia,serif;font-variation-settings:"opsz" 84;transform:rotate(-2.7deg) skewX(-28deg);filter:drop-shadow(0 0 .26cqw #fc55ff8a) brightness(1.38) saturate(1.2)}
-.late-basel .late-name{line-height:1.38;padding:0 .08em .03em;letter-spacing:-.058em}
-.late-glint{width:15%;height:26%;left:42%;top:28%;background:radial-gradient(ellipse,#fff9,#fb6dff33 22%,transparent 50%);mix-blend-mode:screen}
-.late-glint:after{content:"";position:absolute;inset:22%;border-right:.18cqw solid #fff;border-top:.18cqw solid #fff;filter:drop-shadow(0 0 .4cqw #fa85f4);transform:rotate(-45deg)}
+.late-gate,.late-gate-face,.late-gate-bevel,.late-gate-lamps{inset:0}
+.late-gate,.late-gate-lamps{
+  translate:.78% .8%;
+  mask-image:linear-gradient(90deg,transparent,#000 min(40%,3.9cqw),#000 max(60%,100% - 3.9cqw),transparent),linear-gradient(transparent,#000 4.8cqw);
+  mask-position:48% 0,0 100%;mask-repeat:no-repeat}
+.late-gate-lamps:before{content:"";position:absolute;inset:0;
+  clip-path:polygon(24.1% 20.5%,77.15% 13.1%,79.4% 62.5%,79% 62.5%,76.8% 13.85%,24.5% 21.25%,22.9% 61.3%,22.5% 61.3%);
+  background:linear-gradient(90deg,var(--tower) 48%,var(--arch) 48%);
+  mask-image:radial-gradient(#000 44%,#0004 68%);mask-size:.395cqw .395cqw}
+.late-gate-face,.late-gate-bevel{
+  background:linear-gradient(102deg,var(--tower) 30.7%,var(--arch) 30.83% 31%,var(--fall) 43.65%,var(--arch) 43.82% 46%,var(--fall) 60.9%,var(--arch) 61.1% 72.9%,var(--base) 73.1%);
+  filter:brightness(1.24) saturate(1.38)}
+.late-gate-face{clip-path:polygon(24.4% 21.5%,76.8% 14.1%,78.9% 62.6%,76.6% 62.4%,74.65% 18%,26.1% 24.2%,24.7% 61.3%,22.9% 61.3%)}
+.late-gate-bevel{clip-path:polygon(26.2% 24.8%,74.5% 18.4%,76.3% 62.35%,75.1% 62%,73.5% 20.5%,27.7% 26.2%,26.6% 61.3%,24.95% 61.3%);opacity:.85}
+.late-gate-face:after,.late-gate-bevel:after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle,#fff6 0 19%,#10032588 65% 100%);background-size:.38cqw .38cqw;mask-image:linear-gradient(#0002 12%,#0003 22%,#000b 62%)}
+.late-basel .late-sign{left:29%;width:42.5%;height:23%;top:30.2%;font:560 7.99cqw/1 BaselStage,Georgia,serif;font-variation-settings:"opsz" 9;transform:rotate(-2.7deg) skewX(-26deg);filter:drop-shadow(0 0 .35cqw #fc55ffa6) brightness(1.25) saturate(1.15)}
+.late-basel .late-name{line-height:1.38;padding:0 .08em .03em;letter-spacing:-.031em;
+  background-image:linear-gradient(97deg,#f565dd,#ffb0fc 9%,var(--projection) 15%,#c7d0ff 23%,#fff 31%,#ff80d3 37%,var(--projection) 44%,#ff80d3 53%,#fff 59%,var(--projection) 65%,#fff 72%,var(--trailing) 80%);
+  background-size:360% 100%}
+.late-basel .late-paired .late-name{
+  background-image:linear-gradient(97deg,#ff94ea 7%,var(--projection) 14%,#f1e9ff 23%,#fff 40%,var(--projection) 51%,#efb7fa 55%,#fff 60%,#fff 64%,var(--projection) 67%)}
+.late-glint{width:14%;height:24.89%;left:42%;top:31%;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 22% 9% at 50% 4%,#fff,#fb6dff33 52%,transparent),linear-gradient(90deg,transparent 49%,#fff9 50%,transparent 51%)}
+.late-glint:after{content:"";position:absolute;inset:17%;border-right:.19cqw solid #fff;border-top:.19cqw solid #fff;filter:drop-shadow(0 0 .45cqw #fa85f4) drop-shadow(0 0 .22cqw #fff);transform:rotate(-45deg)}
 /* Continue the existing presenter crop behind the opening heart. This
    belongs to the inset, so the same dissolve takes everything out. */
 [data-theme="2025"] .broadcast-inset{background:url("backgrounds/basel-2025-wings.jpg") right top / 30.1% 100% no-repeat}
@@ -63,9 +85,25 @@
     position:absolute;inset:var(--link-top,0px) 0 auto;
     height:var(--link-height,60svh);container-type:inline-size
   }
-  html[data-theme] #broadcast > :is(.liverpool-country-transition,.turin-country-link){
-    top:calc(var(--link-top,0px) + var(--link-height,60svh)/2 - 28.125cqw);
-    height:56.25cqw;
+  /* Cover the visible rows, but keep the filmed wires, ring and title
+     on one 16:9 coordinate system. The iris itself must reach every corner. */
+  html[data-theme="2022"] #broadcast > .turin-country-link.jury-link{
+    container-type:size;--wire-width:clamp(100cqw,177.77778cqh,195cqw)
+  }
+  html[data-theme="2022"] .turin-country-link :is(.turin-country-transition,.turin-country-mesh,.turin-country-ring,.turin-country-disc){
+    inset:50% auto auto 50%;translate:-50% -50%;width:calc(.35416667 * var(--wire-width))
+  }
+  html[data-theme="2022"] .turin-country-link .turin-country-transition{
+    width:calc(max(100cqw,177.77778cqh) + 4px);aspect-ratio:16/9
+  }
+  html[data-theme="2022"] .turin-country-link .turin-country-mesh{
+    width:var(--wire-width);height:auto;aspect-ratio:16/9;
+    mask-image:linear-gradient(transparent,#000 7% 93%,transparent)
+  }
+  html[data-theme="2023"] .liverpool-country-transition{box-shadow:none}
+  html[data-theme="2023"] .liverpool-country-field{background-size:cover}
+  html[data-theme="2023"] .liverpool-country-ribbon[class*="country-ribbon-left"]{
+    top:auto;width:150%;aspect-ratio:16/9
   }
   html[data-theme] #broadcast > .late-link{background:#080023;display:grid;align-items:center}
   html[data-theme] #broadcast > .late-link .late-arena{width:clamp(150%,calc(var(--link-height,60svh) * 1.78),165%)}

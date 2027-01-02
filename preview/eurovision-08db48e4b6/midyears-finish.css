@@ -40,10 +40,10 @@
 }
 [data-theme="2014"] .point-chip,
 [data-theme="2014"] .point-chip:last-child {
-  background:radial-gradient(ellipse 100% 76% at 80% 110%,#2256afcf,transparent),
-    linear-gradient(145deg,#203d85,#0b1b59 65%,#142f66);
-  border-color:#6f9ccb86;
-  box-shadow:inset 0 .07cqw .05cqw #cbe4ff61,inset 0 -.07cqw .08cqw #70e9ff88;
+  padding-top:.31cqw;color:#60c1f1;
+  background:linear-gradient(#3a85be,#03488f 9%,#072b74 38% 70%,#064289 92%,#2168a2);
+  border-color:#1f5ca7a8;
+  box-shadow:inset 0 .09cqw .05cqw #92f6ff87,inset 0 -.07cqw .06cqw #68eaff91;
   color:#7ddefe;
 }
 [data-theme="2014"] .crystal-window {
@@ -202,18 +202,29 @@
   [data-theme="2016"] .broadcast-small {height:37.641155%}
   [data-theme="2016"] .broadcast-small-row {height:15.666667%;width:45.70082%}
   [data-theme="2016"] .broadcast-small-row:nth-child(n+6) {margin-left:2.18139%}
-  [data-theme="2016"] .broadcast-small-badge {width:19.587629%}
+  [data-theme="2016"] .broadcast-small-badge {width:19.587629%;font-size:1.875cqw}
+  /* The smaller plate has a separate 92px moving light on the 388px
+     row. Its canvas stays with the plate until the last glints fade. */
+  [data-theme="2016"] .broadcast-small-row .row-shine {
+    width:23.71134%;opacity:0;
+    background:linear-gradient(90deg,#edffff00,#f3ffffee 15.217%,white 36%,white 80.435%,#edffff00);
+  }
+  [data-theme="2016"] .broadcast-small-row .row-shine::after {content:none}
+  [data-theme="2016"] .broadcast-small-row .spark-field {
+    inset:0;width:100%;height:100%;z-index:5;will-change:auto;
+  }
+  [data-theme="2016"] .broadcast[data-phase="jury"] .broadcast-progress {font-size:1.041667cqw}
   [data-theme="2016"] .broadcast-small-name {left:21.65%;right:15%}
   [data-theme="2016"] .broadcast-small-total {width:14%;font-weight:500}
   [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-card {
     height:90.9%;
   }
-  [data-theme="2016"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .country-caption {
-    top:93%;bottom:0;display:grid;align-items:center;min-height:0;font-size:1.3cqw;
-    background:#0a2035ba;text-shadow:var(--sto-total-shadow);
-  }
 }
 @media(max-width:650px) {
+  [data-theme="2016"] .broadcast[data-phase="jury"] .entry-card #featuredName {
+    font-size:clamp(13px,calc(124cqw / var(--jury-letters,1)),19px);
+    max-width:100%;overflow-wrap:anywhere;text-wrap:balance;
+  }
   [data-theme="2016"] .score-row .award-tile[data-point-digits="3"] {font-size:18px}
   [data-theme="2016"] .score-row .award-tile[data-point-digits="4"] {font-size:14px}
   [data-theme="2016"] .score-row .row-body .score-total[data-digits="4"] {font-size:13px}
@@ -276,7 +287,8 @@
   [data-theme="2016"] .broadcast[data-phase="jury"] .country-card:not(.revealing) ~ .country-caption,
   [data-theme="2016"] .on-air:has(.stockholm-jury-camera) .country-caption {
     display:grid;align-items:center;position:absolute;inset:93% 0 0;margin:0;min-height:0;
-    padding:.35cqw;background:#0a2035ba;text-align:center;font-size:1.3cqw;line-height:1.3;text-shadow:var(--sto-total-shadow);
+    padding:.35cqw;background:#0a2035ba;text-align:center;line-height:1.3;text-shadow:var(--sto-total-shadow);
+    font-weight:400;font-size:min(1.354167cqw,54cqw / var(--jury-letters,1));
   }
   [data-theme="2016"] .on-air:has(.stockholm-jury-camera) .country-caption {opacity:0}
   [data-theme="2016"] .on-air .stockholm-jury-camera {
@@ -292,4 +304,18 @@
 }
 @media(max-width:650px) {
   [data-theme="2016"] .on-air .stockholm-jury-camera {display:none}
+}
+
+/* ORF 2015, 1280 × 720. The two compact columns share the tray disc
+   diameter. Centres sit at x167 and x501, with a 33.36 px row pitch. */
+@media(min-width:651px) {
+  [data-theme="2015"] .broadcast-small {
+    left:4.03509%;right:2.11651%;height:28.48361%;bottom:.09221%;
+  }
+  [data-theme="2015"] .broadcast-small-row {width:46.73457%;height:24%}
+  [data-theme="2015"] :is(.broadcast-small-badge,.broadcast-small-flag) {
+    top:calc(50% - 1.05cqw);height:2.1cqw;width:2.1cqw;
+  }
+  [data-theme="2015"] .broadcast-small-total {left:12.7%}
+  [data-theme="2015"] .broadcast[data-broadcast-view="compact"] .vienna-flying {box-shadow:none}
 }

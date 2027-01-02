@@ -17,6 +17,9 @@
 /* Slow translucent violet light continues through the glass panel as it
    does outside it. Only opacity/transform animate; the row ink stays sharp. */
 [data-theme="2010"] .broadcast-panel::before{content:"";position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(ellipse 36% 40% at 28% 27%,#b06fc6cc,transparent 85%),radial-gradient(ellipse 33% 53% at 60% 53%,#7846797a,transparent 80%);animation:oslo-panel-light 14s ease-in-out infinite alternate;will-change:transform,opacity}
+/* During the seven-score inset the light is behind the names, with a
+   deep plum falloff below. Uncover the moving full-board light on the fold. */
+[data-theme="2010"] .oslo-studio-light{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 35% 66% at 32% 40%,#b776c38f,transparent 85%),linear-gradient(#28132933,#25112ac9 63%,#231128ee)}
 @keyframes oslo-panel-light{0%{transform:translate3d(-8%,-4%,0);opacity:.8}50%{opacity:1}100%{transform:translate3d(12%,9%,0);opacity:.55}}
 @media(prefers-reduced-motion:reduce){[data-theme="2010"] .broadcast-panel::before{animation:none;will-change:auto}}
 [data-theme="2010"] .broadcast-content{inset:0;display:block}
@@ -84,7 +87,29 @@
 [data-theme="2010"] .oslo-list-name{font-size:2.8125cqw;line-height:1.22;letter-spacing:-.012cqw;transform:translateY(5.5%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 [data-theme="2010"] .oslo-list-total{margin:0 1.1%;width:7%;flex:none;text-align:right;font:700 2.604167cqw/1 Helvetica,Arial,sans-serif}
 [data-theme="2010"] .broadcast:is([data-oslo-view="intro"],[data-oslo-view="plates"]) .oslo-hosts{display:block}
-[data-theme="2010"] .broadcast[data-oslo-view="intro"] .oslo-host-label{display:block}
+[data-theme="2010"] .broadcast:is([data-oslo-view="intro"],[data-oslo-view="plates"]) .oslo-host-label{display:block}
+[data-theme="2010"] .broadcast[data-oslo-view="plates"] .oslo-plate-shade{
+  background:linear-gradient(95deg,#ffcfff,#f8b7f269 55%,transparent)
+}
+@media(min-width:651px){
+  [data-theme="2010"] .broadcast[data-phase="jury"] .country-caption,
+  [data-theme="2010"] .oslo-host-label{
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-weight:500;letter-spacing:.008em;-webkit-text-stroke:.018cqw;
+    text-shadow:0 .065cqw .16cqw #180d1c;line-height:1.05
+  }
+  [data-theme="2010"] .oslo-host-label{top:14.28%;font-size:2cqw;left:11.04%}
+  [data-theme="2010"] .broadcast[data-phase="jury"] .country-caption{
+    top:-.19cqw;left:-.52cqw;right:.52cqw;
+    display:flex;align-items:center;justify-content:center;height:2.1cqw
+  }
+  [data-theme="2010"] .broadcast[data-phase="jury"] .broadcast-progress{
+    left:63.54%;top:17%;letter-spacing:.008cqw;font-size:1.29cqw
+  }
+  [data-theme="2010"] .broadcast[data-phase="jury"] #progressText{display:inline-block}
+  [data-theme="2010"] .broadcast:is([data-oslo-view="intro"],[data-oslo-view="plates"]) .country-caption{transform:translateY(.9375cqw)}
+  [data-theme="2010"] .broadcast:is([data-oslo-view="intro"],[data-oslo-view="plates"]) #progressText{opacity:0}
+}
 [data-theme="2010"] .broadcast:is([data-oslo-view="intro"],[data-oslo-view="plates"],[data-oslo-view="list"]) .scoreboard{visibility:hidden}
 [data-theme="2010"] .broadcast:is([data-oslo-view="plates"],[data-oslo-view="list"]) .oslo-inset{display:block}
 [data-theme="2010"] .broadcast[data-oslo-view="intro"] .points-tray{visibility:hidden}
@@ -105,11 +130,16 @@
 [data-theme="2010"] .broadcast.roster-scroll .score-row.public-active .award-tile{font-size:23px}
 @media(max-width:650px){
  [data-theme="2010"] .oslo-background,[data-theme="2010"] .oslo-hosts,[data-theme="2010"] .oslo-inset,[data-theme="2010"] .oslo-host-label{display:none!important}
- [data-theme="2010"] .broadcast{padding:22px 18px 66px;background-size:auto 100%}
+ /* The landscape plate has a hard-edged matte in the middle. Only
+    sample the unobstructed outer lights behind the portrait layout. */
+ [data-theme="2010"] .broadcast{padding:22px 18px 66px;background:linear-gradient(#281228e6 0% 55%,#281228c9 86%,#281228db),var(--jury-art),var(--jury-base)}
  [data-theme="2010"] .broadcast[data-phase] .broadcast-panel{display:none}
  [data-theme="2010"] .broadcast[data-phase] .broadcast-content{position:relative;inset:auto;display:flex;gap:0}
  [data-theme="2010"] .broadcast[data-phase] .scoreboard{position:relative;inset:auto;width:100%;height:var(--roster-height,936px);visibility:visible;overflow:visible}
  [data-theme="2010"] .score-row{height:31px;width:100%}
+ /* The phone awards on the live board. Back the entire travelling row,
+    including the flag slot, so lower names cannot bleed through. */
+ [data-theme="2010"] .score-row[data-oslo-high="false"]{background-color:#371e38}
  [data-theme="2010"] .flag-slot{width:43px}
  [data-theme="2010"] .flag-slot img{width:33px;height:20px}
  [data-theme="2010"] .row-body .country-name,[data-theme="2010"] .award-fill::before{left:47px;right:48px;font-size:18px;letter-spacing:-.3px}

@@ -162,7 +162,7 @@
 
 @media(max-width:650px){
   [data-theme="2024-v2"] .broadcast{padding:20px 12px}
-  [data-theme="2024-v2"] :is(#mv2Map,.mv2-host,.mv2-compact,.mv2-lights){display:none!important}
+  [data-theme="2024-v2"] :is(#mv2Map,.mv2-host,.mv2-compact,#mv2Lights){display:none!important}
   [data-theme="2024-v2"] .broadcast .broadcast-content{position:relative;inset:auto}
   [data-theme="2024-v2"] .broadcast[data-mv2-view] .scoreboard{
     position:relative;inset:auto;width:100%;height:var(--roster-height);visibility:visible;overflow:visible;

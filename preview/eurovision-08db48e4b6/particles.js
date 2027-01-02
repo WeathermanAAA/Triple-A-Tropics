@@ -39,6 +39,7 @@
     telavivGold:{count:1800,color:'#fff4d3',life:[220,580],size:[.65,2.1],brightness:1.5},
     telaviv:{count:360,color:'#89e6ff',life:[90,240],size:[.6,1.9],brightness:1.25},
     rise:{count:620,color:'#b4f6ff',life:[300,720],size:[.8,2.1],brightness:1.2},
+    stockholmList:{count:1350,color:'#e4ffff',life:[180,470],size:[.85,2.2],brightness:1.4},
     stockholm:{count:720,color:'#efffff',life:[200,450],size:[.7,1.9],brightness:1.2},
     flight:{count:220,color:'#b4fff0',life:[180,360],size:[.45,1.5],brightness:.65},
     gold:{count:260,color:'#fffddd',life:[110,260],size:[.4,1.4],brightness:.8},
@@ -63,9 +64,29 @@
         glint,color:profile.color};
     });
   }
-  function build({kind,seed,duration,width,height,emission=duration*.8,anchor,scale=1,mobile=false,sweep,inlet}){
+  // A short moving emitter followed by a stationary, gradually thinning
+  // shower over the new total. Keep each particle in local row coordinates.
+  function stockholmListField({seed,duration,width,height,scale,sweep,front}){
+    const p=profiles.stockholmList,rand=random(seed);
+    return Array.from({length:p.count},(_,i)=>{
+      const phase=(i+rand()*.8)/p.count;
+      const birth=phase<.445 ? sweep*Math.pow(phase/.445,.39) :
+        sweep+(duration-sweep)*.98*(1-Math.pow((1-phase)/.555,.295));
+      const u=clamp(birth/sweep)*(front.length-1),j=Math.min(Math.floor(u),front.length-2);
+      const edge=(front[j]+(front[j+1]-front[j])*(u-j))/front.at(-1);
+      const size=(p.size[0]+rand()**2*(p.size[1]-p.size[0]))*scale;
+      const life=Math.min(duration-birth,p.life[0]+rand()*(p.life[1]-p.life[0]));
+      const glint=rand()<.12;
+      return {birth,life,x:(edge-rand()*.064)*width,y:rand()*height,
+        dx:-rand()*width*.165,dy:(rand()-.5)*height*.36,eddy:width*.015*rand(),
+        width:size*(glint?1.65:1.04),height:size,peak:(.6+rand()*.4)*p.brightness,
+        phase:rand()*Math.PI*2,frequency:2+rand()*5,glint,color:p.color};
+    });
+  }
+  function build({kind,seed,duration,width,height,emission=duration*.8,anchor,scale=1,mobile=false,sweep,inlet,front}){
     const profile=profiles[kind];if(!profile)throw new RangeError('Unknown particle profile');
     if(![duration,width,height,scale].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Particle geometry and duration must be positive');
+    if(kind==='stockholmList')return stockholmListField({seed,duration,width,height,scale,sweep,front});
     if(kind==='telavivGold')return goldField({seed,duration,width,height,emission,scale,mobile,sweep,inlet});
     const rand=random(seed),count=Math.round(profile.count*(mobile?.5:1)),particles=[];
     for(let i=0;i<count;i++){

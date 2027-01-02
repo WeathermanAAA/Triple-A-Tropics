@@ -50,6 +50,17 @@
 [data-theme="2021"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
 [data-theme="2021"] .points-tray{position:absolute;left:63.333333%;top:84.722222%;width:30.208333%;height:5.555556%;display:flex;flex-direction:row-reverse;gap:0}
 [data-theme="2021"] .point-chip{flex:1;position:relative;width:auto;height:100%;background:var(--rt-pink) url('backgrounds/rotterdam-2021-pattern.svg') center/cover;color:white;font:500 1.5625cqw/1 RotterdamGotham,RotterdamPortable,LisbonMontserrat,Arial,sans-serif;box-shadow:none;border:0;border-radius:0;opacity:1;transition:none}
+/* The incoming lower third is one plum strip with a single lit 12.
+   Each number rises independently within the strip's moving edge. */
+@media(min-width:651px){
+  [data-theme="2021"] .broadcast[data-broadcast-view="compact"] .country-caption{overflow:hidden}
+  [data-theme="2021"] .broadcast[data-broadcast-view="compact"] #progressText{display:block}
+  [data-theme="2021"] .broadcast[data-broadcast-view="compact"] .points-tray{
+    overflow:hidden;background:#570055
+  }
+  [data-theme="2021"] .broadcast[data-broadcast-view="compact"] .point-chip{background:none;color:#ca83bc}
+  [data-theme="2021"] .broadcast[data-broadcast-view="compact"] .point-chip:last-child{color:#fff;background:var(--rt-pink);overflow:hidden}
+}
 [data-theme="2021"] .point-chip.used{background:#670077;color:#ba7fbc;opacity:1}
 [data-theme="2021"] .broadcast .broadcast-progress{position:absolute;left:64.333333%;top:81.296296%;width:28%;font-size:1.041667cqw;font-weight:500;line-height:1.2;text-transform:none;text-align:left;color:white}
 [data-theme="2021"] .broadcast-inset{position:absolute;left:11.666667%;top:10.185185%;width:50.833333%;height:80.648148%;z-index:5;pointer-events:none}
@@ -97,6 +108,10 @@
  [data-theme="2021"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:12px}
  [data-theme="2021"] .country-card{height:85%}
  [data-theme="2021"] .country-caption{height:15%;font-size:17px;padding:8px}
+ [data-theme="2021"] .broadcast[data-phase="jury"] .country-caption{
+   align-items:center;line-height:1.08;padding:0 8px;text-wrap:balance;
+   font-size:clamp(13px,calc(116cqw / var(--jury-letters,1)),17px)
+ }
  [data-theme="2021"] .broadcast .broadcast-bottom{position:relative;inset:auto;margin-top:16px}
  [data-theme="2021"] .points-tray{display:none}
  [data-theme="2021"] .broadcast .broadcast-progress{position:relative;inset:auto!important;width:100%!important;font-size:11px!important;text-align:left!important}
@@ -136,15 +151,42 @@
 @media(prefers-reduced-motion:no-preference){
  [data-theme="2021"] .rotterdam-sting{display:block;position:absolute;inset:0;isolation:isolate;z-index:40;pointer-events:none;contain:paint}
  .rotterdam-sting :is(i,div,span){position:absolute;inset:0}
- .rotterdam-sting-field{background:#08062a;opacity:0}
- .rotterdam-sting-title{display:grid;place-items:center;color:white;line-height:1;font-weight:600;white-space:nowrap;letter-spacing:-.021em;font-variation-settings:"wght" 705;transform:scale(1.025)}
+ .rotterdam-sting-field{background:#080529;opacity:0}
+ .rotterdam-sting-title{
+   display:grid;place-items:center;color:white;line-height:1;font-weight:600;white-space:nowrap;
+   letter-spacing:-.021em;font-variation-settings:"wght" 705;
+   /* A fine keyline follows the letters when the light bevel passes
+      behind them, including narrow flag colours and long names. */
+   text-shadow:0 .027em .075em #080529a3,0 0 .025em #08052988
+ }
  .rotterdam-sting-primary{background:var(--rt-primary)}
  .rotterdam-sting-edge{background:var(--rt-edge)}
  .rotterdam-sting-accent{background:var(--rt-accent)}
- .rotterdam-sting-shade{background:color-mix(in srgb,var(--rt-primary) 73%,#060319)}
- .rotterdam-sting-texture{background:repeating-linear-gradient(32deg,transparent 0 2.6cqw,#fffa 2.61cqw 2.72cqw),repeating-linear-gradient(128deg,transparent 0 3.7cqw,#fff8 3.71cqw 3.81cqw),repeating-linear-gradient(19deg,transparent 0 6.5cqw,#fffc 6.52cqw 6.63cqw),repeating-linear-gradient(72deg,transparent 0 4.6cqw,#fff8 4.61cqw 4.7cqw),color-mix(in srgb,var(--rt-edge) 89%,#2e2037)}
- .rotterdam-sting-waves{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M0 6 Q30 -4 60 6T120 6' fill='none' stroke='%23000000' stroke-opacity='.14' stroke-width='1.35'/%3E%3C/svg%3E") center/12cqw 1.2cqw}
- .rotterdam-sting-pink{background:#eb81d9}
+ .rotterdam-sting-shade{background:color-mix(in srgb,var(--rt-primary) 73%,#300209)}
+ .rotterdam-sting-wine{background:color-mix(in srgb,var(--rt-primary) 31%,#06000a)}
+ .rotterdam-sting-burnish{background:color-mix(in srgb,var(--rt-primary) 66%,#351f3b)}
+ .rotterdam-sting-flank{background:#061442}
+ .rotterdam-sting-paper,.rotterdam-sting-texture,.rotterdam-sting-contour{
+   background-color:color-mix(in srgb,var(--rt-edge) 88%,#2e2037)
+ }
+ .rotterdam-sting-texture{background-image:
+   repeating-linear-gradient(32deg,transparent 0 3.7cqw,#fffb 3.71cqw 3.86cqw),
+   repeating-linear-gradient(128deg,transparent 0 4.7cqw,#fffb 4.71cqw 4.85cqw),
+   repeating-linear-gradient(9deg,transparent 0 7.5cqw,#fffc 7.52cqw 7.67cqw),
+   repeating-linear-gradient(72deg,transparent 0 6.6cqw,#fffa 6.61cqw 6.75cqw)}
+ .rotterdam-sting-contour{background-image:
+   repeating-radial-gradient(ellipse 9cqw 15cqw at 24% 13%,transparent 0 1.12cqw,#fff7 1.14cqw 1.23cqw),
+   repeating-radial-gradient(ellipse 17cqw 14cqw at 77% -9%,transparent 0 2.23cqw,#fff8 2.25cqw 2.39cqw)}
+ .rotterdam-sting-waves{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M0 6 Q30 -4 60 6T120 6' fill='none' stroke='%23000000' stroke-opacity='.14' stroke-width='1.35'/%3E%3C/svg%3E") center/10cqw 1cqw}
+ .rotterdam-sting-lip{background:color-mix(in srgb,var(--rt-edge) 86%,#392b5d)}
+ .rotterdam-sting-glaze{background:color-mix(in srgb,var(--rt-primary) 53%,#48174e)}
+ .rotterdam-sting-pink{background:linear-gradient(55deg,#f477a8 19%,#eb81d9 24%)}
  .rotterdam-sting-blue{background:#38cced}
  .rotterdam-sting-indigo{background:#264c97}
+ @media(max-width:650px){
+   .rotterdam-sting-title{
+     text-shadow:0 1px 2px #080529d9,0 0 1px #080529;
+     -webkit-text-stroke:1.5px #080529a6;paint-order:stroke fill;
+   }
+ }
 }

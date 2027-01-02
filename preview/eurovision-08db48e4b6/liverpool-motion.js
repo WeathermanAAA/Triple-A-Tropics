@@ -178,11 +178,52 @@
         return [cx+rx*u*c-ry*v*s-6000*close*Math.max(0,-u),cy+rx*u*s+ry*v*c];
       }));
     };
+    // Once the crest has passed the top of the frame the four boundaries
+    // bow independently. Source crossings at y=0,540,1080, outer to inner.
+    // Keeping an ellipse past this point used to reopen a white strip below
+    // the board and make the bottom of the flag abruptly change direction.
+    const sweep=[
+      [280,[1044,1052,818]],
+      [320,[1242,1211,956],[902,936,701]],
+      [360,[1428,1367,1094],[1096,1080,828],[708,793,590]],
+      [400,[1607,1515,1232],[1276,1226,956],[911,936,707],[398,655,477]],
+      [440,[1776,1662,1365],[1447,1367,1081],[1088,1073,824],[694,779,584]],
+      [480,[1930,1804,1497],[1608,1503,1205],[1254,1204,939],[883,915,692]],
+      [520,[2070,1940,1623],[1761,1634,1326],[1406,1333,1054],[1046,1040,797]],
+      [560,[2195,2070,1738],[1903,1760,1440],[1552,1454,1164],[1197,1160,901]],
+      [600,[2295,2170,1835],[2031,1872,1547],[1687,1572,1270],[1335,1275,1003]],
+      [640,[2340,2250,1900],[2120,1968,1636],[1808,1676,1368],[1464,1380,1100]],
+      [680,[2360,2260,1940],[2140,2020,1696],[1909,1760,1451],[1579,1481,1187]],
+      [720,[2390,2260,1990],[2180,2050,1724],[1988,1820,1505],[1675,1560,1263]],
+      [760,[2430,2260,2050],[2200,2060,1744],[2022,1851,1531],[1738,1616,1313]],
+      [800,[2460,2260,2090],[2220,2070,1754],[2020,1860,1548],[1769,1650,1338]],
+      [840,[2470,2260,2110],[2230,2070,1756],[2009,1862,1558],[1778,1655,1347]],
+      [880,[2480,2260,2120],[2241,2070,1757],[2029,1880,1556],[1793,1670,1358]]
+    ];
+    const sweepPath=([top,mid,bottom])=>polygon(Array.from({length:97},(_,i)=>{
+      const theta=i*Math.PI/48;
+      const t=.5-.60*Math.cos(theta);
+      const x=top*(1-t)**2+2*t*(1-t)*(2*mid-(top+bottom)/2)+bottom*t*t;
+      return [i<=48?x:x-6100*Math.abs(Math.sin(theta)),1080*t];
+    }));
     const entrance=lag=>{
-      const frames=[key(0,{clipPath:lobe(lobes[0],0)})];
-      for(const entry of lobes){const ms=entry[0]+lag;if(ms>0&&ms<880)frames.push(key(ms,{clipPath:lobe(entry,entry[0])}));}
-      const full=lobe([880,960,540,5000,5000,0],880);
-      frames.push(key(880,{clipPath:full}),key(duration,{clipPath:full}));return frames;
+      const column=1+lag/60, frames=[key(0,{clipPath:lobe(lobes[0],0)})];
+      const first=sweep.find(row=>row[column])[0];
+      for(const entry of lobes){
+        const ms=entry[0]+lag;
+        if(ms>0&&ms<first)frames.push(key(ms,{clipPath:lobe(entry,entry[0])}));
+      }
+      for(const row of sweep){
+        if(row[column])frames.push(key(row[0],{clipPath:sweepPath(row[column])}));
+      }
+      if(lag===180){
+        const full=sweepPath([2300,2300,2300]);
+        frames.at(-1).offset=879.9/duration;
+        frames.at(-1).easing='steps(1,end)';
+        frames.push(key(879.99,{clipPath:full}));
+      }
+      frames.push({...frames.at(-1),offset:1});
+      return frames;
     };
     const at=(p,t)=>(1-t)**2*p[0]+2*(1-t)*t*(2*p[1]-(p[0]+p[2])/2)+t*t*p[2];
     const boundary=p=>Array.from({length:49},(_,i)=>[at(p,i/48),i*1080/48]);
@@ -227,7 +268,17 @@
       return polygon(points);
     };
     const tails=['left','right'].map(side=>[key(0,{clipPath:tail(side,clearances[0]),opacity:0}),key(3060,{clipPath:tail(side,clearances[0]),opacity:0}),...clearances.map(entry=>key(entry[0],{clipPath:tail(side,entry),opacity:1}))]);
-    const type=stages=>{const frames=stages.map(([ms,opacity,scale=1,x=0,y=-.65])=>key(ms,{opacity,transform:`translate3d(${x}%,${y}%,0) scale(${scale*.93},${scale})`},'steps(1,end)'));return frames.concat({...frames.at(-1),offset:1});};
+    // The oversized cuts use the printed cap centre. Scaling the line box
+    // directly moves the baseline down by up to 64px on the giant echoes.
+    const type=stages=>{
+      const frames=stages.map(([ms,opacity,scale=1,x=0,y=0])=>{
+        const transform=`translate3d(${x}%,${y-scale*1.05}%,0) scale(${scale*1.013},${scale})`;
+        // Keep an editorial cut on its frame even when a fractional WAAPI
+        // offset is rounded to float precision by the browser.
+        return key(ms?ms-.01:0,{opacity,transform},'steps(1,end)');
+      });
+      return frames.concat({...frames.at(-1),offset:1});
+    };
     // Italy, 195.84 + ms. These two groups never stop moving during
     // the country name. Fit the left crown and the diagonal's intersections
     // with y=0 and 1080 separately. Keep each group on a single transform.
@@ -238,26 +289,48 @@
       [2180,-38,46],[2340,-24,30],[2420,-15,22],[2500,-7,15],[2580,-1,10],
       [2660,0,9],[2740,-4,20],[2820,-25,38],[2900,-79,82],[2980,-369,234],
       [3020,-501,410],[3060,-606,530],[duration,-606,530]];
-    const right=[[0,-490,-490],[600,-478,-455],[660,-368,-287],[700,-253,-198],
-      [740,-157,-123],[780,-94,-73],[820,-64,-50],[860,-44,-33],[900,-29,-21],
+    const right=[[900,-29,-21],
       [980,-10,-6],[1060,0,2],[1140,4,5],[1220,5,6],[1380,-2,0],[1540,-14,-10],
       [1700,-30,-22],[1860,-45,-34],[2020,-58,-45],[2180,-66,-51],[2340,-62,-48],
       [2420,-52,-40],[2500,-33,-25],[2580,0,2],[2620,29,25],[2660,82,69],
       [2700,151,129],[2740,230,196],[2780,316,269],[2860,527,450],
       [2940,755,653],[duration,755,653]];
+    // The crown and its foot follow different arcs. Share each coordinate's
+    // velocity across the marks, including the brief reversal during the hold.
+    const glide=(samples,paint)=>{
+      const mx=tangents(samples).m;
+      const my=tangents(samples.map(([t,,y])=>[t,y])).m;
+      const out=[];
+      for(let i=0;i<samples.length-1;i++){
+        const [t,x,y]=samples[i],[u,a,b]=samples[i+1];
+        const span=u-t;
+        const count=x===a&&y===b?1:Math.ceil(span/20);
+        for(let j=0;j<count;j++){
+          const k=j/count;
+          const position=(from,to,m)=>from+(to-from)*k*k*(3-2*k)+
+            span*k*(1-k)*((1-k)*m[i]-k*m[i+1]);
+          out.push(key(t+span*k,{transform:paint(position(x,a,mx),position(y,b,my))}));
+        }
+      }
+      out.push({...out.at(-1),offset:1});
+      return out;
+    };
+    const rightPose=(top,bottom)=>
+      `translate3d(${(top+bottom)/49.92}%,0,0) skewX(${Math.atan((bottom-top)/1080)}rad)`;
     const corners=[
-      left.map(([ms,x,y])=>key(ms,{transform:`translate3d(${x/19.2}%,${y/10.8}%,0)`})),
-      right.map(([ms,top,bottom])=>key(ms,{transform:
-        `translate3d(${(top+bottom)/49.92}%,0,0) skewX(${Math.atan((bottom-top)/1080)}rad)`}))
+      glide(left,(x,y)=>`translate3d(${x/19.2}%,${y/10.8}%,0)`),
+      // Until the takeover the right bank is the moving outer front.
+      [key(0,{opacity:0,transform:rightPose(-37,-27)},'steps(1,end)'),
+        ...glide([[879.99,-37,-27],...right],rightPose).map(f=>({...f,opacity:1}))]
     ];
     return countryTracks={ribbons:[entrance(0),entrance(60),entrance(120)],field:entrance(180),exit,
       loops:[],tails,corners,
       // Source has hard editorial size/colour cuts, including the extra white
       // exit echo. Giant type sits ABOVE the incoming cover, as in196.12.
-      title:type([[0,0],[820,1],[2680,0],[3840,0]]),
-      white:type([[0,0],[500,1,6.55,-14],[680,0],[3840,0]]),
-      primary:type([[0,0],[500,1,2.52,8,29],[680,0],[2360,1,1.76,4.2,-.65],[2520,0],[2760,1,6.8,-8],[2960,0],[3840,0]]),
-      secondary:type([[0,0],[280,1,6.55,5],[500,0],[680,1,4.83,12],[880,0],[2520,1,.88,8.3,7.4],[2760,0],[3840,0]]),
+      title:type([[0,0],[840,1],[2680,0],[3840,0]]),
+      white:type([[0,0],[520,1,6.55,-48.4],[680,0],[3840,0]]),
+      primary:type([[0,0],[520,1,2.52,1.45,29],[680,0],[2360,1,1.76,3.65],[2520,0],[2760,1,6.8,-20.4],[2960,0],[3840,0]]),
+      secondary:type([[0,0],[280,1,6.55,.05],[520,0],[680,1,4.83,-.65],[880,0],[2520,1,.88,8.05,7.65],[2760,0],[3840,0]]),
       whiteExit:type([[0,0],[2680,1,4.83,26],[2840,0],[3840,0]])};
   }
   // National colours for the title sting, ordered outer-to-inner. These are

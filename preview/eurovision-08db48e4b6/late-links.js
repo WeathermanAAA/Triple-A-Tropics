@@ -3,6 +3,19 @@
 (function (root) {
   'use strict';
   const has = theme => ['2024', '2025'].includes(String(theme));
+  const plates = new Map();
+  function prepare(theme) {
+    if (!has(theme) || !root.Image || plates.has(theme)) return;
+    const basel = String(theme) === '2025';
+    const plate = new root.Image();
+    plates.set(theme, plate);
+    plate.src = 'backgrounds/' + (basel ? 'basel-2025' : 'malmo-2024') + '-arena.jpg';
+    plate.decode?.().catch(() => plates.delete(theme));
+    // This is the first use of the stage typeface. Load before measuring
+    // the projected name so a font swap cannot change the sign mid-shot.
+    document.fonts?.load(basel ? '560 100px BaselStage' : '375 100px Malmo24').catch(() => {});
+  }
+
   const animate = (clock, element, frames, duration, delay = 0) =>
     clock.animate(element, frames, {duration, delay, easing: 'linear', commitStyles: false});
   const finished = async tasks => (await Promise.all(tasks)).every(Boolean);
@@ -35,9 +48,9 @@
     return frame;
   }
 
-  function wave(clock, sign, duration) {
+  function wave(clock, sign, duration, from = 0, to = 100) {
     return animate(clock, sign.firstChild, [
-      {backgroundPosition: '0% 50%'}, {backgroundPosition: '100% 50%'}
+      {backgroundPosition: from + '% 50%'}, {backgroundPosition: to + '% 50%'}
     ], duration);
   }
 
@@ -48,6 +61,67 @@
       offset: ms / duration,
       transform: 'translate3d(' + x + '%, ' + y + '%, 0) scale(' + scale + ')'
     })), duration);
+  }
+
+  // SVT, UK at 127.12 s. Position is the white ridge measured halfway
+  // down one half of the upper wall. The apparent width and slope grow
+  // independently as the wave opens. The lower wall reflects the upper one.
+  const wallTrack = [
+    // ms, centre, spread, slope, brightness
+    [0,-.18,.22,.09,0], [240,-.105,.33,.16,.55], [480,-.056,.47,.28,.91],
+    [720,.025,.59,.35,.94], [960,.14,.62,.37,.99], [1200,.27,.83,.4,1],
+    [1320,.39,1.02,.47,1], [1440,.52,1.2,.56,1], [1560,.63,1.26,.57,1],
+    [1680,.8,1.31,.6,1], [1800,.94,1.35,.62,.97], [1920,1.10,1.4,.63,.94],
+    [2160,1.41,1.5,.65,.72], [2440,1.83,1.55,.65,0]
+  ];
+  function lightWalls(clock, arena, voter) {
+    const [lead, middle, tail] = root.ESCLiverpool.countryColours(voter.id);
+    // Each physical LED strip has one vertical ramp. Sample a single
+    // half-wall and mirror it into both banks and the stage reflection.
+    const columns = 20, height = 128;
+    const panels = ['upper', 'lower', 'floor'].map(screen => {
+      const canvas = document.createElement('canvas');
+      canvas.width = columns * 2;
+      canvas.height = height;
+      canvas.className = 'late-panels late-' + screen;
+      arena.append(canvas);
+      return canvas;
+    });
+    const [ctx, lower, floor] = panels.map(canvas => canvas.getContext('2d'));
+    function paint(ms) {
+      if (!ctx) return;
+      ms = Math.max(0, Math.min(ms, wallTrack.at(-1)[0]));
+      const i = wallTrack.findIndex(stop => stop[0] >= ms);
+      const a = wallTrack[Math.max(i - 1, 0)], b = wallTrack[i];
+      const t = (ms - a[0]) / (b[0] - a[0] || 1);
+      const value = k => a[k] + t * (b[k] - a[k]);
+      const centre = value(1), spread = value(2), slope = value(3);
+      const half = height * spread / (2 * slope);
+      ctx.clearRect(0, 0, 2 * columns, height);
+      ctx.globalAlpha = value(4);
+      for (let x = 0; x < columns; x++) {
+        const mid = height * (.5 + ((x + .5) / columns - centre) / slope);
+        if (mid - half > height || mid + half < 0) continue;
+        const ramp = ctx.createLinearGradient(0, mid - half, 0, mid + half);
+        ramp.addColorStop(0, 'transparent');
+        ramp.addColorStop(.21, lead);
+        ramp.addColorStop(.29, lead);
+        ramp.addColorStop(.47, middle);
+        ramp.addColorStop(.52, middle);
+        ramp.addColorStop(.72, tail);
+        ramp.addColorStop(.82, tail);
+        ramp.addColorStop(1, 'transparent');
+        ctx.fillStyle = ramp;
+        ctx.fillRect(columns - 1 - x, 0, 1, height);
+        ctx.fillRect(columns + x, 0, 1, height);
+      }
+      for (const mirror of [lower, floor]) {
+        if (!mirror) continue;
+        mirror.globalCompositeOperation = 'copy';
+        mirror.drawImage(panels[0], 0, 0);
+      }
+    }
+    return clock.animate(panels[0], [], {duration: 2440, onFrame: paint, commitStyles: false});
   }
 
   // SVT, 127.12–131.12. Opposing bands on the two LED walls open
@@ -63,6 +137,7 @@
     const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({1:'st', 2:'nd', 3:'rd'}[n % 10] || 'th');
     layer(lower, 'late-place', n + suffix + '\nof ' + total + ' countries');
     const centre = layer(arena, 'late-centre');
+    const reflectedCentre = layer(arena, 'late-centre late-centre-floor');
     const flag = document.createElement('img');
     flag.src = root.ESCFlags.source('flags-native', voter.id);
     flag.alt = '';
@@ -74,69 +149,85 @@
         [1440,1.0768,-.054,1.464], [1920,1.098,.007,2.227], [2400,1.1261,.076,2.948],
         [2880,1.1544,.08,3.587], [3360,1.1784,.115,4.092], [4000,1.222,.09,5.01]
       ]),
-      animate(clock, lower, [{opacity: 0}, {opacity: 1}], 400, 1800),
+      animate(clock, lower, [{opacity: 0}, {opacity: 1}], 520, 1800),
       // The W of light is already visible before the inset and ordinal.
       animate(clock, centre, [{opacity: 0}, {opacity: 1}], 360, 1280),
+      animate(clock, reflectedCentre, [{opacity: 0}, {opacity: .28}], 360, 1280),
       ...[title, reflection].flatMap(sign => [
         animate(clock, sign, [
           {clipPath: 'inset(0 50%)'}, {clipPath: 'inset(0 35%)', offset: .38},
           {clipPath: 'inset(0 12%)', offset: .8}, {clipPath: 'inset(0)'}
         ], 1040, 1060),
-        wave(clock, sign, duration)
+        wave(clock, sign, duration, 86, 33)
       ])
     ];
-    for (const screen of ['upper', 'lower', 'floor']) {
-      const panels = layer(arena, 'late-panels late-' + screen);
-      const peak = screen === 'floor' ? .34 : .98;
-      tasks.push(animate(clock, panels, [
-        {opacity: 0}, {opacity: peak, offset: .18}, {opacity: peak, offset: .78}, {opacity: 0}
-      ], 2440));
-      for (let i = 0; i < 2; i++) {
-        const beam = layer(layer(panels, 'late-half'), 'late-band');
-        // Red leading edge reaches the outer panels at +1.44s. The
-        // reflected panels run on the same clock with the pitch reversed.
-        const travel = [[0,-.05,.22],[480,.14,.44],[960,.48,.78],[1440,.97,1],
-          [1920,1.39,1.06],[2440,1.91,1.12]];
-        tasks.push(animate(clock, beam, travel.map(([ms,x,w]) => ({
-          offset: ms / 2440,
-          transform: 'translate3d(' + (x*100 - 50) + '%,0,0) scaleX(' + w + ') skewX(61deg)'
-        })), 2440));
-      }
+    tasks.push(lightWalls(clock, arena, voter));
+    for (const floor of [false, true]) {
+      const roof = layer(arena, floor ? 'late-roof late-roof-floor' : 'late-roof');
+      tasks.push(animate(clock, roof, [
+        {opacity: 0}, {opacity: floor ? .28 : .68}
+      ], 680, 100));
     }
     return finished(tasks);
   }
 
-  // The Azerbaijan and Malta stage calls both last 94 frames. The
-  // lettering rises as it opens. National colours enter the gate from
-  // the middle of the lintel and the bottom ends of the side towers.
+  // Two opposed light chases. The low-resolution border bulbs switch
+  // first, then the body of the LED wall fills from the centre and feet.
+  function gateChase(clock, panel, steps) {
+    const duration = steps.at(-1)[0];
+    return animate(clock, panel, steps.map(([ms, width, y, opacity]) => {
+      return {offset: ms / duration, opacity,
+        maskSize: (width * 2) + '% 100%, 100% ' + (100-y) + '%'};
+    }), duration);
+  }
+
+  // 94 frames from the first cut. Stage light and lettering use different
+  // colour orders. Malta has two illuminated red falls into near-black,
+  // Azerbaijan two red-to-green falls and a cyan left tower.
   async function basel({clock, voter}, arena) {
     const duration = 3760;
+    const [first, second, third] = root.ESCLiverpool.countryColours(voter.id);
+    const two = first === third, white = second === '#fff' || second === '#ffffff';
+    const primary = two || white ? first : second;
+    const end = two ? '#17042c' : white ? second : first;
+    arena.style.setProperty('--arch', primary);
+    arena.style.setProperty('--fall', end);
+    arena.style.setProperty('--base', two ? second : white ? third : first);
+    if (two) arena.classList.add('late-paired');
+    arena.style.setProperty('--projection', two ? primary : third);
+    arena.style.setProperty('--trailing', primary);
+    const edge = layer(arena, 'late-gate-lamps');
     const gate = layer(arena, 'late-gate');
-    const title = lettering(arena, voter.name);
+    layer(gate, 'late-gate-face');
+    layer(gate, 'late-gate-bevel');
     const glint = layer(arena, 'late-glint');
+    const title = lettering(arena, voter.name);
     return finished([
       push(clock, arena, duration, [
-        [0,1,0,0], [480,1.014,-.2,.25], [1120,1.032,-.79,.57],
-        [1920,1.056,-1.45,1], [2880,1.082,-2.39,1.55], [3760,1.109,-3.08,2.09]
+        [0,1.046,-1.56,.42], [480,1.063,-1.75,.54], [1120,1.088,-2.11,.64],
+        [1920,1.121,-2.39,.69], [2880,1.158,-2.66,.77], [3760,1.195,-2.81,.88]
       ]),
-      animate(clock, gate, [0,160,360,560,720].map((ms,i) => {
-        const d = [1,10,19,31,43][i];
-        const y = [56,45,35,23,0][i];
-        return {offset: ms/720, opacity: i ? .95 : .64, clipPath:
-          'polygon(' + (50-d) + '% 0,' + (50+d) + '% 0,' + (50+d) + '% ' + y +
-          '%,100% ' + y + '%,100% 100%,0 100%,0 ' + y + '%,' + (50-d) + '% ' + y + '%)'};
-      }), 720),
+      gateChase(clock, edge, [[0,15,36,.92],[160,19,29,1],[320,25,20,1],[520,34,7,1]]),
+      gateChase(clock, gate, [[0,0,52,.72],[120,5.6,43,.91],[320,15.4,30,.98],
+        [480,22,23,1],[640,29,15,1],[760,35,9,1]]),
       animate(clock, title, [
-        {clipPath: 'inset(0 47%)', translate:'0 22%', opacity: .78},
-        {clipPath: 'inset(0 29%)', translate:'0 15%', opacity: 1, offset: .26},
-        {clipPath: 'inset(0 5%)', translate:'0 7%', opacity: 1, offset: .54},
-        {clipPath: 'inset(0)', translate:'0 0', opacity: 1}
-      ], 600),
-      wave(clock, title, duration),
+        {clipPath: 'inset(0 47%)', translate:'0 23%', opacity:.78},
+        {clipPath: 'inset(0 36%)', translate:'0 19%', opacity:1, offset:.2},
+        {clipPath: 'inset(0 23%)', translate:'0 12%', opacity:1, offset:.4},
+        {clipPath: 'inset(0 7%)', translate:'0 4%', opacity:1, offset:.68},
+        {clipPath: 'inset(0)', translate:'0 0', opacity:1}
+      ], 800),
+      // The white leading edge lingers on the first letter of the
+      // two-colour projection, then moves off at the cut.
+      two ? animate(clock, title, [[0,0],[480,10],[1400,44],[1920,51],
+        [2780,73],[3200,77],[3760,93]].map(([ms,x]) => ({
+          offset:ms / duration, backgroundPosition:x + '% 50%'
+        })), duration) : wave(clock, title, duration),
       animate(clock, glint, [
-        {opacity: 0, transform:'scale(.2)'}, {opacity: .85, transform:'scale(1)', offset: .32},
-        {opacity: 0, transform:'scale(1.3)'}
-      ], 1160)
+        {opacity:0, transform:'scale(.65)'}, {opacity:.55, transform:'scale(.87)', offset:.145},
+        {opacity:1, transform:'scale(1)', offset:.31}, {opacity:.68, transform:'scale(1.05)', offset:.54},
+        {opacity:0, transform:'scale(1.07)'}
+      ], 1080)
     ]);
   }
 
@@ -245,5 +336,5 @@
     return svt || mobile || stage.dataset.broadcastView !== 'compact' || revealPanel(args);
   }
 
-  root.ESCLateLinks = Object.freeze({has, play});
+  root.ESCLateLinks = Object.freeze({has, prepare, play});
 })(window);

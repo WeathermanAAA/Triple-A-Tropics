@@ -31,7 +31,7 @@
 [data-theme="2019"] .score-row.public-done .flag-slot{background:transparent}
 [data-theme="2019"] .broadcast .on-air{display:block;position:absolute;left:57.604167%;top:10.740741%;width:35.625%;height:70.740741%;z-index:2}
 [data-theme="2019"] .country-card{position:absolute;inset:0 0 auto;height:92.408377%;border:0;border-radius:0;padding:0;background:#102d4a;overflow:hidden}
-[data-theme="2019"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:6.806283%;display:flex;align-items:center;justify-content:center;background:#114e7e80;font-size:1.875cqw;font-weight:400;line-height:1;padding:0;margin:0;color:white}
+[data-theme="2019"] .country-caption{position:absolute;left:0;right:0;bottom:0;height:6.806283%;display:flex;align-items:center;justify-content:center;background:#114e7e80;font-size:min(1.875cqw,calc(55cqw / var(--jury-letters,1)));font-weight:400;line-height:1;padding:0;margin:0;color:white}
 [data-theme="2019"] .main-flag{width:65%;height:auto;aspect-ratio:5/3;margin:auto}
 [data-theme="2019"] .main-flag img{width:100%;height:100%;object-fit:contain}
 [data-theme="2019"] .broadcast .broadcast-bottom{position:absolute;inset:0;display:block;pointer-events:none}
@@ -93,6 +93,7 @@
 [data-theme="2019"] .broadcast[data-phase="public"] .telaviv-public-hosts{z-index:1}
 @media(prefers-reduced-motion:reduce){[data-theme="2019"] .broadcast[data-phase="public"]::before{display:none}}
 @media(max-width:650px){
+ [data-theme="2019"] #status{min-height:3.2em}
  [data-theme="2019"] .broadcast{padding:28px 12px 75px;background-size:auto 100%}
  [data-theme="2019"] :is(.telaviv-background,.broadcast-inset,.telaviv-public-hosts){display:none!important}
  [data-theme="2019"] .broadcast[data-phase] .broadcast-panel{inset:12px;width:auto;height:auto}
@@ -110,15 +111,23 @@
  [data-theme="2019"] .award-tile[data-point-digits="4"]{font-size:14px}
  [data-theme="2019"] .broadcast .on-air{position:relative;inset:auto;width:100%;height:230px;margin-top:12px}
  [data-theme="2019"] .country-card{height:88%}
- [data-theme="2019"] .country-caption{height:10%;font-size:16px}
+ [data-theme="2019"] .country-caption{height:10%;font-size:clamp(11px,calc(135cqw / var(--jury-letters,1)),16px)}
  [data-theme="2019"] .broadcast .broadcast-bottom{position:relative;inset:auto;margin-top:20px}
  [data-theme="2019"] .points-tray{display:none}
  [data-theme="2019"] .broadcast[data-phase] .broadcast-progress{position:relative;inset:auto;width:100%;font-size:11px}
  [data-theme="2019"] .progress-track{height:4px;margin-top:7px}
 }
 
-[data-theme="2019"] .broadcast-small-row{background:transparent}
-[data-theme="2019"] .broadcast-small-row>.lisbon-mask>.lisbon-surface{background:var(--ta-batch)}
+[data-theme="2019"] .broadcast-small-row{background:transparent;overflow:hidden}
+[data-theme="2019"] .telaviv-list-label{position:absolute;inset:0}
+[data-theme="2019"] .telaviv-list-fill{
+  inset:0 0 0 19%;width:auto;opacity:1;z-index:auto;transform-origin:left;
+  background:linear-gradient(90deg,#0c3875,#0e63ba 33%,#0a87f5 74%);
+  box-shadow:.6cqw 0 .22cqw #0972ef44
+}
+[data-theme="2019"] .point-chip.telaviv-draining{
+  background:linear-gradient(var(--ta-badge),var(--ta-badge)) center bottom/100% 100% no-repeat
+}
 
 /* Independent drifting grains inside the reconstructed glass panel, always
    running with the ambient backdrop, including between manual cues. */

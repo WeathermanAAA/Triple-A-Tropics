@@ -46,7 +46,7 @@
     [315,344,82,64,899,82,64],[317,348,82,64,904,82,64],
     [319,351,82,64,907,82,64]
   ];
-  function plate(x,y,h,r,top,far) {
+  function plate(x,y,h,r,top,far,extra=0) {
     // In CSS perspective the projected far edge is divided by h/far.
     // Solve for its unprojected width first. Underlap the white end by
     // two master pixels so antialiasing never opens a line of background.
@@ -54,20 +54,27 @@
     // or the settled row shrinks when its temporary transform is released.
     const width=r-x+Math.min(2,Math.max(0,(775-r)/15)),ratio=h/far;
     const tilt=Math.atan((top-y)/width),angle=Math.atan((1-far/h)*576/width);
-    return {transform:shift(x-351,y-82)+' skewY('+tilt+'rad) perspective(30cqw) rotateY('+
-      angle+'rad) scale('+width*ratio/(556*Math.cos(angle))+','+h/64+')',opacity:r-x<=1?0:1};
+    return {transform:shift(x-351-extra,y-82)+' skewY('+tilt+'rad) perspective(30cqw) rotateY('+
+      angle+'rad) scale('+width*ratio/((556-extra)*Math.cos(angle))+','+h/64+')',opacity:r-x<=1?0:1};
   }
 
   // Near edge-on, linear interpolation of rotation and scale moves the
   // hinge off the end cap. Sample that short part of the turn more closely.
   // Trace the shared edge in source space, then project the blue
   // surface and white end from the same x, top, height and cap width.
-  function entrance(trace) {
+  function entrance(trace,faceWidth=556) {
     const caps=[66,65,55,45,20,10,4,0];
     const turn=trace(unfold.map((pose,i)=>[...pose,caps[i]||0]),4);
+    // A wider flag shortens the printed face. Keep the shared edge pinned
+    // to the cap, moving the other edge onto the new hinge as the face opens.
+    const extra=556-faceWidth;
+    const plates=extra ? turn.map(([f,x,y,h,r,top,far])=>{
+      const t=(f-297)/22;
+      return [f,x+extra*t*t*(3-2*t),y,h,r,top,far,extra];
+    }) : turn.map(a=>a.slice(0,7));
     return {
       push:trace(push),
-      plate:path(turn,plate),
+      plate:path(plates,plate),
       end:turn.filter(([f])=>f>=298&&f<=304)
         .map(([f,,,,r,y,h,w])=>[f,r-304,y-82,w,h,0,0]),
       pearl:path(trace([[300,100,0],[301,95.3,.95],[302,92,.89],[303,88.6,.85],
@@ -82,7 +89,7 @@
       const [x,y,pitch]=camera(f+lag,right,poses.push);
       keys.push([f,x-(right?962:304)+dx,y-82+(pitch-71.5)*slot+dy,w,h,tail,rise]);
     };
-    for(const a of [[246,54,-43,1,6,60,30],[249,42,-43,6,11,68,26],
+    for(const a of poses.rankEntry || [[246,54,-43,1,6,60,30],[249,42,-43,6,11,68,26],
       [250,34,-44,13,17,73,27],[251,9,-45,38,40,82,15],[252,0,0,48,52,85,-60]])sample(...a);
     // Absolute frame numbers prevent the two columns zooming out of sync.
     const stops=new Set([253,257,289,...poses.push.map(([at])=>at-lag).filter(f=>f>253&&f<289)]);
@@ -96,10 +103,10 @@
     return keys.concat(poses.end);
   }
 
-  function geometry({row,layer,play,body},rank,slot,right,lag,poses){
+  function geometry({row,layer,play,body,flag=row.querySelector('.flag-slot')},rank,slot,right,lag,poses){
     const side=layer(row,'rank-side'),light=layer(side,'rank-reflection');
     const face=layer(row,'rank-end',String(rank)),tab=layer(row,'rank-tab');
-    const flag=row.querySelector('.flag-slot'),pearl=layer(body,'rank-pearl');
+    const pearl=layer(body,'rank-pearl');
     const keys=ranks(slot,right,lag,poses);
     const back=keys.filter(([f])=>f<=298);
     // The far end of the box is narrower. Change its angle within
@@ -130,18 +137,15 @@
         [333,313,10,41],[335,310,15,38],[337,307,22,37],[338,306,27,35],
         [339,309,34,35],[341,311,33,35],[343,311,34,35],[345,310,36,37],
         [349,307,42,42],[353,304,47,46],[355,304,47,47]],
-        (x,w,h)=>({transform:'translateX('+(x-304)*100/47+'%) scale('+w/47+','+h/47+')'})))
+        (x,w,h)=>poses.pinFlag
+          ? {transform:'translateX('+100*(1-w/47)+'%) scaleX('+w/47+')'}
+          : {transform:'translateX('+(x-304)*100/47+'%) scale('+w/47+','+h/47+')'}))
     ];
   }
 
   // A thin white stroke draws counterclockwise, then yields to the
   // actual progress ring. Keep its public count at zero until an award.
-  async function progressIn(progress,clock) {
-    const ring=progress.querySelector('i'),copy=progress.querySelector('span');
-    if(!ring||!copy)return true;
-    const cue=(el,start,duration,frames)=>clock.animate(el,frames,{
-      delay:(start-origin)*frame,duration:duration*frame,easing:'linear',commitStyles:false
-    });
+  function progressFrames(ring,copy,cue) {
     const draw=p=>{
       const points=['50% 50%','50% 0%'];
       for(let i=1;i<=32;i++){
@@ -151,15 +155,23 @@
       return {clipPath:'polygon('+points.join(',')+')',opacity:p?1:0};
     };
     const shape=path([[394,0],[397,.03],[400,.1],[402,.27],[404,.53],[406,.85],[409,.98],[411,1]],draw);
+    return [
+      cue(ring,394,17,shape),
+      cue(ring,404,16,[{filter:'brightness(4) grayscale(1)'},{filter:'brightness(1) grayscale(0)'}]),
+      cue(copy,394,11,path([[394,0,16,1.1],[396,.08,14,1.09],[398,.95,5,1.04],[401,1,1,1.01],[405,1,0,1]],
+        (opacity,y,w)=>({transform:'translateY('+unit(y)+') scaleX('+w+')',opacity})))
+    ];
+  }
+  async function progressIn(progress,clock) {
+    const ring=progress.querySelector('i'),copy=progress.querySelector('span');
+    if(!ring||!copy)return true;
+    const cue=(el,start,duration,frames)=>clock.animate(el,frames,{
+      delay:(start-origin)*frame,duration:duration*frame,easing:'linear',commitStyles:false
+    });
     ring.style.opacity=copy.style.opacity='0';
     ring.style.filter='brightness(4) grayscale(1)';
     try{
-      return !(await Promise.all([
-        cue(ring,394,17,shape),
-        cue(ring,404,16,[{filter:ring.style.filter},{filter:'brightness(1) grayscale(0)'}]),
-        cue(copy,394,11,path([[394,0,16,1.1],[396,.08,14,1.09],[398,.95,5,1.04],[401,1,1,1.01],[405,1,0,1]],
-          (opacity,y,w)=>({transform:'translateY('+unit(y)+') scaleX('+w+')',opacity})))
-      ])).includes(false);
+      return !(await Promise.all(progressFrames(ring,copy,cue))).includes(false);
     }finally{
       Object.assign(ring.style,{opacity:'',clipPath:'',filter:''});
       Object.assign(copy.style,{opacity:'',transform:''});
@@ -184,5 +196,5 @@
     jobs.push(progressIn(progress,clock));
     return !(await Promise.all(jobs)).includes(false);
   }
-  return Object.freeze({enter});
+  return Object.freeze({enter,entrance,geometry,progressFrames,origin});
 });

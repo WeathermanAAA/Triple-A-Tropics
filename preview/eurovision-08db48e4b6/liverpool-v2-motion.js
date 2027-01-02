@@ -4,7 +4,7 @@
   'use strict';
   // Erwin Rietveld, aohd5OugvYM, 1920×1080/30fps. List 21.65–23.65;
   // list-to-board 30.15–31.8; reaction 41.0–41.5; twelve 41.6–43.5.
-  const timing=Object.freeze({intro:750,list:1450,stagger:2000/30,read:350,map:2700,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:11500/30,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:116500/30,settleColumn:400,settle:1000,
+  const timing=Object.freeze({intro:26000/30,readLead:750,list:1450,stagger:2000/30,read:350,map:2700,board:1000,boardStagger:2000/30,boardIn:900,boardDelay:11500/30,entryStagger:1000/30,hostOut:500,boardLead:550,settleDelay:116500/30,settleColumn:400,settle:1000,
     reaction:600,flight:1300,washStart:400,wash:23000/30,totalOut:23000/30,totalWait:100,number:5000/30,move:13000/30,rankLead:2000/30,recipientLag:100,awardHold:1000,hold:760,retire:320,country:3100,swap:1900,
     ease:'cubic-bezier(.4,0,.2,1)',rankEase:'cubic-bezier(.42,0,.58,1)'});
   // Source Sans 3 Bold uppercase advances with cv01's barred I, in
@@ -22,8 +22,9 @@
   // lane open between the leading block and the running score (f370).
   function labelFit(name,overview=false){return Math.min(1,(overview?318:316)/(36*advance(name)));}
   function titleSize(name){return Math.min(7.5,72/advance(name));}
+  const cityGap=59;
   function locationSize(city,markerX){
-    const space=Math.min(.26*1920,1870-markerX-42);
+    const space=Math.min(.26*1920,1870-markerX-cityGap);
     return Math.min(3.8,Math.max(1,space-4)/(19.2*advance(city)));
   }
   // Leaning core traced from the native 20.2s frame, in a144×192 viewBox.
@@ -84,6 +85,33 @@
       return {offset:ms/duration,...paint(v)};
     });
   }
+  // Follow coast features back from the Hamburg pin in f706. The camera
+  // holds under the opening, crosses its destination, then moves north.
+  // Offsets are in the 1920 x 1080 frame. Move the pin with the land.
+  const mapPath=smoothSamples([
+    [626,1275,621,.4265,-2.06],[642,1275,621,.4265,-2.06],
+    [650,1273,619,.4272,-2.03],[656,1274,615,.4334,-1.97],
+    [662,1291,613,.4573,-1.83],[666,1367,621,.5407,-1.53],
+    [668,1410,627,.5848,-1.45],[670,1503,634,.6911,-1.23],
+    [672,1538,629,.7416,-1.12],[674,1576,597,.8313,-.87],
+    [676,1581,548,.8992,-.62],[678,1577,524,.9242,-.52],
+    [682,1552,462,.9694,-.3],[686,1514,406,.990,-.14],
+    [690,1494,382,.9953,-.07],[694,1483,367,.9978,-.04],
+    [700,1474,357,.9998,0],[706,1472,354,1,0],[707,1472,354,1,0]
+  ].map(([frame,...pose])=>[(frame-626)*1000/30,...pose]),timing.map,
+    ([x,y,zoom,angle])=>({x,y,zoom,angle})).filter((_,i)=>i%4===0 && (!i||i>=16*4));
+  function mapFrames(camera,portrait=false){
+    const [mx,my]=camera.initialMarker;
+    return mapPath.map(({offset,x,y,zoom,angle:roll})=>{
+      // A tall camera extends beyond the tilted sheet. Keep north up there.
+      const angle=portrait?0:roll+camera.bearing;
+      const scale=zoom*camera.planeEnd.scale;
+      const rad=angle*Math.PI/180,a=scale*Math.cos(rad),b=scale*Math.sin(rad);
+      const dx=x+(camera.marker[0]-1472)*zoom-mx*a+my*b;
+      const dy=y+(camera.marker[1]-354)*zoom-mx*b-my*a;
+      return {offset,transform:'translate3d('+dx/19.2+'cqw,'+dy/19.2+'cqw,0) rotate('+angle+'deg) scale('+scale+')'};
+    });
+  }
   function flightScale(size,start,nativeStart,nativeEnd,weight){
     // Carry the measured swell relative to the dock, changing to the
     // permanent tile's units as the ink resolves. Extrapolating the gap
@@ -135,7 +163,7 @@
   // recipients fill consecutive slots on the left instead. Let the upper
   // five lift clear before the lower four travel across. Keep each theme's
   // original launch stagger and landing time, including the folding faces.
-  function listTransfer(base,origin,end,groupIndex=-1,fold=false){
+  function listTransfer(base,origin,end,groupIndex=-1,fold=false,perBank=5){
     const dx=100*(origin.left-end.left)/(end.width||1);
     const dy=100*(origin.top-end.top)/(end.height||1);
     const pose=(x,y)=>({transform:base+' translate3d('+(dx*x)+'%,'+(dy*y)+'%,0)'});
@@ -146,11 +174,14 @@
     };
     return Array.from({length:61},(_,i)=>{
       const t=i/60;
-      if(groupIndex<5){
+      if(groupIndex<perBank){
         const y=remain(t,0,.75);
         return pose(y,y);
       }
-      return pose(remain(t,.44,1),remain(t,.27,1));
+      // A six-row bank has one more plate to clear at the inside
+      // corner. Lift the second group just before it turns across.
+      return perBank===6 ? pose(remain(t,.56,1),remain(t,.49,1))
+        : pose(remain(t,.44,1),remain(t,.27,1));
     });
   }
   // A one-rank exchange takes the same time anywhere in a climb. Spread
@@ -210,11 +241,24 @@
   // through the core with continuous velocity (21.1–21.45 in the source).
   // Reconnect the partially occluded outer lobes on f605. Their centres
   // and tips lean independently as they recede behind the central pulse.
+  // As the outside bands come forward, each exposes a different cleft.
+  // Normalise the exposed crowns on f633–636 into the layer's own box.
+  function crown(x,y,w,h,top){
+    return [...top,[145,41],[141,82],[129,114],[106,147],[79,173],
+      [52,192],[52,192],[34,171],[20,150],[6,114],[-2,73],[1,47]]
+      .map(([u,v])=>[x+u*w/144,y+v*h/192]);
+  }
   const outerHearts={
+    outerRed:crown(796,359,434,459,[[10,24],[26,11],[46,9],[65,24],[65,24],
+      [84,6],[105,-4],[123,-2],[140,12]]),
+    outerWhite:crown(788,338,420,452,[[10,23],[21,10],[38,4],[52,10],
+      [62,21],[62,21],[81,4],[102,-7],[118,-7],[134,0],[142,16]]),
+    outerGold:crown(716,280,476,596,[[10,27],[21,16],[35,12],[49,17],
+      [59,27],[59,27],[78,10],[97,-1],[114,-2],[130,4],[142,18]]),
     // The black shell peeks out on the left at y322, then runs behind
     // the gold lobe. Its right shoulder reaches higher. A scaled copy
     // of the small centre leaves an extra crest above the left shoulder.
-    black:[[908,320],[869,301],[817,297],[774,309],[746,322],[710,364],[696,396],[684,456],[684,503],[696,575],[718,647],[751,717],[792,791],[855,863],[855,863],[900,837],[1000,761],[1084,670],[1123,611],[1160,530],[1176,467],[1179,385],[1163,323],[1149,300],[1114,263],[1095,256],[1046,250],[1019,256],[996,264],[938,296]],
+    black:[[896,333],[896,333],[869,301],[817,297],[774,309],[746,322],[710,364],[696,396],[684,456],[684,503],[696,575],[718,647],[751,717],[792,791],[855,863],[855,863],[900,837],[1000,761],[1084,670],[1123,611],[1160,530],[1176,467],[1179,385],[1163,323],[1149,300],[1114,263],[1095,256],[1046,250],[1019,256],[996,264],[938,296]],
     white:[[914,331],[892,304],[866,285],[830,280],[797,292],[761,323],[736,365],[717,416],[707,477],[710,533],[726,596],[747,644],[778,696],[815,745],[851,790],[851,790],[906,758],[966,714],[1028,651],[1075,584],[1103,513],[1117,446],[1114,389],[1097,337],[1060,303],[1019,290],[975,295],[935,314]],
     gold:[[912,325],[876,290],[840,276],[800,281],[770,300],[730,350],[701,414],[689,484],[697,564],[717,633],[754,703],[792,756],[848,828],[848,828],[917,782],[980,735],[1050,656],[1097,579],[1126,499],[1135,420],[1124,357],[1090,312],[1046,290],[1008,288],[966,294],[932,309]],
     red:[[909,322],[861,282],[822,274],[781,285],[743,320],[715,386],[700,460],[705,550],[724,638],[757,714],[804,797],[850,849],[850,849],[920,804],[990,749],[1051,681],[1102,610],[1134,543],[1159,459],[1163,390],[1148,329],[1123,286],[1084,261],[1049,253],[1010,257],[961,280]]
@@ -225,8 +269,8 @@
     // closed outlines in the source trace. Use the outer ring only so
     // independent motion never opens a seam where two colours meet.
     const layers=[
-      [1,796,359,434,459,472,'red'],[3,788,338,420,452,448,'white'],
-      [0,716,280,476,596,424,'gold'],[2,684,249,496,615,400,'black','black'],
+      [1,796,359,434,459,472,'red','outerRed'],[3,788,338,420,452,448,'white','outerWhite'],
+      [0,716,280,476,596,424,'gold','outerGold'],[2,684,249,496,615,400,'black','black'],
       [1,703,257,456,592,368,2025,'red'],[0,692,277,440,550,321,2120,'gold'],
       [3,710,283,407,507,287,2145,'white'],[2,717,315,345,458,240,2151,19],
       [0,724,349,289,384,202,2168,22],[3,728,370,252,334,160,2173,23],
@@ -256,6 +300,12 @@
     const t=Math.max(0,Math.min(pulse.length-1,ms*120/1000)),i=Math.floor(t);
     return pulse[i].width+(pulse[Math.min(i+1,pulse.length-1)].width-pulse[i].width)*(t-i);
   }
+  // On the rebound the two back layers lead the rest by about three
+  // frames. At f595 the white rim is still 80px beyond the next shell.
+  const rebound={
+    red:edgeProfile([276,274,282,326,366,386,395,403,410,414,418,423,428,432,436]),
+    white:edgeProfile([258,262,301,347,368,379,385,390,394,398,403,407,412,416,422])
+  };
   function countryLayerFrames(scale,delay=0){return [
     {offset:0,transform:'scale(.001)',opacity:0},
     {offset:delay/timing.country,transform:'scale(.001)',opacity:0},
@@ -270,6 +320,12 @@
     return ms=>curve((ms*.03-(first-569))/(values.length-1));
   }
   function linearTip(start,end){return ms=>Math.min(1,(ms-start)/(end-start));}
+  // The round tips spread out sideways before the two banks settle.
+  // Horizontal corrections in source pixels, one sample per 30 Hz frame.
+  function spread(first,...xs){
+    const curve=edgeProfile(xs);
+    return ms=>curve((ms*.03-(first-569))/(xs.length-1));
+  }
   // X control coordinates for round-ended strokes. Y runs from -200
   // to 1280, reversed on the right. Followed by a tip path, horizontal
   // lead-in, thickness, relative speed and an optional bend at the tip.
@@ -279,34 +335,37 @@
     [1,-50,-80,-200,-520,linearTip(1110,1360),0,470,.3],
     [1,405,-225,-508,-470,linearTip(1028,1200),0,305,1.1],
     [3,474,-245,-536,-464,linearTip(1090,1210),0,305,1.3],
-    [1,597,-131,-413,-341,linearTip(978,1180),0,305,1.35],
-    [0,938,15,-193,-90,tip(597,-47.5,120,300,476,640,830,1030,1240,1432.5),0,305,1.28],
-    [2,819,367,21,103,linearTip(803,1060),0,305,.84],
-    [3,843,443,124,397,tip(590,-47.5,124,240,376,540,712,888,1060,1250,1432.5),-80,305,.85],
+    [1,597,-131,-413,-341,linearTip(963,1160),spread(597,-65,-53,-44,-30,-15,0),305,1.35],
+    [0,938,15,-193,-90,tip(597,-47.5,145,327,490,650,830,1030,1240,1432.5),spread(597,-140,-140,-118,-70,-38,-18,0),305,1.28],
+    [2,819,367,21,103,linearTip(788,1060),spread(594,-91,-102,-103,-94,-75,-52,-34,-12,0),305,.84],
+    [3,843,443,124,397,tip(589,-47.5,38,180,285,407,559,714,888,1060,1250,1432.5),spread(590,-62,-57,-55,-51,-44,-36,-31,-25,-20,-15,-10,-6,0),305,.85,0,0,spread(590,0,2,-6,-16,-18,-20,-28,-20,-10,-4,0)],
     [2,928,397,227,562,tip(591,-47.5,100,268,452,644,820,976,1140,1294,1432.5),-56],
-    [1,949,536,331,686,tip(587,-47.5,80,184,316,476,652,832,1000,1160,1300,1432.5),-62,305,.83],
-    [0,923,739,391,1141,tip(593,-47.5,66,208,380,564,736,888,1004,1150,1296,1432.5),0,305,.92],
-    [1,1070,799,521,1421,linearTip(873,1105)],[1,1176,922,694,1350,linearTip(910,1110)]
+    [1,949,536,331,686,tip(587,-47.5,80,184,316,476,652,832,1000,1160,1300,1432.5),spread(587,-91,-85,-79,-77,-68,-60,-53,-54,-55,-53,-49,-41,-32,-11,0),305,.83,0,spread(589,0,20,42,56,68,70,55,40,36,48,50,24,0),spread(589,0,3,15,25,28,37,38,50,52,39,12,0)],
+  ];
+  const insideStrokes=[
+    [0,923,739,391,1141,tip(593,-47.5,80,221,380,564,736,888,1004,1150,1296,1432.5),spread(593,-99,-80,-65,-53,-50,-46,-39,-26,-12,-4,0),305,.92,0,spread(593,101,104,102,100,94,80,68,44,19,0),spread(593,0,0,-21,-49,-67,-51,-34,0)],
+    [1,1070,799,521,1421,tip(594,-47.5,126,290,490,677,844,1026,1220,1432.5),spread(594,-17,-32,-30,-12,8,10,6,0),305,1,0,spread(594,135,142,116,74,45,14,0)],[1,1176,922,694,1350,tip(595,-47.5,164,365,535,753,942,1150,1314,1432.5)]
   ];
   const rightStrokes=[
     [1,2280,2160,2180,1920,linearTip(1110,1360),0,430,.4],
     [2,1990,2050,1990,1550,linearTip(912,1095),0,380],
     [1,1730,1995,1725,1162,linearTip(915,1120),0,305,1.15],
-    [0,1850,1889,2043,374,tip(592,-47.5,36,148,284,436,608,776,904,1052,1198,1330,1432.5),0,305,1.27],
-    [3,1680,1900,1592,500,tip(591,-47.5,78,224,368,536,708,872,1016,1168,1308,1432.5),60],
+    [0,1850,1889,2043,374,tip(592,-47.5,98,220,370,510,654,786,904,1052,1198,1330,1432.5),spread(592,66,67,70,69,58,44,30,20,12,5,0),305,1.27],
+    [3,1680,1900,1592,500,tip(591,-47.5,140,302,449,594,746,892,1016,1168,1308,1432.5),spread(591,89,100,110,91,67,49,40,29,16,8,0),305,1,0,0,spread(591,0,6,35,27,21,17,11,7,3,0)],
     [2,1569,1717,1469,485,linearTip(689,1008),0,305,1,145],
-    [1,1272,1478,1432,540,linearTip(656,993),0,305,1,166],
+    [1,1272,1478,1432,540,linearTip(649,993),0,305,1,124],
     [0,1134,1277,1209,480,linearTip(869,1160)],
-    [2,1120,1324,1172,289,linearTip(598,953),0,305,1,325]
+    [2,1120,1324,1172,289,linearTip(598,953),spread(590,-21,-38,-42,-31,-12,14,19,8,0),305,1,341]
   ];
   // The two banks begin still. The upper right edge goes from x1352
   // at f612 to x1240 at f631. The opposite bank opens out at the foot.
+  const bankTurn=spread(590,-24,0,24,31,39,45,48,46,36,21,11,0);
   const bankDrift=edgeProfile([0,0,0,4,4,8,8,12,16,20,24,28,36,40,48,60,68,80,96,112,136,164,194,220,240]);
   function drawBands(ctx,palette,ms,strokes,direction,shift){
     ctx.lineCap='round';
     const slide=1-countryGrowth((ms-706)*3.18),bend=1-countryGrowth((ms-648)*3.4);
     const fan=direction===1?Math.max(0,shift)*.35:0;
-    for(const [index,a,b,c,d,advance,leadIn=0,width=305,rate=1,hook=0] of strokes){
+    for(const [index,a,b,c,d,advance,leadIn=0,width=305,rate=1,hook=0,taper,turn] of strokes){
       const p=advance(ms),q=1-p;
       if(p<=0)continue;
       // Subdivide the actual curve at the leading end, preserving its
@@ -316,10 +375,13 @@
       const y=direction===1?-200:1280,h=direction*1480*p;
       const lead=x0*q+x1*p,mid=lead*q+(x1*q+x2*p)*p;
       const tip=mid*q+(x1*q*q+2*x2*p*q+x3*p*p)*p;
-      const dx=shift*rate+leadIn*slide;
+      // On entry the red and yellow bands present their narrow edge.
+      // Keep the nose on its sampled path as the body turns face on.
+      const trim=taper?taper(ms):0;
+      const dx=shift*rate+(typeof leadIn==='function'?leadIn(ms):leadIn*slide);
       ctx.beginPath();ctx.moveTo(x0+dx,y);
-      ctx.bezierCurveTo(lead+dx,y+h/3,mid+dx,y+h*2/3,tip+dx,y+h);
-      ctx.strokeStyle=palette[index];ctx.lineWidth=width;ctx.stroke();
+      ctx.bezierCurveTo(lead+dx,y+h/3,mid+dx,y+h*2/3,tip+dx+(turn?turn(ms):0),y+h+direction*trim/2);
+      ctx.strokeStyle=palette[index];ctx.lineWidth=width-trim;ctx.stroke();
     }
   }
   // Source 21.00–21.50s. Widths in the native 1920px frame, from the
@@ -361,8 +423,8 @@
                  [578,578,578,575,578,620,680,764,818,847,863]),
     black:centres([932,932,932,925,921,916,898,872,844,830,830],
                   [556.5,556.5,556.5,555,551,565,607,676,754,796,818]),
-    edge:centres([839.5,839.5,839.5,839.5,840,844,922,884,842,830,830],
-                 [533.5,533.5,533.5,533.5,534,542,565,606,610,610,610])
+    edge:centres([839.5,839.5,839.5,839.5,840,844,948,945,842,830,830],
+                 [533.5,533.5,533.5,533.5,534,542,585,645,610,610,610])
   };
   function drawHeart(ctx){
     ctx.moveTo(74,18);ctx.bezierCurveTo(54,-8,27,-5,12,28);ctx.bezierCurveTo(-9,66,-2,117,19,155);
@@ -420,12 +482,8 @@
     }
     const pose=clearPose(ms);
     ctx.save();ctx.setTransform(sx,0,0,sy,0,0);
-    // Before the first fan enters, only the central pulse needs clearing.
-    // During the short title hold both outer fans are stationary. Repaint
-    // just the breathing hearts over them. Seeking always has a full path.
-    if(ms>=1360&&ms<=1430&&prev>=1360&&prev<=1430){
-      ctx.beginPath();ctx.rect(540,140,820,850);ctx.clip();
-    }
+    // The outer fans keep drifting during the title hold. Once they enter,
+    // clear the entire frame so the moving edges never meet a stale crop.
     if(ms>=34000/30){
       // Wait for the last left tip to reach the edge on f603. An
       // earlier opaque backing flashes through the narrow opening.
@@ -437,9 +495,20 @@
       // glide past one another while the small central hearts breathe.
       const drift=-68+68*countryGrowth(ms,615)+bankDrift((ms*.03-43)/24);
       drawBands(ctx,palette,ms,leftStrokes,1,drift);
+      // On f594–600 the leading gold tip passes behind the red bank.
+      // Release the shared edge as it drops out below the title.
+      if(ms>800){
+        const lip=190*countryGrowth((ms-1010)*6);
+        ctx.save();ctx.beginPath();ctx.moveTo(678-lip,0);
+        ctx.bezierCurveTo(600-lip,180,549-lip,360,535-lip,540);
+        ctx.bezierCurveTo(523-lip,720,559-lip,900,687-lip,1080);
+        ctx.lineTo(1920,1080);ctx.lineTo(1920,0);ctx.closePath();ctx.clip();
+        drawBands(ctx,palette,ms,insideStrokes,1,drift);
+        ctx.restore();
+      }
       // The right-hand fan narrows to a fine point at the lower edge.
       // Let the rounded tips clear it first, then bring the inner edge in.
-      const taper=1-countryGrowth((ms-790)*3.4),edge=-drift-68*taper;
+      const taper=1-countryGrowth((ms-790)*3.4),edge=-drift-68*taper+bankTurn(ms);
       ctx.save();ctx.beginPath();ctx.moveTo(1049+edge,0);
       ctx.bezierCurveTo(1218+edge-144*taper,360,1069+edge-144*taper,720,735+edge,1080);
       ctx.lineTo(1920,1080);ctx.lineTo(1920,0);ctx.closePath();ctx.clip();
@@ -447,6 +516,7 @@
       ctx.restore();
     }
     const settleX=countryGrowth(ms-150),hold=countryGrowth(ms-955);
+    const driftX=9*countryGrowth((ms-495)*5)*countryGrowth((1190-ms)*3.5);
     const core=layers[layers.length-1];
     for(const layer of layers){
       const age=ms-layer.delay;if(age<=0)continue;
@@ -457,8 +527,13 @@
       // Keep each crest and all subsequent pulse landmarks at source time.
       const pulseTime=phase<0 ? age/(layer.peak-layer.delay)*(7000/30) : phase+7000/30;
       let scale=pulseWidth(pulseTime)/144+23/144*settle+.06*hold;
+      const lead=rebound[layer.exit];
+      if(lead&&ms>680&&ms<1250){
+        const weight=countryGrowth((ms-680)*20)*countryGrowth((1250-ms)*21);
+        scale+=(lead((ms*.03-22)/14)/layer.w-scale)*weight;
+      }
       if(!scale)continue;
-      let x=layer.x+19*(1-settleX)*(1-.6*depth),y=layer.y-layer.h*Math.min(.103,Math.max(0,.13*(.83-scale)));
+      let x=layer.x+19*(1-settleX)*(1-.6*depth)+driftX,y=layer.y-layer.h*Math.min(.103,Math.max(0,.13*(.83-scale)));
       if(ms>2000){
         if(layer.exit){
           const w=pose[layer.exit],centre=zoom[layer.exit];
@@ -546,7 +621,7 @@
         offset:offset(f),color:f<648?'transparent':'white',
         clipPath:'inset(0 '+percent(746-r)+'% 0 -6.15cqw)'
       }));
-    return {heart:countryLayerFrames(1,0),title,face,plate,veil:[{offset:0,opacity:0},{offset:1,opacity:0}]};
+    return {heart:countryLayerFrames(1,0),title,face,plate};
   }
   // First visible national-colour fronts:21.755,21.822,…22.289s.
   // Two source frames per row, continuing into the right column.
@@ -728,5 +803,5 @@
     }
     return {outgoing:half(false),incoming:half(true)};
   }
-  return Object.freeze({timing,labelFit,titleSize,locationSize,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,displacement,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,paintEntry,wrapFrames});
+  return Object.freeze({timing,labelFit,titleSize,locationSize,cityGap,mapFrames,heart,entrance,colourFront,flight,flightInk,flightSamples,transferFrames,listTransfer,transferSamples,rankFrames,displacement,ribbonLayers,ribbonFrames,countryFrames,countryLayers,countryLayerFrames,paintCountry,countryGrowth,countryClearScale,flagFrames,totalFrames,listDelay,splitFrames,mediaFrames,boardEntry,boardNameFrames,boardFrames,entryLayers,entryFrames,paintEntry,wrapFrames});
 });

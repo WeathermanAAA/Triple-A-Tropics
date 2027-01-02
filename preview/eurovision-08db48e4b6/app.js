@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const data = {...window.ESC2016,catalog:window.ESCCountryCatalog}, engine = window.ESC2016Engine;
+  const engine = window.ESC2016Engine;
+  const data = {...window.ESC2016,catalog:[...window.ESCCountryCatalog,...engine.ASC_STATES]};
   const points = [1,2,3,4,5,6,7,8,10,12];
   const rows = new Map();
   let contest, scores, order, events, cursor, juryCount, publicCount, featuredEntry;
@@ -27,6 +28,7 @@
   const themedFlagSource=window.ESCFlags.board;
   let baselBackdrop=null;
   let turinCountryMedia=null;
+  let lastRace = -1, heldRace = null;
   let ballotTheme = '2016', onAirJury = 0, pendingBoard = null;
   const insetRows = new Map(), broadcastRows = new Map();
   const ease = 'cubic-bezier(.35,0,.2,1)';
@@ -37,6 +39,9 @@
   // A flight over a flag lands inside its slot. Newer boards place the tile
   // beside the total, so a switch between these layouts must wait for landing.
   const rowAwardThemes=new Set(['2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2']);
+  // ASC uses the same player with a fixed mix, independent of both editor drafts.
+  const ascMix=Object.freeze(window.ESCStudioModel.preset('asc'));
+  const usesStudio=(theme=document.documentElement.dataset.theme)=>theme==='studio'||theme==='asc';
   let queuedTheme=null,studioMix;
   const themeKey='eurovision-scoreboard-theme',studioPrompt=$('setupStudio').textContent;
   function setupThemeLink(theme){
@@ -62,6 +67,8 @@
     reduced:()=>$('settingsDialog').open?$('reducedMotion').checked:reduced,
     onApply:()=>chooseTheme('studio')});
   function chooseTheme(theme){
+    // Legacy reveal sequences assume exactly the ten Eurovision awards.
+    if(contest?.mode==='upload'&&theme!=='asc'){$('theme').value='asc';return;}
     const live=document.documentElement.dataset.theme;
     // The same dropdown entry can now represent a different mix. Compare with
     // the immutable on-air copy, including when undoing a queued theme switch.
@@ -70,7 +77,7 @@
     const inBallot=pendingBoard||['jury-single','jury-twelve'].includes(events?.[cursor]?.type);
     if(theme===live&&!refresh){queuedTheme=null;}
     else if((busy||inBallot)&&(rowAwardThemes.has(theme)&&!rowAwardThemes.has(live)||
-      theme==='studio'||live==='studio'||theme.endsWith('-v2')||live.endsWith('-v2'))){
+      usesStudio(theme)||usesStudio(live)||theme.endsWith('-v2')||live.endsWith('-v2'))){
       queuedTheme=theme;
     }else{
       queuedTheme=null;
@@ -92,26 +99,35 @@
     applyTheme(theme);
   }
   function applyTheme(value) {
-    const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2','studio'].includes(value)?value:'2016';
+    if(heldRace){
+      setStatus(heldRace.status);
+      heldRace=null;
+      $('play').disabled=false;
+    }
+    const theme=['2009','2010','2011','2012','2013','2014','2015','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2','studio','asc'].includes(value)?value:'2016';
     if(document.documentElement.dataset.theme!==theme)clearJuryReaction();
-    if(document.documentElement.dataset.theme==='studio'&&phase==='public'){
+    if(usesStudio()&&phase==='public'){
       const ordinal={'2023':'liverpoolPublicOrdinal','2024':'malmo24PublicOrdinal','2025':'baselPublicOrdinal'}[theme];
       if(ordinal)$('broadcast').dataset[ordinal]=String(Math.max(1,publicCount));
     }
-    if(theme==='studio')studioMix=studio.selection();
-    else if(document.documentElement.dataset.theme==='studio')window.ESCStudioScene.clear($('studioLive'));
+    if(usesStudio(theme))studioMix=theme==='asc'?ascMix:studio.selection();
+    else if(usesStudio())window.ESCStudioScene.clear($('studioLive'));
     if(document.documentElement.dataset.theme==='2023-v2'&&theme!=='2023-v2')clearLiverpoolV2();
     if(document.documentElement.dataset.theme==='2024-v2'&&theme!=='2024-v2'){clearMV2();mv2Map.prepare();}
     if(bv2.visible()&&theme!=='2025-v2'){
       bv2.clear($('broadcast'));bv2Art.clear($('broadcast'));
     }
     document.documentElement.dataset.theme=theme;
+    if(!reduced){
+      window.ESCLateLinks.prepare(theme);
+      window.ESCModernLinks.prepare(theme);
+    }
+    if(theme!=='2014')window.ESCCopenhagenLink.prepare();
     if(theme==='2014')document.fonts?.load('740 64px LisbonMontserrat').catch(()=>{});
     if(theme==='2015'&&!reduced){
       document.fonts?.load('560 40px LisbonMontserrat').catch(()=>{});
       window.ESCClassicLinks.prepareVienna();
     }else $('viennaLanding').replaceChildren();
-    if(theme==='2022')document.fonts?.load('400 72px TurinSerif').catch(()=>{});
     // Older themes use the main window for the recipient. A modern jury
     // caption instead identifies the delegation that just cast its vote.
     if(rowAwardThemes.has(theme)&&contest&&phase==='jury'){
@@ -131,7 +147,7 @@
       if(contest)bv2Delegation(contest.voters[onAirJury]||contest.voters[0]);
     }
     if(theme==='2024-v2'){
-      if(!isMobile()&&!reduced)mv2Map.preload();
+      if(!reduced)mv2Map.preload();
       $('broadcast').dataset.mv2View=cursor&&phase==='jury'?'board':'overview';
       if(contest)mv2Delegation(contest.voters[onAirJury]||contest.voters[0]);
     }
@@ -149,11 +165,14 @@
     if(contest){clearBroadcastInset();if(!busy){refreshGeometry();layout();}updateProgress();}
     if(theme!=='2024')clearMalmo24();
     syncBackdrop();
-    if(theme==='studio')showStudioBoard();
+    if(usesStudio(theme))showStudioBoard();
+    updateRaceControl();
   }
   let savedTheme='2016';
   try{savedTheme=localStorage.getItem(themeKey)||'2016';}catch{}
-  applyTheme(savedTheme);
+  const launchParams=new URLSearchParams(window.location?.search);
+  const importLink=launchParams.get('import')==='asc';
+  applyTheme(importLink||launchParams.get('theme')==='asc'||launchParams.get('draw')==='asc'?'asc':savedTheme);
   setupThemeLink($('theme').value);
   const ranked = () => engine.rank(contest,scores,{phase:phase === 'jury' ? 'jury' : 'final',previousOrder:order,juryCount});
   const byId = id => contest.contestants.find(c => c.id === id);
@@ -162,7 +181,8 @@
     parent.replaceChildren();
     const img=document.createElement('img');
     img.className=themed?'flag-image':'';img.dataset.country=id;img.alt='';
-    img.src=themed?themedFlagSource(document.documentElement.dataset.theme,id):`flags/${id}.svg`;
+    if (!themed && id.startsWith('us-') && parent.tagName==='TD') img.loading='lazy';
+    img.src=themed?themedFlagSource(document.documentElement.dataset.theme,id):window.ESCFlags.source('flags',id);
     parent.append(img);return img;
   }
   // A video window has room for the entire national flag. Scoreboard plates
@@ -228,7 +248,7 @@
       const total = document.createElement('span'); total.className = 'score-total'; total.textContent = '0';
       const fill = document.createElement('span'); fill.className = 'award-fill';fill.setAttribute('aria-hidden','true');fill.dataset.label=countryLabel(c);fill.dataset.total='0';
       const body = document.createElement('div'); body.className = 'row-body';
-      const inlineFlag=document.createElement('img');inlineFlag.className='row-flag';inlineFlag.src=`flags-2015/${c.id}.svg`;inlineFlag.alt='';
+      const inlineFlag=document.createElement('img');inlineFlag.className='row-flag';inlineFlag.src=themedFlagSource('2015',c.id);inlineFlag.alt='';
       body.append(fill,name,total,inlineFlag);
       const shine = document.createElement('span'); shine.className = 'row-shine';
       const sparks = document.createElement('span'); sparks.className = 'spark-field'; shine.append(sparks);
@@ -295,16 +315,24 @@
     baselBackdrop.sync(document.documentElement.dataset.theme==='2025',reduced);
     if(bv2.visible()&&contest){
       const voter=contest.voters[onAirJury]||contest.voters[0];
-      bv2Art.sync($('broadcast'),voter,'flags/'+voter.id+'.svg',liverpool.countryColours(voter.id),reduced);
+      bv2Art.sync($('broadcast'),voter,window.ESCFlags.source('flags',voter.id),liverpool.countryColours(voter.id),reduced);
     }
     const selected=document.documentElement.dataset.theme,narrow=isNarrow(),speed=Number($('speed').value);
+    // A second video on the Lisbon board can halve Chrome's animation
+    // cadence. Keep the same 25 fps loop on the image decoder instead.
+    const fibres=$('lisbonJuryBackground');
+    if(selected==='2018'&&phase==='jury'&&!narrow&&!reduced){
+      if(!fibres.src)fibres.src='backgrounds/lisbon-2018-jury.webp';
+    }else if(fibres.src)fibres.removeAttribute('src');
     // Carry the settled globe into the public vote, even across a pause.
     if(selected==='2015')window.ESCClassicLinks.syncViennaStudio($('viennaLanding'),narrow||phase!=='jury');
-    for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonJuryBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
+    for(const [id,theme] of [['bv2Hosts','2025-v2'],['mv2Hosts','2024-v2'],['lv2Hosts','2023-v2'],['baselHosts','2025'],['turinBackground','2022'],['turinHosts','2022'],['turinPublicHosts','2022'],['malmoBackground','2013'],['malmoHosts','2013'],['rotterdamHosts','2021'],['rotterdamPublicHosts','2021'],['liverpoolHosts','2023'],['liverpoolPublicHosts','2023'],['telavivBackground','2019'],['telavivHosts','2019'],['telavivPublicHosts','2019'],['kyivBackground','2017'],['kyivHosts','2017'],['kyivPublicHosts','2017'],['lisbonPublicHosts','2018'],['bakuBackground','2012'],['bakuHosts','2012'],['lisbonBackground','2018'],['lisbonHosts','2018'],['copenhagenBackground','2014'],['moscowBackground','2009'],['moscowPublicBackground','2009'],['osloBackground','2010'],['osloHosts','2010'],['dusseldorfBackground','2011'],['dusseldorfHosts','2011'],['viennaBackground','2015'],['viennaHosts','2015'],['stockholmHosts','2016'],['stockholmBackground','2016']]){
       const video=$(id);if(typeof video.play!=='function')continue;
       // Warm the selected theme's local clips before its first cue.
       const preload=selected===theme&&!narrow&&!reduced?'auto':'none';
       if(video.preload!==preload)video.preload=preload;
+      if(id==='turinHosts')window.ESCTurinCountry?.presentHosts?.(video,selected===theme&&phase==='jury'&&!narrow&&!reduced&&
+        ['compact','expanding'].includes($('broadcast').dataset.broadcastView));
       if(selected!==theme&&!rewind&&video.paused)continue;
       const ambient=!id.endsWith('Hosts');
       const rate=ambient?1:speed*(id==='malmoHosts'?malmo.timing.presenterRate:1);
@@ -315,7 +343,7 @@
       let visible=selected===theme&&!narrow;
       if(visible){
         if(ambient){
-          if(id==='moscowBackground'||id==='lisbonJuryBackground')visible=phase==='jury';
+          if(id==='moscowBackground')visible=phase==='jury';
           if(id==='moscowPublicBackground')visible=phase!=='jury';
           if(id==='viennaBackground')visible=!$('viennaLanding').children.length;
         }else if(id.endsWith('PublicHosts')){
@@ -433,20 +461,39 @@
         row.style.setProperty('--lv2-fit',String(liverpoolV2.labelFit(byId(id).name)));
         total.dataset.digits=String(total.textContent.length);
       }
-      if(theme==='2021'){const card=document.createElement('div');card.className='rotterdam-list-card';card.append(badge,total,flagBox,name);row.append(card);}else row.append(badge,total,flagBox,name);
-      if(theme==='2016'){const beam=document.createElement('span');beam.className='row-shine';const sparks=document.createElement('span');sparks.className='spark-field';beam.append(sparks);row.append(beam);}
+      if(theme==='2021'){const card=document.createElement('div');card.className='rotterdam-list-card';card.append(badge,total,flagBox,name);row.append(card);}else if(theme==='2022'){
+        const score=document.createElement('span');score.className='turin-list-score';
+        score.append(badge,total);row.append(score,flagBox,name);
+      }else row.append(badge,total,flagBox,name);
+      if(theme==='2016'){
+        const beam=document.createElement('span');beam.className='row-shine';
+        const sparks=document.createElement('span');sparks.className='spark-field';
+        row.append(beam,sparks);
+      }
       $('broadcastSmall').append(row);broadcastRows.set(id,row);
     });
     if(['2015','2016','2025','2023-v2'].includes(theme)){$('scoreboard').setAttribute('aria-hidden','true');$('scoreboard').inert=true;}
     $('broadcast').dataset.broadcastView='compact';syncBackdrop();
   }
-  async function revealBroadcastSmall(id,amount,clock,token) {
+  async function revealBroadcastSmall(id,clock,token) {
     const row=broadcastRows.get(id);if(!row)return true;
-    row.querySelector('.broadcast-small-total').textContent=String(scores[id]);
-    const result=await Promise.all([clock.animate(row,[{opacity:1,clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:timing.small.fill,easing:'linear'}),sweep(row,clock,timing.small.fill)]);
-    const done=!result.includes(false);
-    if(done&&token===runToken)row.querySelector('.broadcast-small-total').textContent=String(scores[id]);
-    return done&&token===runToken;
+    // The inset holds the post-award number from construction. Don't put
+    // the old score back while the hidden full board finishes counting.
+    const t=timing.small,width=t.listFront.at(-1);
+    const edge=t.listFront.map(x=>({opacity:1,clipPath:'inset(0 '+(1-x/width)*100+'% 0 0)'}));
+    const light=t.listCore.map(x=>({opacity:1,transform:'translate3d('+((x-14)/92*100)+'%,0,0)'}));
+    const result=await Promise.all([
+      clock.animate(row,edge,{duration:t.listFill,easing:'linear'}),
+      clock.animate(row.querySelector('.row-shine'),light,{duration:t.fill,easing:'linear',commitStyles:false}),
+      clock.animate(row.querySelector('.broadcast-small-total'),[
+        {opacity:0},{opacity:0,offset:12/13},{opacity:1}
+      ],{duration:t.fill,easing:'linear'}),
+      particles.play(row.querySelector('.spark-field'),clock,{
+        kind:'stockholmList',seed:id+'-'+cursor,duration:t.listGlitter,sweep:t.listFill,front:t.listFront,
+        scale:$('broadcast').getBoundingClientRect().width/1920
+      })
+    ]);
+    return !result.includes(false)&&token===runToken;
   }
   async function expandBroadcastInset(clock,token) {
     if($('broadcast').dataset.broadcastView!=='compact')return true;
@@ -587,10 +634,10 @@
     if(document.documentElement.dataset.theme==='2023'){tile.style.clipPath='none';tile.style.visibility='hidden';fill.style.clipPath='none';fill.style.visibility='hidden';row.querySelector('.row-body').style.clipPath='none';}else{tile.style.visibility='';fill.style.visibility='';}
     row.style.zIndex='1';
   }
-  function clearAwards() {
+  function clearAwards(ids=rows.keys()) {
     clearJuryReaction();
-    rows.forEach((row,id)=>clearRowAward(id));
-    [...$('pointsTray').children].forEach(c => {c.classList.remove('used','dusseldorf-next','vienna-next');c.style.background='';});
+    for(const id of ids)clearRowAward(id);
+    [...$('pointsTray').children].forEach(c => {c.classList.remove('used','dusseldorf-next','vienna-next','telaviv-draining');c.style.background='';});
   }
   async function retireJuryAwards(clock,token,duration,readingHold=false) {
     const ids=[...active];
@@ -685,7 +732,7 @@
     // The public points square and row sweep enter together, not in series.
     const easing=type==='twelve'&&ballotTheme==='2016'?timing.jury.fillEase:'linear';
     animations.push(clock.animate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:t.fill,easing}));
-    if(document.documentElement.dataset.theme!=='2009')animations.push(sweep(row,clock,t.fill,0,easing));
+    if(document.documentElement.dataset.theme!=='2009'&&!broadcastRows.has(id))animations.push(sweep(row,clock,t.fill,0,easing));
     const results=await Promise.all(animations);
     if(results.includes(false)||token!==runToken)return false;
     // The public wipe is complete. Its rectangular reveal mask must not
@@ -830,13 +877,22 @@
       return moscowReorder(clock,token,null);
     }
     $('broadcast').dataset.moscowView='list';
-    const list=moscowList(awards);$('moscowInset').append(list);
+    // The seven silver bands stay fixed. Only their contents move,
+    // clipped at the top of the panel, with the one-point row leading.
+    const list=moscowList(awards),bands=document.createElement('div');
+    bands.className='moscow-bands';bands.setAttribute('aria-hidden','true');
+    for(const award of awards)bands.append(document.createElement('span'));
+    $('moscowInset').append(bands,list);
     // Construct/lay out the pleats during the reading hold, not during flight.
     const sections=prepareMoscowFold(awards);
     const headers=new Map();
     awards.forEach(([id,p])=>{const pill=moscowPill(p);pill.style.opacity='0';$('moscowHeader').append(pill);headers.set(id,pill);});
-    const contents=[...list.children].map(row=>clock.animate(row,[{opacity:0},{opacity:1}],{duration:moscow.timing.listIn,easing:'linear'}));
-    if((await Promise.all(contents)).includes(false)||token!==runToken)return false;
+    const t=moscow.timing;
+    const entrance=[...bands.children].map((band,i)=>clock.animate(band,[{opacity:0},{opacity:1}],
+      {delay:t.stagger*i,duration:t.bandIn,easing:'linear'}));
+    entrance.push(clock.animate(list,[{transform:'translateY(-100%)'},{transform:'translateY(0)'}],
+      {delay:t.listLead,duration:t.listIn,easing:'linear'}));
+    if((await Promise.all(entrance)).includes(false)||token!==runToken)return false;
     if(!await clock.wait(moscow.timing.listRead)||token!==runToken)return false;
     const labels=new Map([...list.children].map(r=>[r.dataset.country,r.querySelector('.moscow-list-score')]));
     const colours=await Promise.all(awards.flatMap(([id],i)=>{
@@ -891,11 +947,14 @@
     if(!await clock.wait(moscow.timing.smallRead)||token!==runToken)return false;
     return moscowReorder(clock,token,null);
   }
-  async function performMoscow(event,token,clock) {
+  function prepareClassicJury(voter) {
+    phase='jury';clearAwards();setFeatured(voter,'The national jury votes','JURY VOTING');
+    $('countryCaption').textContent=voter.name;
+  }
+  async function performMoscow(event,token,clock,linked) {
     const voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'){
-      phase='jury';clearAwards();clearInset();setFeatured(voter,'The national jury votes','JURY VOTING');
-      $('countryCaption').textContent=voter.name;
+      if(!linked)prepareClassicJury(voter);
       if(!await clock.wait(420)||token!==runToken)return;
       tone('small');if(!await moscowSmall(ballot,clock,token))return;
       setStatus(`${voter.name} · 1–7 points awarded · 8 points next`);return;
@@ -1429,10 +1488,14 @@
   }
 
   function clearOsloInset() {
-    const expanded=$('broadcast').dataset.osloView==='expanding';
+    const view=$('broadcast').dataset.osloView;
     $('broadcast').dataset.osloView='full';$('osloInset').replaceChildren();
-    $('osloHosts').style.opacity='';
-    if(expanded)rows.forEach(row=>{row.style.opacity='';row.querySelector('.row-body').style.transform='';});
+    if(view&&view!=='full'){
+      $('broadcastPanel').querySelector('.oslo-studio-light')?.remove();
+      $('osloHosts').style.opacity='';$('osloHostLabel').style.opacity='';
+      $('countryCaption').style.transform='';$('progressText').style.transform='';$('progressText').style.opacity='';
+    }
+    if(view==='expanding')rows.forEach(row=>{row.style.opacity='';row.querySelector('.row-body').style.transform='';});
     for(const chip of $('pointsTray').children){chip.style.opacity='';chip.style.transform='';}
   }
   function osloLand(id,amount) {
@@ -1440,6 +1503,7 @@
     active.add(id);row.classList.add(amount===12?'twelve':'awarded');
     tile.textContent=amount;tile.dataset.osloHigh=String(amount>=8);
     row.dataset.osloHigh=String(amount>=8);
+    if(amount<8)row.style.zIndex='5';
     tile.style.opacity='1';tile.style.clipPath='none';
     fill.style.clipPath='inset(0)';fill.style.opacity='1';
     scores[id]+=amount;numberTo(id,scores[id]);
@@ -1452,7 +1516,7 @@
     tile.className='flying-tile oslo-disc oslo-flying';tile.dataset.high=String(amount>=8);tile.textContent=amount;
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`,fontSize:`${end.height/box.width*73}cqw`});
     const glow=document.createElement('span');glow.className='oslo-flight-glow';tile.append(glow);$('broadcast').append(tile);
-    const duration=small?oslo.timing.smallFlight:oslo.timing.flight,flare=oslo.glowFrames(amount);
+    const duration=small?(amount<=2?oslo.timing.shortFlight:oslo.timing.smallFlight):oslo.timing.flight,flare=oslo.glowFrames(amount);
     tile.style.opacity='0';glow.style.opacity='0';
     const done=await Promise.all([
       clock.animate(tile,oslo.flightFrames(start,end,box,small).map(frame=>({...frame,opacity:1})),{duration,delay,easing:'linear'}),
@@ -1471,6 +1535,8 @@
     const compact=!isMobile()&&document.documentElement.dataset.theme==='2010',targets=new Map();
     if(compact){
       for(const chip of $('pointsTray').children)chip.style.opacity='0';
+      const light=document.createElement('div');light.className='oslo-studio-light';
+      $('broadcastPanel').append(light);
       $('broadcast').dataset.osloView='intro';syncBackdrop();
       if(!await clock.wait(oslo.timing.intro)||token!==runToken)return false;
       for(const [id,p] of awards){
@@ -1484,14 +1550,25 @@
         content.append(flagBox,name,total);row.append(shade,content,badge);$('osloInset').append(row);targets.set(id,{badge,content});
       }
       $('broadcast').dataset.osloView='plates';
-      const plates=[...$('osloInset').children].map((row,i)=>clock.animate(row,oslo.plateFrames(),{duration:oslo.timing.plate,delay:i*oslo.timing.plateStagger,easing:'ease-out'}));
-      plates.push(clock.animate($('osloHosts'),[{opacity:1},{opacity:0}],{duration:oslo.timing.plate,easing:'linear'}));
-      // The tray is already arriving while the last plates flatten. Queue
-      // both tracks together; hiding it through the plate phase used to flash
-      // the gold discs for a frame and then restart the entire tray.
+      const timing=oslo.timing;
+      const plates=[...$('osloInset').children].flatMap((row,i)=>{
+        // The clock fills forwards only. Keep delayed bands off the host
+        // until their individual reflections arrive.
+        row.style.opacity='0';
+        const options={duration:timing.plate,delay:i*timing.plateStagger,easing:'linear'};
+        return [clock.animate(row,oslo.plateFrames(),options),
+          clock.animate(row.querySelector('.oslo-plate-shade'),[
+            {opacity:0},{opacity:.24,offset:.36},{opacity:0}],options)];
+      });
+      for(const id of ['osloHosts','osloHostLabel'])
+        plates.push(clock.animate($(id),[{opacity:1},{opacity:0}],{duration:timing.hostOut,easing:'linear'}));
+      // The jury is alone in the header until the tray is nearly full.
+      const lift={duration:timing.titleLift,delay:timing.titleStart,easing:'linear'};
+      plates.push(clock.animate($('countryCaption'),[{transform:'translateY(.9375cqw)'},{transform:'none'}],lift),
+        clock.animate($('progressText'),[{opacity:0,transform:'translateY(.9375cqw)'},{opacity:1,transform:'none'}],lift));
       const tray=[...$('pointsTray').children].map((chip,i)=>clock.animate(chip,
-        [{opacity:0,transform:'scale(.55)'},{opacity:1,transform:'scale(1)'}],
-        {duration:oslo.timing.tray,delay:oslo.timing.trayStart+i*oslo.timing.trayStagger,easing:'ease-out'}));
+        [{opacity:0},{opacity:1}],
+        {duration:timing.tray,delay:timing.trayStart+i*timing.trayStagger,easing:'linear'}));
       plates.push(clock.wait(oslo.timing.smallStart));
       if((await Promise.all(plates)).includes(false)||token!==runToken)return false;
       $('broadcast').dataset.osloView='list';syncBackdrop();
@@ -1505,7 +1582,8 @@
         const flight=osloFlight(p,start,end,clock,token,true,()=>{
           badge.style.opacity='1';chip.classList.add('used');osloLand(id,p);
         },delay);
-        const names=clock.animate(content,[{opacity:0},{opacity:1}],{duration:320,delay:delay+160,easing:'linear'});
+        const names=clock.animate(content,[{opacity:0},{opacity:1}],
+          {duration:timing.nameIn,delay:timing.nameStart+(p-1)*timing.nameStagger,easing:'linear'});
         return !(await Promise.all([departure,flight,names])).includes(false)&&token===runToken;
       }));
       if(done.includes(false)||(await Promise.all(tray)).includes(false)||token!==runToken)return false;
@@ -1531,6 +1609,8 @@
         clock.animate(row.querySelector('.oslo-plate-shade'),[{opacity:0},{opacity:.85,offset:.55},{opacity:.95}],options),
         clock.animate(row.querySelector('.oslo-list-content'),[{opacity:1,offset:0},{opacity:.45,offset:.45},{opacity:0,offset:.85},{opacity:0,offset:1}],options)];
     });
+    const light=$('broadcastPanel').querySelector('.oslo-studio-light');
+    if(light)fold.push(clock.animate(light,[{opacity:1},{opacity:0}],{duration:oslo.timing.fold+6*oslo.timing.foldStagger,easing:'linear'}));
     if((await Promise.all(fold)).includes(false)||token!==runToken)return false;
     rows.forEach(row=>{row.style.opacity='0';});
     $('broadcast').dataset.osloView='expanding';
@@ -1543,10 +1623,10 @@
     if((await Promise.all(incoming)).includes(false)||token!==runToken)return false;
     clearOsloInset();return true;
   }
-  async function performOslo(event,token,clock) {
+  async function performOslo(event,token,clock,linked) {
     const voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'){
-      phase='jury';clearAwards();clearInset();setFeatured(voter,'The national jury votes','JURY VOTING');$('countryCaption').textContent=voter.name;
+      if(!linked)prepareClassicJury(voter);
       tone('small');if(!await osloSmall(ballot,clock,token))return;
       setStatus(`${voter.name} · 1–7 points awarded · 8 points next`);return;
     }
@@ -1607,7 +1687,7 @@
     tile.remove();
     return result.every(Boolean)&&token===runToken;
   }
-  async function stagedFlight(id, amount, clock, token, profile) {
+  async function stagedFlight(id, amount, clock, token, profile, delay=0) {
     const chip=$('pointsTray').children[points.indexOf(amount)], row=rows.get(id);
     const insetTarget=!isMobile()?(profile===copenhagen?insetRows.get(id)?.querySelector('.inset-badge'):broadcastRows.get(id)?.querySelector('.broadcast-small-badge')):null;
     const target=insetTarget||row.querySelector('.award-tile'), landed=row.querySelector('.award-tile');
@@ -1618,11 +1698,14 @@
       const {tile,crystal,plan,tracks}=copenhagenGlass(start,end,amount,box);
       const glass=window.ESCCrystal2014;
       const fill=row.querySelector('.award-fill');fill.style.clipPath='inset(0)';fill.style.opacity='0';
+      // The complete flier is discarded on landing. Its individual facets
+      // never need to force style resolution on the live board.
+      const transfer={duration:profile.timing.flight,delay,easing:'linear',commitStyles:false};
       const result=await Promise.all([
-        clock.animate(fill,[{opacity:0},{opacity:1}],{delay:profile.timing.flight-profile.timing.fill,duration:profile.timing.fill,easing:'linear'}),
-        clock.animate(tile,glass.flightFrames(start,end),{duration:profile.timing.flight,easing:'linear'}),
-        clock.animate(crystal,plan.rotation,{duration:profile.timing.flight,easing:'linear'}),
-        ...tracks.map(({element,frames})=>clock.animate(element,frames,{duration:profile.timing.flight,easing:'linear'}))
+        clock.animate(fill,[{opacity:0},{opacity:1}],{delay:delay+profile.timing.flight-profile.timing.fill,duration:profile.timing.fill,easing:'linear'}),
+        clock.animate(tile,glass.flightFrames(start,end),transfer),
+        clock.animate(crystal,plan.rotation,transfer),
+        ...tracks.map(({element,frames})=>clock.animate(element,frames,transfer))
       ]);
       const done=!result.includes(false)&&token===runToken;
       if(done){landed.textContent=amount;landed.style.clipPath='inset(0)';landed.style.opacity='1';}
@@ -1631,50 +1714,72 @@
     // Match Vienna's visible circles, not the rectangular wrappers around them.
     const size=Math.min(end.width,end.height);
     const left=end.left+(end.width-size)/2, top=end.top+(end.height-size)/2;
-    const fromSize=Math.min(start.width,start.height)*.94;
+    const compact=!!insetTarget;
+    const fromSize=compact?size:Math.min(start.width,start.height)*.94;
     const origin=`translate3d(${(start.left+(start.width-size)/2-left)/size*100}%,${(start.top+(start.height-size)/2-top)/size*100}%,0) scale(${fromSize/size})`;
     const tile=document.createElement('div');tile.className='flying-tile vienna-flying';tile.textContent=amount;
+    // The 1 is still above the 2 when it lifts, and the 2 passes over the 3.
+    if(compact)tile.style.zIndex=String(38-amount);
     Object.assign(tile.style,{left:`${(left-box.left)/box.width*100}%`,top:`${(top-box.top)/box.height*100}%`,width:`${size/box.width*100}%`,height:`${size/box.height*100}%`});
     $('broadcast').append(tile);
-    const {flight,twelveFlight,twelveEase}=profile.timing;
+    const {flight,twelveFlight,twelveEase,compactFlight,compactEase}=profile.timing;
     const done=await clock.animate(tile,[{transform:origin},{transform:'translate3d(0,0,0) scale(1)'}],{
-      duration:amount===12?twelveFlight:flight,easing:amount===12?twelveEase:'cubic-bezier(.35,0,.65,1)'
+      delay:compact?delay:0,duration:compact?compactFlight:amount===12?twelveFlight:flight,
+      easing:compact?compactEase:amount===12?twelveEase:'cubic-bezier(.35,0,.65,1)'
     });
     if(done&&token===runToken){landed.textContent=amount;landed.style.clipPath='inset(0)';landed.style.opacity='1';}
     tile.remove();return done&&token===runToken;
   }
-  async function stagedAward(id,amount,clock,token,profile) {
+  async function stagedAward(id,amount,clock,token,profile,delay=0) {
     const row=rows.get(id),fill=row.querySelector('.award-fill'),tile=row.querySelector('.award-tile');
     active.add(id);row.style.zIndex='10';
-    if(!await stagedFlight(id,amount,clock,token,profile))return false;
-    if(token!==runToken)return false;
+    const inset=profile===copenhagen?insetRows.get(id):broadcastRows.get(id);
+    const compact=profile===vienna&&inset&&!reduced&&!isMobile();
+    const before=scores[id];
+    const count=async()=>{
+      if(!compact&&(!await clock.wait(profile.timing.countDelay)||token!==runToken))return false;
+      // One clock for the whole roll. Waiting for each integer in turn
+      // used to push the next rank move late on slower displays.
+      let last=before;
+      return clock.animate(row.querySelector('.score-total'),[{opacity:1},{opacity:1}],{
+        delay:compact?delay+profile.timing.compactCountDelay:0,duration:profile.timing.count,
+        easing:'linear',commitStyles:false,onFrame:elapsed=>{
+          const p=Math.min(1,elapsed/profile.timing.count);
+          const value=before+Math.round(amount*(profile===vienna?p*p*(3-2*p):p));
+          if(value!==last&&token===runToken){last=value;numberTo(id,value);}
+        }
+      });
+    };
+    // The flag and total fade in as the disc approaches. Only the name
+    // rises. Hold the destination disc back until the moving one lands.
+    let opening;
+    if(compact){
+      inset.querySelector('.broadcast-small-total').textContent=String(before);
+      inset.querySelector('.broadcast-small-badge').style.opacity='0';
+      const fade={delay:delay+profile.timing.compactAppear,duration:profile.timing.fill,easing:'cubic-bezier(.33333,0,.66667,1)'};
+      opening=Promise.all([
+        clock.animate(inset,[{opacity:0},{opacity:1}],fade),
+        clock.animate(inset.querySelector('.broadcast-small-name'),[{transform:'translateY(50%)'},{transform:'translateY(0)'}],fade),
+        count()
+      ]);
+    }
+    if(!await stagedFlight(id,amount,clock,token,profile,delay)||token!==runToken)return false;
     row.classList.add(amount===12?'twelve':'awarded','vienna-focus');
     tile.textContent=amount;tile.style.clipPath='inset(0)';tile.style.opacity='1';
-    fill.style.opacity='1';if(profile===copenhagen)fill.style.clipPath='inset(0)';
-    const inset=profile===copenhagen?insetRows.get(id):broadcastRows.get(id);
-    if(profile===vienna&&inset){inset.querySelector('.broadcast-small-total').textContent=String(scores[id]);inset.querySelector('.broadcast-small-badge').style.opacity='1';}
-    // The landed face replaces the flier on the same paint. Wipe only
-    // the rest of the compact row. Starting closed blanks the score.
-    if(inset){
+    fill.style.opacity='1';if(profile===copenhagen||compact)fill.style.clipPath='inset(0)';
+    if(profile===vienna&&inset){
+      if(!compact)inset.querySelector('.broadcast-small-total').textContent=String(before);
+      inset.querySelector('.broadcast-small-badge').style.opacity='1';
+    }
+    // Keep the landed face visible during the Copenhagen wipe.
+    if(inset&&!compact){
       const landed=profile===copenhagen?'inset(0 83.75% 0 0)':'inset(0 91% 0 0)';
       if(!await clock.animate(inset,[{opacity:1,clipPath:landed},{opacity:1,clipPath:'inset(0)'}],{duration:profile.timing.fill,easing:'linear'}))return false;
     }
     if(token!==runToken)return false;
-    const before=scores[id];
-    const count=async()=>{
-      if(!await clock.wait(profile.timing.countDelay)||token!==runToken)return false;
-      // One clock for the whole roll. Waiting for each integer in turn
-      // used to push the next rank move late on slower displays.
-      let last=before;
-      return clock.animate(row.querySelector('.score-total'),[{opacity:1},{opacity:1}],{duration:profile.timing.count,easing:'linear',commitStyles:false,onFrame:elapsed=>{
-        const p=Math.min(1,elapsed/profile.timing.count);
-        const value=before+Math.round(amount*(profile===vienna?p*p*(3-2*p):p));
-        if(value!==last&&token===runToken){last=value;numberTo(id,value);}
-      }});
-    };
-    const revealed=await Promise.all([
+    const revealed=await (opening||Promise.all([
       profile===copenhagen?Promise.resolve(true):clock.animate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:profile.timing.fill,easing:'linear'}),count()
-    ]);
+    ]));
     if(revealed.includes(false)||token!==runToken)return false;
     if(!await clock.wait(profile.timing.read)||token!==runToken)return false;
     scores[id]+=amount;numberTo(id,scores[id]);return true;
@@ -1712,15 +1817,29 @@
       $('countryCaption').textContent=voter.name;
       $('detailLabel').textContent='1–7 POINTS';$('detailText').textContent=`The jury of ${voter.name} has voted.`;
       $('lastAwards').replaceChildren();
-      if(linked&&profile===copenhagen&&!isMobile()){
-        if(!await window.ESCCopenhagenLink.arrive($('broadcast'),$('pointsTray'),clock)||token!==runToken)return;
-      }
+      const studioReturn=linked&&profile===copenhagen&&!isMobile();
+      if(studioReturn&&(!await window.ESCCopenhagenLink.arrive($('broadcast'),$('pointsTray'),clock)||token!==runToken))return;
       // In Vienna the first circle lifts before the hosts finish retracting.
       const arrival=linked&&profile===vienna&&!isMobile()?window.ESCViennaArrival:null;
       const reveal=async()=>{
-        if(!await clock.wait(arrival?arrival.firstFlight:420)||token!==runToken)return false;
+        const ready=studioReturn?window.ESCCopenhagenLink.settleTray($('pointsTray'),clock):clock.wait(arrival?arrival.firstFlight:420);
+        if(!await ready||token!==runToken)return false;
         tone('small');
         const awards=Object.entries(ballot).filter(([,p])=>p<=7).sort((a,b)=>a[1]-b[1]);
+        if(!reduced&&(profile===copenhagen?insetRows.size:broadcastRows.size)){
+          // Sample one cue for the compact paths. If two departures fall
+          // on one refresh, start each at its own elapsed flight time.
+          const starts=profile.timing.insetLaunch??awards.map((_,i)=>i*profile.timing.stagger),flights=[];
+          const played=await clock.animate($('pointsTray'),[],{
+            duration:starts.at(-1),commitStyles:false,onFrame(ms){
+              while(flights.length<awards.length&&starts[flights.length]<=ms){
+                const i=flights.length,[id,p]=awards[i];
+                flights.push(stagedAward(id,p,clock,token,profile,starts[i]-ms));
+              }
+            }
+          });
+          return played&&!(await Promise.all(flights)).includes(false);
+        }
         const result=await Promise.all(awards.map(async([id,p],i)=>{
           if(!await clock.wait(i*profile.timing.stagger)||token!==runToken)return false;
           return stagedAward(id,p,clock,token,profile);
@@ -1796,7 +1915,7 @@
       clock.animate(surface,[start,{transform:lisbon.clippedTransform(100,'y')}],{duration,delay,easing:'cubic-bezier(.42,0,.58,1)'})
     ])).every(Boolean);
   }
-  async function lisbonListIn(row,index,clock,token) {
+  async function lisbonListIn(row,index,clock,token,riseY,scale) {
     const t=lisbon.timing,badge=row.querySelector('.broadcast-small-badge');
     const face=document.createElement('div');face.className='lisbon-list-face';
     const name=row.querySelector('.broadcast-small-name'),total=row.querySelector('.broadcast-small-total');
@@ -1806,26 +1925,27 @@
     const ink=document.createElement('span');ink.className='lisbon-point-ink';ink.dataset.points=badge.textContent;
     mint.setAttribute('aria-hidden','true');mint.append(ink);
     const trail=document.createElement('span');trail.className='lisbon-list-trail';badge.replaceChildren(base,mint,trail);
-    const x=lisbon.trayOffset(index),delay=index*t.listStagger,frames=lisbon.listFrames(x),[mask,surface]=lisbonSurface(face);
-    const badgeBox=badge.getBoundingClientRect(),riseY=Math.max(0,($('pointsTray').getBoundingClientRect().top-badgeBox.top)/badgeBox.height*100);
+    const x=lisbon.trayOffset(index),delay=index*t.trayStagger,frames=lisbon.listFrames(x),[mask,surface]=lisbonSurface(face);
     row.style.opacity='1';badge.style.opacity='1';badge.style.transform=`translate3d(${x}%,${riseY}%,0)`;
     face.style.transform=frames.face[0].transform;mask.style.transform=frames.mask[0].transform;
     surface.style.transform=frames.surface[0].transform;mint.style.transform=frames.mintMask[0].transform;ink.style.transform=frames.mintInk[0].transform;
     // Counter the badge's rise and sideways motion: sparks are left behind,
     // rather than dragging a rigid picture along underneath the tile.
-    const anchor=time=>time<t.rise?[x,riseY*(1-particles.easing(time/t.rise,t.riseEase))/3.8]:
-      time<t.rise+t.tileRead?[x,0]:particles.translateAt(frames.badge,(time-t.rise-t.tileRead)/t.listIn);
-    const dust=particles.play(trail,clock,{kind:'rise',seed:`${row.dataset.country}-${cursor}-${index}`,duration:t.rise+t.tileRead+320,
-      emission:t.rise,delay,anchor,scale:$('broadcast').getBoundingClientRect().width/1920});
-    const rise=await clock.animate(badge,lisbon.riseFrames(x,riseY,true),{duration:t.rise,delay,easing:t.riseEase});
-    if(!rise||token!==runToken)return false;
-    if(!await clock.wait(t.tileRead)||token!==runToken)return false;
-    const layers=[[badge,'badge'],[face,'face'],[mask,'mask'],[surface,'surface'],[mint,'mintMask'],[ink,'mintInk']];
+    const flight=lisbon.trayFrames(x,riseY,frames.badge),duration=t.trayRise+t.listIn;
+    const anchor=time=>{
+      const [dx,dy]=particles.translateAt(flight,time/duration);
+      return [dx,dy/3.8];
+    };
+    const dust=particles.play(trail,clock,{kind:'rise',seed:`${row.dataset.country}-${cursor}-${index}`,duration:t.trayRise+320,
+      emission:t.trayRise,delay,anchor,scale});
+    const layers=[[face,'face'],[mask,'mask'],[surface,'surface'],[mint,'mintMask'],[ink,'mintInk']];
     const expand=await Promise.all([
-      ...layers.map(([el,key])=>clock.animate(el,frames[key],{duration:t.listIn,easing:'linear'})),
+      clock.animate(badge,flight,{duration,delay,easing:'linear'}),
+      ...layers.map(([el,key])=>clock.animate(el,frames[key],{duration:t.listIn,delay:delay+t.trayRise,easing:'linear'})),
       dust
     ]);
     if(!expand.every(Boolean)||token!==runToken)return false;
+    badge.style.transform='';
     for(const [element] of layers)element.style.transform='';
     return true;
   }
@@ -1953,7 +2073,7 @@
     if(done&&token===runToken){const badge=row.querySelector('.award-tile');badge.textContent='12';badge.style.clipPath='inset(0)';row.classList.add('twelve','lisbon-twelve-reveal');active.add(id);}
     tile.remove();return done&&token===runToken;
   }
-  async function performLisbon(event,token,clock) {
+  async function performLisbon(event,token,clock,linked) {
     const t=lisbon.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'){
       clearAwards();phase='jury';buildBroadcastInset(ballot,'2018');
@@ -1961,9 +2081,17 @@
       setFeatured(voter,'The national jury votes','JURY VOTING');$('countryCaption').textContent=voter.name;
       $('detailLabel').textContent='1–8 AND 10 POINTS';$('detailText').textContent=`The jury of ${voter.name} has voted.`;
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
-      if(!await clock.wait(t.intro)||token!==runToken)return;
-      const opening=[...broadcastRows.values()].map((row,i)=>lisbonListIn(row,i,clock,token));
+      if(!await clock.wait(linked?t.linkedIntro:t.intro)||token!==runToken)return;
+      // Read the nine launch positions together, before installing any
+      // masks or particle layers that would invalidate layout.
+      const trayY=$('pointsTray').getBoundingClientRect().top,scale=$('broadcast').getBoundingClientRect().width/1920;
+      const plates=[...broadcastRows.values()].map(row=>{
+        const {top,height}=row.querySelector('.broadcast-small-badge').getBoundingClientRect();
+        return {row,rise:height?Math.max(0,(trayY-top)/height*100):0};
+      });
+      const opening=plates.map(({row,rise},i)=>lisbonListIn(row,i,clock,token,rise,scale));
       if((await Promise.all(opening)).includes(false)||token!==runToken)return;
+      if((!reduced&&!await clock.wait(t.countDelay))||token!==runToken)return;
       tone('small');
       // The compact list counts from the existing total. Canonical scores
       // commit once; rebuilding the full board cannot add the ballot twice.
@@ -2068,33 +2196,46 @@
     Object.assign(tile.style,{left:`${(end.left-box.left)/box.width*100}%`,top:`${(end.top-box.top)/box.height*100}%`,width:`${end.width/box.width*100}%`,height:`${end.height/box.height*100}%`});
     $('broadcast').append(tile);const done=await clock.animate(tile,kyiv.flightFrames(start,end),{duration,easing:kyiv.timing.flightEase});tile.remove();return done&&token===runToken;
   }
-  async function kyivListIn(id,amount,index,clock,token) {
-    const t=kyiv.timing,row=broadcastRows.get(id);if(!row)return true;
-    const badge=row.querySelector('.broadcast-small-badge'),chip=$('pointsTray').children[points.indexOf(amount)];
-    const face=document.createElement('div');face.className='kyiv-list-face';face.append(row.querySelector('.broadcast-small-name'));
-    row.replaceChildren();row.append(face,badge);row.style.opacity='1';badge.style.opacity='0';
-    const [mask,ink]=lisbonSurface(face);mask.style.transform=lisbon.clippedTransform(-100);ink.style.transform=lisbon.clippedTransform(100);
-    if(!await clock.wait(index*t.stagger)||token!==runToken)return false;
-    if(broadcastRows.get(id)!==row)return true;
-    const start=chip.getBoundingClientRect(),end=badge.getBoundingClientRect();
-    if(!start.width||!end.width)return true;
-    const faceShift=(start.left-end.left)/face.getBoundingClientRect().width*100;
-    const flight=kyiv.openingFrames(start,end);
-    // Keep one mounted point box through the rise and sideways leg, avoiding
-    // a compositor/DOM swap (and a frame-sized hitch) at the diagonal corner.
-    badge.classList.add('kyiv-flying');badge.style.transform=flight[0].transform;
-    face.style.transform=kyiv.sideFrames(faceShift)[0].transform;
-    badge.style.opacity='1';chip.classList.add('used');
-    const duration=t.listIn,delay=t.smallFlight;
-    const result=await Promise.all([
-      clock.animate(badge,flight,{duration:delay+duration,easing:'linear'}),
-      clock.animate(face,kyiv.sideFrames(faceShift),{duration,delay,easing:t.easing}),
-      clock.animate(mask,[{transform:lisbon.clippedTransform(-100)},{transform:'translate3d(0,0,0)'}],{duration,delay,easing:t.easing}),
-      clock.animate(ink,[{transform:lisbon.clippedTransform(100)},{transform:'translate3d(0,0,0)'}],{duration,delay,easing:t.easing})
-    ]);
-    if(result.includes(false)||token!==runToken)return false;
-    badge.classList.remove('kyiv-flying');
-    for(const element of [badge,face,mask,ink])element.style.transform='';
+  async function kyivListIn(awards,clock,token) {
+    const t=kyiv.timing,boxes=[];
+    for(const [id,amount] of awards){
+      const row=broadcastRows.get(id);if(!row)continue;
+      const badge=row.querySelector('.broadcast-small-badge'),chip=$('pointsTray').children[points.indexOf(amount)];
+      const face=document.createElement('div');face.className='kyiv-list-face';face.append(row.querySelector('.broadcast-small-name'));
+      row.replaceChildren(face,badge);
+      const [mask,ink]=lisbonSurface(face);
+      boxes.push({row,badge,chip,face,mask,ink});
+    }
+    // Read the entire tray in one layout. Starting nine timers on separate
+    // refresh frames drifts visibly at high speed and on 60 Hz screens.
+    const poses=boxes.map(({chip,badge,face})=>{
+      const start=chip.getBoundingClientRect(),end=badge.getBoundingClientRect(),width=face.getBoundingClientRect().width;
+      if(!start.width||!end.width||!width)return null;
+      return {flight:kyiv.openingFrames(start,end),slide:kyiv.sideFrames((start.left-end.left)/width*100)};
+    });
+    const moves=[];
+    boxes.forEach(({row,badge,chip,face,mask,ink},i)=>{
+      if(!poses[i])return;
+      const {flight,slide}=poses[i],start=i*t.stagger;
+      const lateral={duration:t.listIn,delay:start+t.smallFlight,easing:t.easing,commitStyles:false};
+      // Keep the same mounted box at the corner. The face has a separate
+      // counter-mask so its lettering never scales with the badge.
+      badge.classList.add('kyiv-flying');badge.style.transform=flight[0].transform;
+      face.style.transform=slide[0].transform;
+      mask.style.transform=lisbon.clippedTransform(-100);ink.style.transform=lisbon.clippedTransform(100);
+      row.style.opacity='1';chip.classList.add('used');
+      moves.push(
+        clock.animate(badge,flight,{delay:start,duration:t.smallFlight+t.listIn,easing:'linear',commitStyles:false}),
+        clock.animate(face,slide,lateral),
+        clock.animate(mask,[{transform:mask.style.transform},{transform:'translate3d(0,0,0)'}],lateral),
+        clock.animate(ink,[{transform:ink.style.transform},{transform:'translate3d(0,0,0)'}],lateral)
+      );
+    });
+    if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
+    for(const {badge,face,mask,ink} of boxes){
+      badge.classList.remove('kyiv-flying');
+      for(const element of [badge,face,mask,ink])element.style.transform='';
+    }
     return true;
   }
 
@@ -2152,15 +2293,19 @@
     if(result.includes(false)||token!==runToken)return false;
     tile.style.clipPath='inset(0 100% 0 0)';tile.style.transform='';tile.textContent='';return true;
   }
-  async function performKyiv(event,token,clock) {
+  async function performKyiv(event,token,clock,linked) {
     const t=kyiv.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
-        phase='jury';clearAwards();setFeatured(voter,'Kyiv 2017 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
+        // The preceding twelve already retired its markers. A linked
+        // handoff needs the tray reset, not a restyle of the entire roster.
+        phase='jury';clearAwards(linked?active:undefined);setFeatured(voter,'Kyiv 2017 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
         $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2017');tone('small');
-        if(!await clock.wait(t.intro)||token!==runToken)return;
-        if((await Promise.all(awards.map(([id,p],i)=>kyivListIn(id,p,i,clock,token)))).includes(false)||token!==runToken)return;
+        // The wipe starts over the parked tray. Only the linked desktop
+        // shot has the full 39-frame lead-in before the first departure.
+        if(!await clock.wait(linked&&broadcastRows.size?t.linkedIntro:t.intro)||token!==runToken)return;
+        if(!await kyivListIn(awards,clock,token))return;
         for(const [id,p] of awards){const row=rows.get(id),tile=row.querySelector('.award-tile');active.add(id);row.classList.add('awarded');row.querySelector('.award-fill').style.clipPath='inset(0)';row.querySelector('.flag-image').style.opacity='0';tile.textContent=p;tile.style.clipPath='inset(0)';$('pointsTray').children[points.indexOf(p)].classList.add('used');}
         if(!await clock.wait(t.listRead)||token!==runToken)return;
         if($('broadcast').dataset.broadcastView==='compact'){
@@ -2239,12 +2384,15 @@
   }
   async function turinEnter(row,id,clock,token,duration,delay=0,size) {
     const parts=turinWave(row,id,false,size);row.classList.add('turin-entering');row.style.clipPath='inset(0 100% 0 0)';row.style.opacity='1';
+    const list=row.classList.contains('broadcast-small-row');
+    const options={duration,delay,easing:'linear'};
+    const ink=list?[turinAnimate(clock,row.querySelector('.broadcast-small-name'),turin.listNameFrames(),options)]
+      :['.country-name','.score-total','.award-tile'].map(selector=>{
+        const node=row.querySelector(selector);return node&&node.textContent?turinAnimate(clock,node,turin.entryInkFrames(selector==='.country-name'),options):true;
+      });
     const results=await Promise.all([
-      turinAnimate(clock,row,turin.entryFrames(),{duration,delay,easing:'linear'}),
-      ...turinWaveTasks(parts,clock,duration,delay),
-      ...['.country-name','.broadcast-small-name','.score-total','.broadcast-small-total','.award-tile','.broadcast-small-badge'].map(selector=>{
-        const ink=row.querySelector(selector);return ink&&ink.textContent?turinAnimate(clock,ink,turin.entryInkFrames(selector.includes('name')),{duration,delay,easing:'linear'}):true;
-      })
+      turinAnimate(clock,row,list?turin.listRowFrames():turin.entryFrames(),options),
+      ...turinWaveTasks(parts,clock,duration,delay),...ink
     ]);
     parts.window.remove();if(results.includes(false)||token!==runToken)return false;
     row.style.clipPath='inset(0)';row.classList.remove('turin-entering');
@@ -2253,6 +2401,7 @@
   }
   function prepareTurinCountry() {
     if(turinCountryMedia)return turinCountryMedia;
+    document.fonts?.load('400 100px TurinSerif').catch(()=>{});
     const video=document.createElement('video');video.className='turin-country-video';video.src='backgrounds/turin-2022-country-linear.mp4';video.poster='backgrounds/turin-2022-country.jpg';video.muted=true;video.loop=false;video.playsInline=true;video.preload='auto';
     const canvas=document.createElement('canvas');canvas.className='turin-country-colour';canvas.setAttribute('aria-hidden','true');
     turinCountryMedia={video,renderer:window.ESCTurinCountry?.create(canvas)};return turinCountryMedia;
@@ -2274,14 +2423,26 @@
     const link=document.createElement('div');link.className='jury-link turin-country-link';link.setAttribute('aria-hidden','true');
     const stage=document.createElement('div');stage.className='turin-country-transition';
     const mesh=document.createElement('div');mesh.className='turin-country-mesh';
-    const {video,renderer}=prepareTurinCountry();video.currentTime=0;mesh.append(video);
+    const media=prepareTurinCountry(),video=media.video;
+    // The loop is the Netherlands' own call. Leave its light channels intact.
+    const renderer=voter.id==='nl'?null:media.renderer;
+    const colours=liverpool.countryColours(voter.id);
+    mesh.style.setProperty('--turin-west',colours.at(-1));
+    mesh.style.setProperty('--turin-east',colours[0]);
+    video.currentTime=0;mesh.append(video);
     if(renderer)mesh.append(renderer.canvas);
     const ring=document.createElement('div');ring.className='turin-country-ring';
     const disc=document.createElement('div');disc.className='turin-country-disc';disc.textContent=voter.name;
-    disc.style.fontSize=linkTypeSize(voter.name,'400 100px TurinSerif,Georgia,serif',4.35,27.6)+'cqw';
-    stage.append(mesh);link.append(stage,ring,disc);$('broadcast').append(link);
-    const bounds=link.getBoundingClientRect();
-    renderer?.start(video,liverpool.countryColours(voter.id),bounds.width,bounds.height,window.devicePixelRatio||1);
+    const titleScale=linkTypeSize(voter.name,'400 100px TurinSerif,Georgia,serif',5.4,27.6)/100;
+    // Compound territory names would otherwise shrink to 8 px on a phone.
+    const multiline=titleScale<.026&&voter.name.includes(' ');
+    if(multiline)disc.classList.add('turin-country-wrap');
+    disc.style.fontSize='calc('+(multiline ? .031 : titleScale)+' * var(--wire-width,100cqw))';
+    const echo=document.createElement('div');echo.className='turin-country-ring turin-country-echo';
+    stage.append(mesh);link.append(stage,ring,echo,disc);$('broadcast').append(link);
+    const bounds=mesh.getBoundingClientRect();
+    renderer?.start(video,colours,bounds.width,bounds.height,window.devicePixelRatio||1);
+    const grains=multiline?null:window.ESCTurinCountry?.titleGrains?.(disc,titleScale);
     syncTurinCountryMedia();setStatus(voter.name+' · Next national jury');
     const run=(node,keys,duration,delay=0)=>turinAnimate(clock,node,keys,{duration,delay,easing:'linear'});
     let list;
@@ -2290,12 +2451,12 @@
       if(!await clock.wait(t.stingRead)||token!==runToken)return false;
       handoff();
       list=openList(t.stingList);
-      const clear=await Promise.all([run(ring,frames.ring,t.stingOut),
-        run(stage,turin.apertureFrames(),t.stingOut-120,120)]);
-      return !clear.includes(false);
+      return run(stage,frames.open,t.stingOut);
     }
     try{
-      const complete=await Promise.all([open(),run(mesh,frames.mesh,frames.duration),run(disc,frames.title,frames.duration)]);
+      const complete=await Promise.all([open(),run(mesh,frames.mesh,frames.duration),
+        run(ring,frames.ring,frames.duration),run(echo,frames.echo,frames.duration),
+        turinAnimate(clock,disc,grains?frames.clearTitle:frames.title,{duration:frames.duration,easing:'linear',onFrame:grains})]);
       // Dispose the media as the iris clears, while the incoming list
       // continues. Returning the promise runs finally before its settlement.
       return !complete.includes(false)&&token===runToken&&list;
@@ -2356,8 +2517,16 @@
           if(!await clock.wait(delay)||token!==runToken)return false;
           tone('small');
           const sizes=awards.map(([id])=>{const row=broadcastRows.get(id);return row?turinWaveSize(row):null;});
+          const plate=turin.listScoreFrames();
           const results=await Promise.all(awards.map(async([id,p],i)=>{
-            const row=broadcastRows.get(id);if(row&&!await turinEnter(row,id,clock,token,t.listIn,(i%5)*t.listStagger,sizes[i]))return false;
+            const row=broadcastRows.get(id);
+            if(row){
+              const done=await Promise.all([
+                turinEnter(row,id,clock,token,t.listIn,i*t.listStagger,sizes[i]),
+                turinAnimate(clock,row.querySelector('.turin-list-score'),plate,{duration:t.listSlide,delay:t.listScores,easing:'linear'})
+              ]);
+              if(done.includes(false)||token!==runToken)return false;
+            }
             $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
           }));
           return !results.includes(false)&&token===runToken;
@@ -2848,6 +3017,24 @@
     if((await Promise.all(moves)).includes(false)||token!==runToken)return false;
     order=next;layout();return true;
   }
+  function rotterdamArrival(clock) {
+    const tracks=rotterdam.arrival,caption=$('countryCaption'),tray=$('pointsTray');
+    const name=document.createElement('span'),twelve=tray.lastElementChild;
+    name.textContent=caption.textContent;caption.replaceChildren(name);
+    const value=document.createElement('span');
+    value.textContent=twelve.textContent;twelve.replaceChildren(value);
+    const animate=(node,track)=>rotterdamAnimate(clock,node,track.frames,{duration:track.duration,easing:'linear'});
+    return Promise.all([
+      animate($('rotterdamHostWindow'),tracks.host),animate($('countryCard'),tracks.caller),
+      animate(caption,tracks.footer),animate(name,tracks.name),animate($('progressText'),tracks.counter),
+      animate(tray,tracks.footer),
+      animate(twelve,tracks.highlight),animate(value,tracks.numbers[0]),
+      ...Array.from(tray.children).slice(0,-1).map((chip,i)=>animate(chip,tracks.numbers[points.length-1-i]))
+    ]).then(results=>!results.includes(false)).finally(()=>{
+      if(twelve.lastElementChild===value)twelve.textContent=value.textContent;
+      if(caption.lastElementChild===name)caption.textContent=name.textContent;
+    });
+  }
   async function rotterdamCountry(voter,clock,token,handoff) {
     if(reduced||document.documentElement.dataset.theme!=='2021'){
       handoff();return true;
@@ -2864,7 +3051,7 @@
     title.textContent=voter.name;
     title.style.fontSize=linkTypeSize(voter.name,'600 100px RotterdamGotham,RotterdamPortable,Arial',7.55,76,-.021)+'cqw';
     stage.append(matte);
-    const tasks=[[matte,field]];
+    const tasks=[[matte,field],[title,rotterdam.countryTitleFrames()]];
     const add=(parent,{colour,frames,overlap})=>{
       const plane=document.createElement('i');plane.className='rotterdam-sting-'+colour;
       if(overlap)plane.style.translate='-.8px 0';
@@ -2886,13 +3073,14 @@
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
       if(event.type==='jury-small'){
-        let closingFold;
+        let closingFold,arrival;
         const handoff=()=>{
           if(event.index){onAirJury=event.index;clearInset(true);updateProgress();}
           closingFold=rotterdamFold(clock,token,true);
           phase='jury';clearAwards();setFeatured(voter,'Rotterdam 2021 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
           $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2021');
           $('rotterdamHostWindow').style.clipPath='';$('broadcastSmall').style.clipPath='';
+          if(event.index&&!reduced&&$('broadcast').dataset.broadcastView==='compact')arrival=rotterdamArrival(clock);
         };
         if(event.index){
           if(!await rotterdamCountry(voter,clock,token,handoff))return;
@@ -2905,7 +3093,7 @@
           $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
         }))).includes(false)||token!==runToken)return;
         if(!await clock.wait(t.listRead)||token!==runToken)return;
-        if(!await closingFold||token!==runToken)return;
+        if(!await closingFold||(arrival&&!await arrival)||token!==runToken)return;
         if($('broadcast').dataset.broadcastView==='compact'){
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
@@ -3075,6 +3263,45 @@
     if(out||!done||token!==runToken)layers.forEach(layer=>layer.remove());
     return done&&token===runToken;
   }
+  // KAN first lowers the point and name into an empty slot. The blue
+  // backing travels separately, followed by the total through the top edge.
+  async function telavivListIn(row,index,clock,token) {
+    const t=telaviv.timing,delay=telaviv.compactDelay(index);
+    const badge=row.querySelector('.broadcast-small-badge'),name=row.querySelector('.broadcast-small-name');
+    const total=row.querySelector('.broadcast-small-total');
+    const fill=document.createElement('span');fill.className='telaviv-trail telaviv-list-fill';
+    const label=document.createElement('span');label.className='telaviv-list-label';
+    label.append(badge,name);row.replaceChildren(fill,label,total);
+    const above=lisbon.clippedTransform(-100,'y'),zero='translate3d(0,0,0)';
+    label.style.transform=total.style.transform=above;
+    fill.style.transform='scaleX(0)';row.style.opacity='1';
+    const drop=[{transform:above},{transform:zero}];
+    const results=await Promise.all([
+      clock.animate(label,drop,{duration:t.listIn,delay,easing:'cubic-bezier(.31,.06,.62,1)'}),
+      clock.animate(fill,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
+        {duration:t.plateIn,delay:delay+t.plateDelay,easing:'cubic-bezier(.23,.48,.57,1)'}),
+      clock.animate(total,drop,{duration:t.totalIn,delay:delay+t.totalDelay,easing:'cubic-bezier(.22,0,.42,1)'})
+    ]);
+    return results.every(Boolean)&&token===runToken;
+  }
+  async function telavivRail(awards,clock,token) {
+    const t=telaviv.timing,tiles=awards.map(([,p])=>$('pointsTray').children[points.indexOf(p)]);
+    // The whole blue rail drains together. Keep each numeral full size.
+    if(broadcastRows.size&&!reduced){
+      for(const tile of tiles)tile.classList.add('telaviv-draining');
+      const done=await Promise.all(tiles.map(tile=>clock.animate(tile,[
+        {backgroundSize:'100% 100%',color:'#fff',opacity:1},
+        {backgroundSize:'100% .43cqw',color:'#1788cb',opacity:.84}
+      ],{duration:t.railOut,delay:t.railDelay,easing:'cubic-bezier(.2,.62,.45,1)',commitStyles:false})));
+      if(token!==runToken||done.includes(false))return false;
+      for(const tile of tiles){
+        tile.classList.remove('telaviv-draining');
+        tile.style.backgroundSize='';tile.style.color='';tile.style.opacity='';
+      }
+    }
+    for(const tile of tiles)tile.classList.add('used');
+    return true;
+  }
   async function performTelAviv(event,token,clock) {
     const t=telaviv.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'||event.type==='jury-board'){
@@ -3083,11 +3310,9 @@
         phase='jury';clearAwards();setFeatured(voter,'Tel Aviv 2019 theme',(contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY'));
         $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2019');
         if(!await clock.wait(t.intro)||token!==runToken)return;tone('small');
-        if((await Promise.all(awards.map(async([id,p],i)=>{
-          const list=broadcastRows.get(id);
-          if(list){list.querySelector('.broadcast-small-total').textContent=scores[id]+p;if(!await telavivWipe(list,clock,token,t.listIn,telaviv.compactDelay(i)))return false;}
-          $('pointsTray').children[points.indexOf(p)].classList.add('used');return true;
-        }))).includes(false)||token!==runToken)return;
+        const opening=[...broadcastRows.values()].map((row,i)=>telavivListIn(row,i,clock,token));
+        opening.push(telavivRail(awards,clock,token));
+        if((await Promise.all(opening)).includes(false)||token!==runToken)return;
         if(!await clock.wait(t.listRead)||token!==runToken)return;
         if($('broadcast').dataset.broadcastView==='compact'){
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
@@ -3341,23 +3566,29 @@
     return camera;
   }
   function v2Map(voter,clock,camera) {
-    const geo=window.ESCLiverpoolV2Geography;
     if(!camera||isMobile()||!v2Visible())return Promise.resolve(true);
     const plane=$('lv2MapPlane'),dot=$('lv2MapDot'),label=$('lv2Location');
     $('lv2MapBackground').style.opacity='1';$('lv2MapBackground').style.clipPath='inset(0)';
-    plane.style.transform='translate3d(0,0,0) scale(1)';
+    const path=liverpoolV2.mapFrames(camera);
+    plane.style.transform=path[0].transform;
     dot.style.left=`${camera.initialMarker[0]/19.2}%`;dot.style.top=`${camera.initialMarker[1]/10.8}%`;
     dot.style.width=dot.style.height=`${1.2/camera.planeEnd.scale}cqw`;dot.style.opacity='0';
     dot.dataset.longitude=String(camera.location[0]);dot.dataset.latitude=String(camera.location[1]);
-    label.textContent=geo.cities[voter.id] || voter.name;label.style.left=`${(camera.marker[0]+42)/19.2}%`;label.style.top=`${camera.marker[1]/10.8}%`;
+    label.textContent=window.ESCLiverpoolV2Geography.cities[voter.id] || voter.name;label.style.left=`${(camera.marker[0]+liverpoolV2.cityGap)/19.2}%`;label.style.top=`${camera.marker[1]/10.8}%`;
     label.style.fontSize=liverpoolV2.locationSize(label.textContent,camera.marker[0])+'cqw';
-    if(reduced){plane.style.transform=geo.transform(camera.planeEnd);dot.style.opacity='1';return Promise.resolve(true);}
-    return clock.animate(plane,[{transform:'translate3d(0,0,0) scale(1)'},{transform:geo.transform(camera.planeEnd)}],{duration:liverpoolV2.timing.map,easing:'cubic-bezier(.2,0,.25,1)',commitStyles:false});
+    if(reduced){plane.style.transform=path.at(-1).transform;dot.style.opacity='1';return Promise.resolve(true);}
+    // f709. The beacon starts while the final total is still resolving.
+    const dotFrames=[0,.09,.24,.4,.57,.71,.85,.92,.98,1].map(scale=>({
+      transform:'translate(-50%,-50%) scale('+scale+')',opacity:1
+    }));
+    return Promise.all([
+      clock.animate(plane,path,{duration:liverpoolV2.timing.map,easing:'linear',commitStyles:false}),
+      clock.animate(dot,dotFrames,{delay:83000/30,duration:300,easing:'linear',commitStyles:false})
+    ]).then(done=>!done.includes(false));
   }
   async function v2Country(voter,colours,clock,token,opening) {
     if(!v2Visible()||isMobile()||reduced)return opening();
     const stage=document.createElement('div');stage.className='lv2-country-transition';stage.setAttribute('aria-hidden','true');
-    const veil=document.createElement('div');veil.className='lv2-country-veil';
     const field=document.createElement('canvas');field.className='lv2-country-field';
     const layers=liverpoolV2.countryLayers(colours);
     // Bound the full-screen hearts' fill cost on high-DPI displays.
@@ -3369,11 +3600,10 @@
     const ink=document.createElement('span');ink.textContent=voter.name;
     const face=document.createElement('span');face.className='lv2-country-title-face';face.textContent=voter.name;
     const plate=document.createElement('i');plate.className='lv2-country-plate';
-    title.append(plate,ink,face);stage.append(veil,field,title);$('broadcast').append(stage);
+    title.append(plate,ink,face);stage.append(field,title);$('broadcast').append(stage);
     const t=liverpoolV2.timing,f=liverpoolV2.countryFrames();
     const options={duration:t.country,easing:'linear',commitStyles:false};
     const paint=Promise.all([
-      clock.animate(veil,f.veil,options),
       clock.animate(field,[{opacity:1},{opacity:1}],{...options,duration:2500,
         onFrame:ms=>liverpoolV2.paintCountry(ctx,field.width,field.height,layers,ms)}),
       clock.animate(title,f.title,options),
@@ -3442,15 +3672,11 @@
     label.replaceChildren(...layers);
     // The city appears in three passes. The first two have trailing masks.
     const city=(starts,ends)=>starts.map((x,i)=>({clipPath:'inset(0 '+(100-ends[i])+'% 0 '+x+'%)'}));
-    const dotFrames=[0,.09,.24,.4,.57,.71,.85,.92,.98,1].map(scale=>({
-      transform:'translate(-50%,-50%) scale('+scale+')',opacity:1
-    }));
     const pass=frames.blue.concat(frames.clear.slice(1));
     $('broadcast').dataset.v2Media='true';
     try{
       const moves=[
-        run(dot,dotFrames,0,9),
-        run(ring,[{opacity:0,transform:'scale(.8)'},{offset:.32,opacity:.8,transform:'scale(1.4)'},{opacity:0,transform:'scale(2.8)'}],8,21),
+        run(ring,[{opacity:0,transform:'scale(.8)'},{offset:.32,opacity:.8,transform:'scale(1.4)'},{opacity:0,transform:'scale(2.8)'}],6,21),
         run(layers[0],city([0,0,0,0,0,0,40,75,82,88,92,95,97,99,100],[0,2,40,78,86,92,96,98,100,100,100,100,100,100,100]),11,14),
         run(layers[1],city([0,0,0,0,0,4,42,80,91,96,100],[0,3,42,80,90,94,97,100,100,100,100]),19,10),
         run(layers[2],city([0,0,0,0,0,0,0,0],[0,2,10,48,85,94,99,100]),22,7),
@@ -3742,7 +3968,7 @@
     juryCount++;
     return v2Reorder(clock,token,id);
   }
-  async function performLiverpoolV2(event,token,clock) {
+  async function performLiverpoolV2(event,token,clock,linked) {
     const t=liverpoolV2.timing,voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     // The concept uses its own ink for the German handoff (f605).
     const colours=voter.id==='de'?['#e1da29','#b01b19','#000']:liverpool.countryColours(voter.id);
@@ -3755,15 +3981,17 @@
           onAirJury=event.index;clearInset();clearAwards();$('broadcast').dataset.v2Overview='false';phase='jury';setFeatured(voter,'Liverpool 2023 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
           $('countryCaption').textContent=voter.name;buildBroadcastInset(ballot,'2023-v2');$('broadcast').dataset.v2Media=String(isMobile()||reduced);updateProgress();tone('small');
           const mapFlight=v2Map(voter,clock,camera);
-          if(!await clock.wait(t.intro)||token!==runToken)return false;
+          // Tie the first sweep to the mask clock, including pause and rate changes.
+          const lead=isMobile()||reduced ? clock.wait(t.readLead) :
+            clock.animate($('lv2MapBackground'),[],{duration:t.intro,commitStyles:false});
+          if(!await lead||token!==runToken)return false;
           if((await Promise.all(awards.map(([id],i)=>broadcastRows.has(id)?v2ListIn(broadcastRows.get(id),clock,token,liverpoolV2.listDelay(i),colours):Promise.resolve(true)))).includes(false))return false;
           if(!isMobile()&&!reduced&&v2Visible()&&$('broadcast').dataset.broadcastView==='compact'){
-            if(!await mapFlight||token!==runToken)return false;
-            if(!await v2MediaIn(clock,token))return false;
+            if((await Promise.all([mapFlight,v2MediaIn(clock,token)])).includes(false)||token!==runToken)return false;
           }else $('broadcast').dataset.v2Media='true';
           return await clock.wait(t.read)&&token===runToken;
         };
-        if(!await v2Country(voter,colours,clock,token,opening))return;
+        if(!await (linked?opening():v2Country(voter,colours,clock,token,opening)))return;
         if(!isMobile()&&v2Visible()&&$('broadcast').dataset.broadcastView==='compact'){
           pendingBoard={type:'jury-board',index:event.index};setStatus(`${voter.name} · 1–8 and 10 points revealed · N to show the scoreboard`);return;
         }
@@ -3904,7 +4132,7 @@
     if(mv2Visible())stage.dataset.mv2View='board';
     syncBackdrop();layout();return true;
   }
-  async function performMV2(event,token,clock){
+  async function performMV2(event,token,clock,linked){
     const voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
@@ -3912,7 +4140,7 @@
         clearInset();clearAwards();phase='jury';onAirJury=event.index;
         setFeatured(voter,'Malmö 2024 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
         mv2Delegation(voter);tone('small');
-        if(!isMobile()&&mv2Visible()){
+        if(!linked&&!isMobile()&&mv2Visible()){
           if(!await mv2List(voter,awards,clock,token))return;
           if(!isMobile()&&mv2Visible()&&$('broadcast').dataset.mv2View==='compact'){
             pendingBoard={type:'jury-board',index:event.index};
@@ -3999,7 +4227,7 @@
     if(bv2.visible())stage.dataset.bv2View='board';
     layout();return true;
   }
-  async function performBV2(event,token,clock){
+  async function performBV2(event,token,clock,linked){
     const stage=$('broadcast'),voter=contest.voters[event.index],ballot=contest.juryVotes[voter.id];
     if(event.type==='jury-small'||event.type==='jury-board'){
       const awards=Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>b[1]-a[1]);
@@ -4007,7 +4235,7 @@
         clearInset();clearAwards();phase='jury';onAirJury=event.index;
         setFeatured(voter,'Basel 2025 V2',contest.format==='combined'?'NATIONAL VOTE':'NATIONAL JURY');
         bv2Delegation(voter);tone('small');syncBackdrop();updateProgress();
-        if(!isMobile()&&bv2.visible()){
+        if(!linked&&!isMobile()&&bv2.visible()){
           if(!await bv2.compact(stage,clock,awards,bv2Preview,reduced)||token!==runToken)return;
           if(!isMobile()&&bv2.visible()&&stage.dataset.bv2View==='compact'){
             pendingBoard={type:'jury-board',index:event.index};
@@ -4241,7 +4469,7 @@
     $('progressText').textContent = phase === 'jury' ? ['2019','2018','2017','2016','2015','2014','2012','2011','2010','2009'].includes(document.documentElement.dataset.theme)?`${onAirJury+1} of ${total} ${document.documentElement.dataset.theme==='2009'?'Countries Voting':'countries voting'}`:`${current} of ${total} countries voted` : `${current} of ${total} public scores revealed`;
     if(phase==='jury'&&v2Visible())$('progressText').textContent=`${current} of ${total}\ncountries voted`;
     if(phase==='public'&&v2Visible())$('progressText').textContent=`${current} of ${total}\npublic scores`;
-    if(phase==='jury'&&document.documentElement.dataset.theme==='2018'){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');const ordinal=document.createElement('sup');ordinal.textContent=suffix;$('progressText').replaceChildren(document.createTextNode(String(n)),ordinal,document.createTextNode(` OF ${total} COUNTRIES VOTING`));}
+    if(phase==='jury'&&document.documentElement.dataset.theme==='2018'){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');const ordinal=document.createElement('sup');ordinal.textContent=suffix;if(total>=100)ordinal.className='lisbon-long-count';$('progressText').replaceChildren(document.createTextNode(String(n)),ordinal,document.createTextNode(` OF ${total} COUNTRIES VOTING`));}
     if(phase==='jury'&&['2021','2022'].includes(document.documentElement.dataset.theme)){const n=onAirJury+1,suffix=n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');$('progressText').textContent=`${n}${suffix} of ${total} countries`;}
     if(phase!=='final'&&document.documentElement.dataset.theme==='2023'){const n=phase==='jury'?onAirJury+1:Number($('broadcast').dataset.liverpoolPublicOrdinal)||Math.max(1,publicCount),suffix=n%100>=11&&n%100<=13?'TH':({1:'ST',2:'ND',3:'RD'}[n%10]||'TH');$('progressText').textContent=`${n}${suffix} OF ${total} COUNTRIES`;}
     if(document.documentElement.dataset.theme==='2024'&&phase!=='final'){const n=phase==='jury'?onAirJury+1:Number($('broadcast').dataset.malmo24PublicOrdinal)||1,suffix=n%100>=11&&n%100<=13?'TH':({1:'ST',2:'ND',3:'RD'}[n%10]||'TH');$('progressText').textContent=`${n}${suffix} OF ${total} COUNTRIES`;}
@@ -4268,14 +4496,51 @@
     if(!sound) return;
     soundPlayer.play(theme,kind).catch(()=>{sound=false;soundPlayer.disable();$('sound').textContent='Sound unavailable';$('sound').setAttribute('aria-pressed','false');});
   }
+  // A recap never goes in the ballot array. It can only run between
+  // completed awards, using the board exactly as the audience saw it.
+  function canRecap() {
+    return document.documentElement.dataset.theme==='asc' && !isMobile() && contest &&
+      !heldRace && !pendingBoard && (phase==='jury' ? juryCount>0 &&
+        ['jury-small','public-start','winner'].includes(events[cursor]?.type) :
+        phase==='public' && publicCount>0 && events[cursor]?.type==='public');
+  }
+  function raceDue() {
+    if(lastRace===cursor || !canRecap())return false;
+    if(phase==='public')return order.length-publicCount===5;
+    const total=contest.voters.length;
+    // The two jury checkpoints coincide for fields of 10 or 11 voters.
+    return juryCount<total && (juryCount===Math.ceil(total/2) || total-juryCount===5);
+  }
+  function updateRaceControl() {
+    const recap=$('race');
+    recap.hidden=document.documentElement.dataset.theme!=='asc' || isMobile();
+    recap.disabled=busy || !canRecap();
+    const next=$('next'),returning=!!heldRace&&!busy;
+    $('playbackHint').hidden=!!heldRace;
+    next.classList.toggle('primary',returning);
+    next.classList.toggle('secondary',!returning);
+    if(!busy && contest)next.textContent=returning?'Return to scoreboard':pendingBoard?'Show scoreboard':raceDue()?'Show top five':'Next reveal';
+  }
+  function requestRecap() {
+    if(busy || !canRecap())return;
+    motion.cancel();
+    motion.resume();
+    advance(true);
+  }
   function updateControls() {
+    updateRaceControl();
+    const imported=contest?.mode==='upload';
+    $('theme').disabled=imported;
+    if(imported)$('theme').title='Imported state ballots use the Atlantic City scoreboard.';
+    else if(!queuedTheme)$('theme').title='';
+    $('studioButton').disabled=imported;
     if(!contest){for(const id of ['play','next','skip','restart'])$(id).disabled=true;$('playText').textContent='Start voting';return;}
-    $('play').disabled=false;$('restart').disabled=false;
+    $('play').disabled=!!heldRace&&!busy;$('restart').disabled=false;
     const done = cursor >= events.length;
     const running=playing || (busy&&!motion.paused);
     $('playText').textContent = done ? 'Replay voting' : running ? 'Pause' : cursor === 0&&!busy&&!pendingBoard ? 'Start voting' : 'Resume';
     $('play').querySelector('.play-symbol').textContent = running ? 'Ⅱ' : '▶';
-    $('next').textContent=busy&&motion.paused?'Finish reveal':!busy&&pendingBoard?'Show scoreboard':'Next reveal';
+    if(busy)$('next').textContent=motion.paused?'Finish reveal':'Next reveal';
     $('next').disabled = (busy&&!motion.paused) || done;
     $('skip').disabled = busy || done;
     $('broadcast').dataset.playback=motion.paused?'paused':busy?'revealing':playing?'playing':'ready';
@@ -4290,16 +4555,28 @@
       $('detailLabel').textContent='1–8 AND 10 POINTS'; $('detailText').textContent=`The jury of ${voter.name} has voted.`;
       $('lastAwards').replaceChildren();
       const awards = Object.entries(ballot).filter(([,p])=>p<12).sort((a,b)=>a[1]-b[1]);
-      if(!await clock.wait(420)||token!==runToken)return;
-      tone('small');
       const compact=broadcastRows.size>0&&!reduced;
+      // The second jury and later calls start the top wipe under the
+      // Stockholm flare. Only an unlinked opening needs the lead-in.
+      if(!(compact&&event.index)&&(!await clock.wait(420)||token!==runToken))return;
+      tone('small');
       const completed=await Promise.all(awards.map(async([id,p],i)=>{
-        if(compact&&(!await clock.wait((awards.length-1-i)*160)||token!==runToken))return false;
-        $('pointsTray').children[points.indexOf(p)].classList.add('used');
-        return (await Promise.all([award(id,p,'awarded',clock,token),revealBroadcastSmall(id,p,clock,token)])).every(Boolean);
+        const slot=awards.length-1-i,offset=timing.small.listStarts[slot];
+        if(compact&&offset&&(!await clock.wait(offset)||token!==runToken))return false;
+        const chip=$('pointsTray').children[points.indexOf(p)];
+        chip.classList.add('used');
+        const jobs=[award(id,p,'awarded',clock,token),revealBroadcastSmall(id,clock,token)];
+        if(compact){
+          const delay=timing.small.listTray[slot]-offset,span=delay+timing.small.listFade;
+          jobs.push(clock.animate(chip,[{opacity:1},{opacity:1,offset:delay/span},{opacity:.43}],
+            {duration:span,easing:'linear',commitStyles:false}));
+        }
+        return (await Promise.all(jobs)).every(Boolean);
       }));
       if(completed.includes(false)||token!==runToken)return;
-      if(!await clock.wait(timing.small.read)||token!==runToken)return;
+      // The sparkle tail is already part of the time spent reading the list.
+      const overlap=compact?timing.small.listGlitter-timing.small.fill:0;
+      if(!await clock.wait(timing.small.read-overlap)||token!==runToken)return;
       if(!compact&&!await batchReorder(clock,token))return;
       if(!await clock.wait(timing.small.hold)||token!==runToken)return;
       setStatus(`${voter.name} · 1–8 and 10 points awarded · 12 points next`);
@@ -4333,7 +4610,16 @@
       $('detailLabel').textContent='EUROPE HAS VOTED'; $('detailText').textContent=contest.publicOrderRule==='jury-ascending'?'Public points follow the jury standings, from last to first.':'Public points are announced from lowest to highest.';
       $('pointsTray').style.visibility='hidden';
       setStatus(contest.publicOrderRule==='jury-ascending'?'Public vote · Revealing in reverse jury order':'Public vote · Revealing the lowest public total first');
-      if(lv2OverviewEnabled()){
+      if(usesStudio()){
+        const scene=studioScene('public-start',null);
+        if(window.ESCStudioASC.overviewEnabled(studioMix,scene,$('studioLive'))){
+          updateProgress();
+          if(await studioCue(scene,clock,token))showStudioBoard();
+        }else{
+          showStudioBoard();
+          await clock.wait(1500);
+        }
+      }else if(lv2OverviewEnabled()){
         updateProgress();
         await window.ESCLiverpoolV2Overview.enter($('broadcast'),order.map(c=>rows.get(c.id)),
           track.geometry.rowsPerColumn,clock.entranceBatch(),$('progressText'),liverpoolV2);
@@ -4365,7 +4651,7 @@
       setStatus(`${c.name} · ${value} public points · ${scores[c.id]} total`);
     } else if(event.type === 'winner') {
       phase='final';
-      const custom=document.documentElement.dataset.theme==='studio';
+      const custom=usesStudio();
       if(custom)order=ranked();
       else if(!await batchReorder(clock,token))return;
       const winner=order[0];
@@ -4394,17 +4680,19 @@
   // Only this adapter has access to the contest. A recipe never contains votes.
   function studioScene(kind, voter, awards={}, prior={}, after=order) {
     const ids=list=>list.map(c=>c.id);
-    return {kind, voter, awards, prior, phase, reduced, scores, revealed, combined:contest.format==='combined',
+    return {kind, voter, awards, prior, phase, reduced, scores, revealed, imported:contest.mode==='upload', combined:contest.format==='combined',
       order:ids(order),after:ids(after),voterIds:ids(contest.voters),entries:new Map(contest.contestants.map(c=>[c.id,c])),
       index:onAirJury,count:phase==='jury'?juryCount:publicCount,voters:contest.voters.length};
   }
-  function showStudioBoard(prior={}) {
-    if(!contest||document.documentElement.dataset.theme!=='studio')return;
+  function studioCaller() {
     // Never reveal the next public recipient when entering from another
     // theme. Reconstruct the last completed shot, including a zero award.
-    const voter=phase==='jury'?contest.voters[onAirJury]:
+    return phase==='jury'?contest.voters[onAirJury]:
       phase==='public'&&publicCount?byId(contest.televoteOrder[publicCount-1]):null;
-    const scene=studioScene(phase==='final'?'winner':'idle',voter,{},prior);
+  }
+  function showStudioBoard(prior={}) {
+    if(!contest||!usesStudio())return;
+    const scene=studioScene(phase==='final'?'winner':'idle',studioCaller(),{},prior);
     window.ESCStudioPlayback.rest($('studioLive'),studioMix,scene,phase==='jury'&&juryCount>onAirJury);
   }
   async function studioCue(scene,clock,token,soundKind) {
@@ -4413,27 +4701,44 @@
     return ok&&token===runToken;
   }
   async function performStudio(event,token,clock) {
-    if(event.type==='public-start'||event.type==='winner'){
-      if(event.type==='public-start'){
-        phase='public';
+    if(event.type==='race'){
+      // The return is a separate presentation step. No ballot, clock or
+      // autoplay callback should advance while the host reads the standings.
+      if(heldRace){
+        setStatus('Returning to the scoreboard');
+        if(!await window.ESCStudioASC.dismissRace($('studioLive'),clock) || token!==runToken)return;
+        setStatus(heldRace.status);
+        heldRace=null;
         showStudioBoard();
+      }else{
+        const status=$('status').textContent;
+        setStatus('State of the Race · Current top five');
+        if(await studioCue(studioScene('race',studioCaller()),clock,token)){
+          lastRace=cursor;
+          heldRace={status};
+          setStatus('State of the Race · Press N to return to the scoreboard');
+        }
       }
+      playing=false;
+      return;
+    }
+    if(event.type==='public-start'||event.type==='winner'){
       await perform(event,token,clock);
       return;
     }
-    const jury=event.type==='jury-small',twelve=event.type==='jury-twelve';
+    const board=event.type==='jury-board';
+    const jury=event.type==='jury-small'||board,twelve=event.type==='jury-twelve';
     const voter=jury||twelve?contest.voters[event.index]:byId(event.id);
     const ballot=contest.juryVotes[voter.id];
     const lower=()=>Object.fromEntries(Object.entries(ballot).filter(([,p])=>p<12));
     const awards=jury?lower():twelve?Object.fromEntries(Object.entries(ballot).filter(([,p])=>p===12)):
       {[event.id]:contest.televoteTotals[event.id]};
     const id=Object.keys(awards)[0];
-    if(jury){
+    if(jury&&!board){
       clearAwards();
       const combined=contest.format==='combined';
       setFeatured(voter,combined?'The national vote':'The national jury votes',combined?'NATIONAL VOTE':'JURY VOTING');
       $('countryCaption').textContent=voter.name;
-      if(studioMix.intro!=='none'&&!await studioCue(studioScene('intro',voter),clock,token))return;
     }
     const proposed={...scores};
     for(const [country,points] of Object.entries(awards))proposed[country]+=points;
@@ -4441,12 +4746,26 @@
       previousOrder:order,juryCount:juryCount+Number(twelve)});
     const kind=jury?'jury':twelve?'twelve':'public';
     const scene=studioScene(kind,voter,awards,twelve?lower():{},next);
-    if(!await studioCue(scene,clock,token,jury?'small':kind))return;
+    const asc=window.ESCStudioASC;
+    const compact=jury&&!board&&!isMobile()&&asc.supports(studioMix,scene);
+    if(jury&&!board&&studioMix.intro!=='none'){
+      if(compact&&asc.links(studioMix,voter.id))scene.linked=true;
+      else if(!await studioCue(studioScene('intro',voter),clock,token))return;
+    }
+    if(compact||board)scene.part=board?'board':'compact';
+    if(!await studioCue(scene,clock,token,board?null:jury?'small':kind))return;
+    const awardSummary=contest.mode==='upload'?Object.keys(awards).length+' jury awards':'1–8 and 10 points';
+    if(compact){
+      pendingBoard={type:'jury-board',index:event.index};
+      setStatus(voter.name+' · '+awardSummary+' revealed · N to show the scoreboard');
+      return;
+    }
+    if(board)pendingBoard=null;
     // Commit once after the cue. A cancelled clock can never publish old scores.
     scores=proposed;order=next;
     for(const country of Object.keys(awards))numberTo(country,scores[country]);
     if(jury){
-      setStatus(voter.name+' · 1–8 and 10 points awarded · 12 points next');
+      setStatus(voter.name+' · '+awardSummary+(contest.mode==='upload'?'':' awarded')+' · 12 points next');
     }else if(twelve){
       juryCount++;
       const entry=byId(id);
@@ -4479,12 +4798,20 @@
     stage.style.setProperty('--link-height',height+'px');
   }
   function followJuryLink(){
-    if(isNarrow()&&$('broadcast').querySelector('.jury-link'))positionJuryLink();
+    const stage=$('broadcast');
+    if(!stage.querySelector('.jury-link'))return;
+    if(isNarrow())positionJuryLink();
+    else{
+      stage.style.removeProperty('--link-top');
+      stage.style.removeProperty('--link-height');
+    }
   }
   window.addEventListener?.('scroll',followJuryLink,{passive:true});
   window.addEventListener?.('resize',followJuryLink);
   function juryLink(event){
     if(reduced||event.type!=='jury-small'||!event.index)return null;
+    const phone=window.ESCStudioArt.phoneLink;
+    if(isMobile()&&phone.has(ballotTheme))return phone;
     return [window.ESCCopenhagenLink,window.ESCClassicLinks,window.ESCModernLinks,window.ESCLateLinks].find(link=>link.has(ballotTheme));
   }
   async function playJuryLink(link,event,clock,token,open){
@@ -4497,21 +4824,33 @@
       if(theme==='2024')return;
       onAirJury=index;clearInset();updateProgress();
       // The Basel heart uncovers the live empty panel before the list arrives.
-      if(theme==='2025')prepareBaselJury(voter,contest.juryVotes[voter.id]);
+      if(link===window.ESCStudioArt.phoneLink){
+        // Hold all the points until the mobile camera returns to the board.
+        clearAwards();setFeatured(voter,'National jury','NATIONAL JURY');
+        $('countryCaption').textContent=voter.name;
+        if(theme==='2024-v2')mv2Delegation(voter);
+        if(theme==='2025-v2')bv2Delegation(voter);
+      }else if(theme==='2009'||theme==='2010'){
+        // Prepare both callers under cover. Only Oslo's studio shot starts
+        // inside the wipe. With in-place awards, wait for a clear board.
+        prepareClassicJury(voter);
+        if(theme==='2010'&&!isMobile())opening=open();
+      }else if(theme==='2025')prepareBaselJury(voter,contest.juryVotes[voter.id]);
       else opening=open();
     }
     setStatus(voter.name+' · Next national jury');
     const completed=await link.play({theme,stage,voter,previous:contest.voters[index-1],
-      index,total:contest.voters.length,mobile:isMobile(),clock,handoff});
+      index,total:contest.voters.length,mobile:isMobile(),clock,handoff,
+      voters:contest.voters,combined:contest.format==='combined'});
     if(token!==runToken)return;
     if(!completed)throw new Error('Interrupted jury transition for '+theme);
     handoff();
     await (opening||open());
   }
-  async function advance() {
+  async function advance(recap=false) {
     if(busy||cursor>=events.length)return;
     busy=true;updateControls();const token=runToken,clock=motion;
-    const event=pendingBoard||events[cursor];
+    const event=heldRace||recap||raceDue()?{type:'race'}:pendingBoard||events[cursor];
     if(pendingBoard)$('conceptPreview').replaceChildren();
     if(event.type==='jury-small')ballotTheme=document.documentElement.dataset.theme;
     const link=juryLink(event);
@@ -4539,29 +4878,32 @@
     const kyivCue=event.type.startsWith('jury-')&&ballotTheme==='2017';
     const publicTheme=document.documentElement.dataset.theme;
     const modernPublic=event.type==='public'&&['2017','2018'].includes(publicTheme);
-    const stagedCue=event.type.startsWith('jury-')&&!['studio','2016','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(ballotTheme);
+    const stagedCue=event.type.startsWith('jury-')&&!usesStudio(ballotTheme)&&!['2016','2017','2018','2019','2021','2022','2023','2023-v2','2024','2024-v2','2025','2025-v2'].includes(ballotTheme);
     // Four canonical units keep theme changes from repeating or losing votes.
     // Stockholm consumes 1–7, 8 and 10 in its single opening reveal.
     let consumed=event.type==='jury-board'||event.type==='jury-small'&&!stagedCue?3:1;
-    const runCue=()=>(publicTheme==='studio'?performStudio(event,token,clock):bv2Cue?performBV2(event,token,clock):mv2Cue?performMV2(event,token,clock):
+    const runCue=()=>(usesStudio(publicTheme)?performStudio(event,token,clock):bv2Cue?performBV2(event,token,clock,!!link):mv2Cue?performMV2(event,token,clock,!!link):
       event.type==='public'&&['2024-v2','2025-v2'].includes(publicTheme)?performConceptPublic(event,token,clock):
-      event.type==='public'&&publicTheme==='2023-v2'?performLiverpoolV2Public(event,token,clock):liverpoolV2Cue?performLiverpoolV2(event,token,clock):['public','public-start'].includes(event.type)&&publicTheme==='2024'?performMalmo24Public(event,token,clock):malmo24Cue?performMalmo24(event,token,clock):event.type==='public'&&publicTheme==='2025'?performBaselPublic(event,token,clock):baselCue?performBasel(event,token,clock,Boolean(link)):event.type==='public'&&publicTheme==='2022'?performTurinPublic(event,token,clock):turinCue?performTurin(event,token,clock):event.type==='public'&&publicTheme==='2021'?performRotterdamPublic(event,token,clock):rotterdamCue?performRotterdam(event,token,clock):event.type==='public'&&publicTheme==='2023'?performLiverpoolPublic(event,token,clock):liverpoolCue?performLiverpool(event,token,clock):event.type==='public'&&publicTheme==='2019'?performTelAvivPublic(event,token,clock):telavivCue?performTelAviv(event,token,clock):modernPublic?performModernPublic(event,token,clock,publicTheme):kyivCue?performKyiv(event,token,clock):lisbonCue?performLisbon(event,token,clock):stagedCue?(ballotTheme==='2009'?performMoscow(event,token,clock):ballotTheme==='2011'?performDusseldorf(event,token,clock):ballotTheme==='2010'?performOslo(event,token,clock):ballotTheme==='2012'?performBaku(event,token,clock):ballotTheme==='2013'?performMalmo(event,token,clock):performStaged(event,token,clock,Boolean(link))):perform(event,token,clock));
+      event.type==='public'&&publicTheme==='2023-v2'?performLiverpoolV2Public(event,token,clock):liverpoolV2Cue?performLiverpoolV2(event,token,clock,!!link):['public','public-start'].includes(event.type)&&publicTheme==='2024'?performMalmo24Public(event,token,clock):malmo24Cue?performMalmo24(event,token,clock):event.type==='public'&&publicTheme==='2025'?performBaselPublic(event,token,clock):baselCue?performBasel(event,token,clock,Boolean(link)):event.type==='public'&&publicTheme==='2022'?performTurinPublic(event,token,clock):turinCue?performTurin(event,token,clock):event.type==='public'&&publicTheme==='2021'?performRotterdamPublic(event,token,clock):rotterdamCue?performRotterdam(event,token,clock):event.type==='public'&&publicTheme==='2023'?performLiverpoolPublic(event,token,clock):liverpoolCue?performLiverpool(event,token,clock):event.type==='public'&&publicTheme==='2019'?performTelAvivPublic(event,token,clock):telavivCue?performTelAviv(event,token,clock):modernPublic?performModernPublic(event,token,clock,publicTheme):kyivCue?performKyiv(event,token,clock,!!link):lisbonCue?performLisbon(event,token,clock,!!link):stagedCue?(ballotTheme==='2009'?performMoscow(event,token,clock,!!link):ballotTheme==='2011'?performDusseldorf(event,token,clock):ballotTheme==='2010'?performOslo(event,token,clock,!!link):ballotTheme==='2012'?performBaku(event,token,clock):ballotTheme==='2013'?performMalmo(event,token,clock):performStaged(event,token,clock,Boolean(link))):perform(event,token,clock));
     try {
       if(link)await playJuryLink(link,event,clock,token,runCue);
       else await runCue();
     } catch(error) {console.error(error);if(token!==runToken)return;setStatus('The reveal was interrupted. Restart voting to try again.');playing=false;busy=false;clock.pause();updateControls();return;}
     if(token!==runToken)return;
-    if(event.type==='jury-small'&&pendingBoard)consumed=0;
+    if(event.type==='race'||event.type==='jury-small'&&pendingBoard)consumed=0;
+    if(ballotTheme==='2014'&&event.type==='jury-small'&&!reduced)
+      window.ESCCopenhagenLink.prepare($('broadcast'),contest.voters[event.index+1]);
     cursor+=consumed;busy=false;
     if(event.type==='jury-twelve'||!event.type.startsWith('jury-'))applyQueuedTheme();
     refreshGeometry();layout();updateProgress();
     if(cursor>=events.length)playing=false;
     if(!playing)clock.pause();updateControls();
-    const gap=publicTheme==='studio'?window.ESCStudioPlayback.gap:1000;
+    const gap=usesStudio(publicTheme)?(pendingBoard?studioMix.hold:window.ESCStudioPlayback.gap):1000;
     if(playing&&await clock.wait(gap)&&token===runToken&&playing)advance();
   }
   function pause() {playing=false;motion.pause();soundPlayer.stop();updateControls();}
   function togglePlay() {
+    if(heldRace&&!busy)return;
     if(!contest){openSettings();return;}
     if(playing||(busy&&!motion.paused)){pause();return;}
     if(cursor>=events.length)reset(contest.settings);
@@ -4583,9 +4925,12 @@
   function reset(options) {
     soundPlayer.stop();
     runToken++;motion.cancel();motion=new window.ESCMotion.Controller({rate:Number($('speed').value),reduced,commitStyles:false});playing=false;busy=false;
+    window.ESCCopenhagenLink.prepare();
     removeJuryLinks();document.querySelectorAll('.flying-tile').forEach(n=>n.remove());
     if(bv2.visible())bv2Art.clear($('broadcast'));
-    pendingBoard=null;applyQueuedTheme();
+    lastRace=-1;heldRace=null;pendingBoard=null;
+    if(options.mode==='upload')queuedTheme='asc';
+    applyQueuedTheme();
     clearInset();syncBackdrop(true);onAirJury=0;
     contest=engine.createContest(data,options);refreshGeometry();const {mode,seed}=contest; scores=Object.fromEntries(contest.contestants.map(c=>[c.id,0]));
     order=[...contest.contestants];cursor=0;juryCount=0;publicCount=0;$('broadcast').dataset.malmo24PublicOrdinal='1';$('broadcast').dataset.baselPublicOrdinal='1';$('broadcast').dataset.liverpoolPublicOrdinal='1';phase='jury';active=new Set();revealed=new Set();
@@ -4602,11 +4947,11 @@
     $('countryCaption').textContent=contest.voters[0].name;
     $('detailLabel').textContent='JURY VOTING';$('detailText').textContent=contest.voters[0].name;
     $('lastAwards').replaceChildren();
-    $('modeLabel').textContent=mode==='historical'?`${contest.year} ${contest.modified?'WHAT-IF':'REPLAY'}`:'SIMULATED CONTEST';
+    $('modeLabel').textContent=mode==='upload'?'ASC · IMPORTED VOTES':mode==='historical'?`${contest.year} ${contest.modified?'WHAT-IF':'REPLAY'}`:'SIMULATED CONTEST';
     const orderStatus=contest.settings.juryOrder==='super-suspense'?' · Super suspense voting order':contest.settings.juryOrder==='suspense'?' · Suspense voting order':'';
-    setStatus(mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed${orderStatus} · Seed: ${seed}`:`Ready · Original ${contest.year} votes${orderStatus||' and voting order'}${contest.year===2019?' · EBU-corrected results':''}`:`Simulation${orderStatus} · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
+    setStatus(mode==='upload'?'ASC · Imported totals · 54 presentation ballots'+orderStatus:mode==='historical'?contest.modified?`Alternate ${contest.year} replay · ${contest.settings.omittedIds.length} omitted · Only their awards redistributed${orderStatus} · Seed: ${seed}`:`Ready · Original ${contest.year} votes${orderStatus||' and voting order'}${contest.year===2019?' · EBU-corrected results':''}`:`Simulation${orderStatus} · Surprises ${contest.settings.surprise}% · Jury/public disagreement ${contest.settings.split}% · Seed: ${seed}`);
     document.documentElement.classList.toggle('reduced-motion',reduced);
-    if(document.documentElement.dataset.theme==='studio'){
+    if(usesStudio()){
       window.ESCStudioScene.clear($('studioLive'));
       showStudioBoard();
     }
@@ -4614,7 +4959,7 @@
   }
   async function skip() {
     if(!contest||busy)return;
-    pause();pendingBoard=null;applyQueuedTheme();
+    pause();heldRace=null;pendingBoard=null;applyQueuedTheme();
     // The V2 overview is its own ranked entrance. Let public-start clear
     // the jury and position the rows once, before its first visible frame.
     const overview=phase==='jury'&&contest.format!=='combined'&&
@@ -4626,7 +4971,7 @@
     if(phase==='jury') {
       scores={...contest.juryTotals};juryCount=contest.voters.length;
       if(!overview)clearAwards();
-      const custom=document.documentElement.dataset.theme==='studio';
+      const custom=usesStudio();
       if(overview||custom)order=ranked();
       contest.contestants.forEach(c=>numberTo(c.id,scores[c.id]));
       if(!overview&&!custom&&!await batchReorder(clock,token))return;
@@ -4644,10 +4989,12 @@
   const oddsNodes=new Map();
   let draftAppeal={},draftVoterMode='finalists',draftOddsSeed='',draftJuryOrder='suspense',loadingSetup=false,setupStep='countries';
   const setupStorageKey='eurovision-contest-setup-v1';
+  const upload=window.ASCUpload.create(data,engine);
+  let uploadOrder='original';
   function setupStepTo(step){
     setupStep=step;$('rosterSection').hidden=step!=='countries';$('favouritesPanel').hidden=step!=='favourites';
     $('countriesTab').setAttribute('aria-pressed',String(step==='countries'));$('favouritesTab').setAttribute('aria-pressed',String(step==='favourites'));
-    $('setupNext').hidden=step==='favourites'||document.querySelector('input[name="mode"]:checked').value==='historical';
+    $('setupNext').hidden=step==='favourites'||document.querySelector('input[name="mode"]:checked').value!=='random';
   }
   function filterOdds(){
     const query=String($('oddsSearch').value||'').toLocaleLowerCase().trim();let count=0;
@@ -4760,11 +5107,16 @@
     $('votingOrderHelp').textContent=descriptions[$('juryOrder').value];
   }
   function updateMode(){
-    const historical=document.querySelector('input[name="mode"]:checked').value==='historical';
-    $('juryOrder').value=(historical?draftReplay.juryOrder:draftJuryOrder)||'original';
+    const mode=document.querySelector('input[name="mode"]:checked').value;
+    const historical=mode==='historical',importing=mode==='upload';
+    $('juryOrder').value=(importing?uploadOrder:historical?draftReplay.juryOrder:draftJuryOrder)||'original';
     updateVotingOrderHelp();
-    $('simulationControls').disabled=historical;$('oddsControls').disabled=historical;$('rosterControls').disabled=historical;
-    $('replayNote').hidden=!historical;$('customSetup').hidden=historical;
+    $('simulationControls').disabled=$('oddsControls').disabled=$('rosterControls').disabled=mode!=='random';
+    $('replayNote').hidden=!historical;$('customSetup').hidden=mode!=='random';
+    $('ascUpload').hidden=!importing;
+    $('setupHint').hidden=importing;
+    if(importing){upload.refresh();return;}
+    $('setupSaveNote').textContent='Your accepted setup is remembered on this device.';
     const replayCount=updateReplay();
     $('startContest').disabled=historical?replayCount<11:!rosterEditor||!rosterEditor.valid();
     $('startContest').textContent=historical?`Load ${draftReplay.replayYear} ${draftReplay.omittedIds.length?'what-if':'replay'}`:'Start contest';
@@ -4776,12 +5128,20 @@
     $('surpriseValue').textContent=`${value} · ${value<25?'Low':value<65?'Balanced':'High'}`;
     $('splitValue').textContent=`${split} · ${split<25?'Aligned':split<65?'Mixed':'Divided'}`;
   }
-  function openSettings(){
+  function openSettings(request){
+    const saved=contest?.mode==='upload'?contest.settings:null;
+    upload.load(saved);
+    uploadOrder=saved?.juryOrder||'original';
     pause();draftJuryOrder=simulation.juryOrder||'original';draftReplay={...replay,omittedIds:[...replay.omittedIds]};$('replayYear').value=String(draftReplay.replayYear);$('replaySeed').value=draftReplay.seed;$('replaySearch').value='';renderReplayCountries();$('freshContest').hidden=!contest;draftOdds={...simulation.odds};draftJuryOdds={...simulation.juryOdds};draftTelevoteOdds={...simulation.televoteOdds};draftAppeal={...simulation.appeal};draftOddsSeed=simulation.oddsSeed||simulation.seed;
-    document.querySelector(`input[name="mode"][value="${contest?.mode||'random'}"]`).checked=true;
+    document.querySelector(`input[name="mode"][value="${request==='upload'?'upload':contest?.mode||'random'}"]`).checked=true;
     $('preset').value=simulation.preset;$('seed').value=simulation.seed;$('surprise').value=simulation.surprise;$('split').value=simulation.split;$('reducedMotion').checked=reduced;
     $('oddsValidation').textContent='';$('drawError').textContent='';
     loadingSetup=true;rosterEditor.load(simulation);loadingSetup=false;
+    const ascRoster=simulation.voterMode==='asc'||simulation.finalistIds.some(id=>id.startsWith('us-'));
+    if(ascRoster||(!simulation.finalistIds.length&&$('theme').value==='asc')){
+      $('drawPool').value='asc';
+      rosterEditor.setScope('asc');
+    }else if($('drawPool').value==='asc')$('drawPool').value='eurovision';
     setupStepTo('countries');buildOddsEditor();updateMode();updatePresetNote();updateSliders();$('settingsDialog').showModal();
   }
   function applyPreset(reshuffle=false){
@@ -4792,15 +5152,15 @@
   function beginEmptyContest(){
     runToken++;soundPlayer.stop();motion.cancel();motion.pause();playing=false;busy=false;removeJuryLinks();
     document.querySelectorAll('.flying-tile').forEach(n=>n.remove());clearInset();
-    contest=null;pendingBoard=null;scores={};order=[];events=[];cursor=0;juryCount=0;publicCount=0;onAirJury=0;active.clear();revealed.clear();
+    contest=null;heldRace=null;pendingBoard=null;scores={};order=[];events=[];cursor=0;juryCount=0;publicCount=0;onAirJury=0;active.clear();revealed.clear();
     rows.clear();$('scoreboard').replaceChildren();$('pointsTray').replaceChildren();$('lastAwards').replaceChildren();
-    if(document.documentElement.dataset.theme==='studio')window.ESCStudioScene.clear($('studioLive'));
+    if(usesStudio())window.ESCStudioScene.clear($('studioLive'));
     phase='setup';applyQueuedTheme();$('broadcast').dataset.phase='setup';$('broadcast').dataset.playback='paused';$('broadcast').classList.remove('roster-overflow');
     $('winnerBanner').hidden=true;$('photoCredit').hidden=true;$('timelineFill').style.width='0%';
     $('play').querySelector('.play-symbol').textContent='▶';updateControls();syncBackdrop(true);setStatus('Choose your countries to create a contest.');
   }
   function leaveLinkedDraw(){
-    if(!draw)return;
+    if(!draw&&!importLink)return;
     window.history?.replaceState(null,'',window.location.pathname);
     draw=null;
   }
@@ -4811,6 +5171,7 @@
   }
   $('play').addEventListener('click',togglePlay);
   $('next').addEventListener('click',step);
+  $('race').addEventListener('click',requestRecap);
   $('restart').addEventListener('click',()=>{if(contest)reset(contest.settings);});
   $('skip').addEventListener('click',skip);
   $('speed').addEventListener('change',()=>{motion.setRate(Number($('speed').value));syncBackdrop();});
@@ -4834,7 +5195,7 @@
   $('drawPool').value='eurovision';$('drawCount').value='26';$('oddsSort').value='strength';$('oddsView').value='levels';$('oddsMarket').value='overall';
   $('drawLineup').addEventListener('click',()=>{
     try{const pool=$('drawPool').value,draw=engine.drawLineup(data,{pool,count:Number($('drawCount').value),seed:freshSeed()});
-      $('drawError').textContent='';rosterEditor.load({...draw,voterMode:pool==='world'?'finalists':'eurovision'});
+      $('drawError').textContent='';rosterEditor.load({...draw,voterMode:pool==='world'?'finalists':pool});
     }catch(error){$('drawError').textContent=error.message;}
   });
   $('shuffleLineup').addEventListener('click',()=>rosterEditor.shuffle(freshSeed()));
@@ -4843,7 +5204,10 @@
   document.querySelectorAll('input[name="mode"]').forEach(input=>input.addEventListener('change',updateMode));
   $('juryOrder').addEventListener('change',()=>{
     const value=$('juryOrder').value;
-    if(document.querySelector('input[name="mode"]:checked').value==='historical')draftReplay.juryOrder=value;else draftJuryOrder=value;
+    const mode=document.querySelector('input[name="mode"]:checked').value;
+    if(mode==='upload'){uploadOrder=value;upload.refresh();}
+    else if(mode==='historical')draftReplay.juryOrder=value;
+    else draftJuryOrder=value;
     updateVotingOrderHelp();
   });
   $('preset').addEventListener('change',()=>applyPreset(true));
@@ -4858,6 +5222,12 @@
   $('newSeed').addEventListener('click',()=>{$('seed').value=freshSeed();});
   $('settingsForm').addEventListener('submit',e=>{
     e.preventDefault();const mode=new FormData(e.currentTarget).get('mode');
+    if(mode==='upload'){
+      const settings=upload.settings();
+      if(!settings)return;
+      reset(settings);saveSetup();$('settingsDialog').close();
+      return;
+    }
     if(mode==='random'&&!rosterEditor.valid()){setupStepTo('countries');return;}
     if(mode==='random'){
       const invalidEntry=[['overall',draftOdds],['jury',draftJuryOdds],['televote',draftTelevoteOdds]].flatMap(([market,values])=>draftFinalistIds.filter(id=>(market==='overall'||Object.hasOwn(values,id))&&(!Number.isFinite(values[id])||values[id]<1.01||values[id]>1000000)).map(id=>({id,market})))[0];
@@ -4877,12 +5247,16 @@
   document.addEventListener('keydown',e=>{
     if(document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
     if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePlay();}
-    if(e.key.toLowerCase()==='n'){e.preventDefault();step();}
+    if(e.key.toLowerCase()==='n'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();if(!e.repeat)step();}
+    if(e.key.toLowerCase()==='r'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&canRecap()){
+      e.preventDefault();requestRecap();
+    }
     if(e.key.toLowerCase()==='f')$('fullscreen').click();
   });
   // A held list can hide the board entirely. Listen for rotation even
   // when ResizeObserver sees a zero-sized board on both sides.
   matchMedia('(max-width:650px)').addEventListener?.('change',()=>{
+    updateRaceControl();
     if(contest&&!busy){sizeBoard();layout();}
   });
   new ResizeObserver(()=>{if(contest&&!busy){sizeBoard();layout();}syncBackdrop();}).observe($('scoreboard'));
@@ -4895,7 +5269,7 @@
   $('replaySearch').addEventListener('input',filterReplayCountries);
   $('replayRestore').addEventListener('click',()=>{draftReplay.omittedIds=[];renderReplayCountries();updateMode();});
   $('replayReroll').addEventListener('click',()=>{$('replaySeed').value=freshSeed();});
-  rosterEditor=window.ESCRosterEditor.create({catalog:data.catalog,defaults:{finalists:data.contestants.map(c=>c.id),voters:data.voters.map(c=>c.id)},eurovisionIds:engine.contestPool(data),flag,onChange:selection=>{
+  rosterEditor=window.ESCRosterEditor.create({catalog:data.catalog,ascIds:engine.contestPool(data,'asc'),defaults:{finalists:data.contestants.map(c=>c.id),voters:data.voters.map(c=>c.id)},eurovisionIds:engine.contestPool(data),flag,onChange:selection=>{
     const changed=selection.finalistIds.join(',')!==draftFinalistIds.join(',');
     draftFinalistIds=selection.finalistIds;draftVoterIds=selection.voterIds;draftVoterMode=selection.voterMode;
     const preset=$('preset').value||'random';
@@ -4903,7 +5277,7 @@
     else for(const id of draftFinalistIds)if(draftOdds[id]===undefined)draftOdds[id]=engine.tierOdds('mix',draftFinalistIds.length);
     buildOddsEditor();updateMode();updatePresetNote();
   }});
-  const openStudio=window.location?.search && new URLSearchParams(window.location.search).get('studio')==='1';
+  const openStudio=launchParams.get('studio')==='1';
   let draw=linkedDraw(window.location?.search);
   if(draw){
     simulation=draw;
@@ -4916,13 +5290,13 @@
     const saved=JSON.parse(localStorage.getItem(setupStorageKey));
     if(saved?.version===1&&saved.active&&saved.simulation){
       // Validate stored IDs and inputs before any user-controlled value reaches assets.
-      if(!['random','historical'].includes(saved.active.mode))throw new Error('Invalid saved mode');
+      if(!['random','historical','upload'].includes(saved.active.mode))throw new Error('Invalid saved mode');
       const savedActive=engine.createContest(data,saved.active);
       const savedReplay=saved.active.mode==='historical'?savedActive.settings:saved.replay;
       if(savedReplay){const validated=engine.createContest(data,{...savedReplay,mode:'historical'}).settings;replay={replayYear:validated.replayYear,omittedIds:validated.omittedIds,seed:validated.seed,juryOrder:validated.juryOrder};}
       const stored=saved.simulation,known=new Set(data.catalog.map(c=>c.id));
       for(const key of ['finalistIds','voterIds'])if(!Array.isArray(stored[key])||new Set(stored[key]).size!==stored[key].length||stored[key].some(id=>!known.has(id)))throw new Error('Invalid saved roster');
-      if(!['finalists','eurovision','all','custom'].includes(stored.voterMode))throw new Error('Invalid voting mode');
+      if(!['finalists','eurovision','all','asc','custom'].includes(stored.voterMode))throw new Error('Invalid voting mode');
       // Repair the old importer only when a saved lineup is still in the
       // archive table's exact order. Keep deliberate custom running orders.
       const archive=engine.getOddsArchive(stored.preset);
@@ -4944,20 +5318,31 @@
     }
   }catch{}
   // A result seed alone cannot reproduce shuffled favourites. A draw link
-  // supplies the two independent seeds and the stock "Use 2016 lineup" field.
+  // supplies independent seeds and either the 2016 field or a seeded ASC draw.
   // Loading it is temporary and never writes to the saved contest.
   function linkedDraw(search) {
     if(!search)return null;
     const params=new URLSearchParams(search);
+    const asc=params.get('draw')==='asc';
+    if(asc){
+      const defaults={preset:'random',seed:'atlantic-city',surprise:'45',split:'35'};
+      for(const [key,value] of Object.entries(defaults))if(!params.has(key))params.set(key,value);
+    }
     const preset=params.get('preset'),seed=params.get('seed'),oddsSeed=params.get('oddsSeed')??seed;
-    if(params.get('draw')!=='2016'||!['random','frontrunner','open'].includes(preset))return null;
+    if((!asc&&params.get('draw')!=='2016')||!['random','frontrunner','open'].includes(preset))return null;
     if(![seed,oddsSeed].every(value=>value&&/^[\w-]{1,80}$/.test(value)))return null;
     const sliders=['surprise','split'].map(key=>params.get(key));
     if(!sliders.every(value=>value&&/^([0-9]{1,2}|100)$/.test(value)))return null;
-    const finalistIds=data.contestants.map(c=>c.id),voterIds=data.voters.map(c=>c.id);
-    return {mode:'random',preset,seed,oddsSeed,finalistIds,voterIds,voterMode:'custom',
+    const {finalistIds,voterIds}=asc?engine.drawLineup(data,{pool:'asc',count:26,seed}):
+      {finalistIds:data.contestants.map(c=>c.id),voterIds:data.voters.map(c=>c.id)};
+    return {mode:'random',preset,seed,oddsSeed,finalistIds,voterIds,voterMode:asc?'asc':'custom',
       juryOrder:'suspense',appeal:{},surprise:+sliders[0],split:+sliders[1],
       ...engine.getOddsProfile(data,preset,oddsSeed,finalistIds)};
+  }
+  if(importLink){
+    if(!restored)beginEmptyContest();
+    openSettings('upload');
+    return;
   }
   if(!restored){
     beginEmptyContest();

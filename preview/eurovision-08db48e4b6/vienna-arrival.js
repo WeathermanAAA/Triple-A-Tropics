@@ -2,7 +2,7 @@
    The insert and point rail are the live elements used by the 1–7 flights. */
 (function(root){
   'use strict';
-  const firstFlight=1440;
+  const firstFlight=1360;
   const opacity=value=>({opacity:value});
   const moveY=pixels=>'translate3d(0,'+(pixels/12.8)+'cqw,0)';
   const samples=(start,values,pose)=>values.map((value,i)=>[start+i*40,pose(value)]);
@@ -39,13 +39,12 @@
     ...samples(320,[99,125,181,235,285,337,383,429,472,510,543,570,580],crop),
     ...samples(1280,[580,579,564,546,525,503,482,464,448,439,436.696],crop)
   ];
-  // The existing silent insert only contains the final 69.2% high crop.
-  // Enlarge it uniformly for the tall opening, then ease back to 1:1.
-  const hosts=samples(1280,[1.43,1.426,1.39,1.34,1.281,1.218,1.155,1.096,1.046,1.011,1],
-    scale=>({transform:'scale('+scale+')'}));
-
   async function play(stage,clock){
     const get=id=>document.getElementById(id);
+    // Rewind under the globe, before the opening lip exposes the studio.
+    // The same silent source continues under the shutter as it retracts.
+    const hosts=get('viennaHosts');
+    if(hosts.readyState>0&&hosts.currentTime>0)hosts.currentTime=0;
     const glass=document.createElement('div');
     glass.className='vienna-glass';
     glass.setAttribute('aria-hidden','true');
@@ -57,13 +56,10 @@
         launch(glass,glassFrames),
         launch(get('broadcastPanel'),[[760,opacity(0)],[980,opacity(1)]]),
         launch(get('broadcastInset'),hostWindow),
-        launch(get('viennaHosts'),hosts),
         launch(get('countryCard'),samples(400,[0,.03,.13,.26,.41,.56,.71,.86,.93,.98,1],opacity)),
         launch(get('countryCaption'),[
-          [680,{opacity:0,transform:moveY(102)}],
-          [800,{opacity:1,transform:moveY(54)}],
-          [1120,{opacity:1,transform:moveY(28)}],
-          [1200,{opacity:1,transform:moveY(22)}],
+          [840,{opacity:0,transform:moveY(132)}],
+          [880,{opacity:1,transform:moveY(120)}],
           [1280,{opacity:1,transform:moveY(0)}]
         ]),
         launch(stage.querySelector('.broadcast-progress'),[[1200,opacity(0)],[1480,opacity(1)]])

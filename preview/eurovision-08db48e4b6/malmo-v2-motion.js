@@ -146,7 +146,7 @@
     const profile=trace(poses.map(([f,a,tilt=0,x=0,w=520,y=0])=>[f,a,tilt,x,w,y]));
     const frames = path(profile, (angle, tilt, x, width, y) => ({
       transform:'translate3d('+x/19.2+'cqw,'+y/19.2+'cqw,0) scaleX('+width/520+') ' +
-        'perspective('+(mobile?'440px':'47cqw')+') rotateZ(' + tilt*(mobile ? .42 : 1) + 'deg) translateZ(-'+depth+') rotateX(' +
+        'perspective('+(mobile?'440px':'47cqw')+') rotateZ(' + tilt*(mobile ? .42 : 1) + 'deg) translateZ(calc(-1 * '+depth+')) rotateX(' +
         (angle - (next ? 90 : 0)) + 'deg) translateZ('+depth+')',
       opacity:(next ? angle === 0 : angle === 90) ? 0 : 1
     }));
@@ -160,7 +160,42 @@
   // The bottom face is already over half exposed by f1225. Its final
   // ten degrees take as long as the first sixty (f1221–40).
   const flip = [[0,0],[1,2],[2,10],[3,33],[4,45],[6,58],[8,66],[10,73],[13,80],[16,86],[19,90]];
-  const flipOut=turn(flip,false), flipIn=turn(flip,true);
+  const compactTurns=new Map();
+  function compactTurn(depth='1.5625cqw'){
+    if(!compactTurns.has(depth))compactTurns.set(depth,[turn(flip,false,depth),turn(flip,true,depth)]);
+    return compactTurns.get(depth);
+  }
+
+  // ASC's tighter rows have less room for a projecting corner. At 45°
+  // a square drum presents sqrt(2) times its height. Fit the whole drum,
+  // never the faces separately, so the rotating edges stay joined.
+  function drumProjection(poses,extraHeight){
+    const profile=trace(poses.map(([t,a,roll=0,,,y=0])=>[t,a,roll,y]));
+    return path(profile,(pitch,roll,y)=>{
+      const angle=pitch*Math.PI/180;
+      const height=(1+extraHeight*Math.sin(2*angle))/(Math.cos(angle)+Math.sin(angle));
+      // Keep a small amount of the broadcast roll and vertical drift.
+      return {transform:'translateY('+(-.7*y/19.2)+'cqw) scaleY('+height+') rotateZ('+(-.84*roll)+'deg)'};
+    });
+  }
+  const compactProjection=drumProjection(flip,.14);
+
+  // The end slots have occupied neighbours. Project the two faces of the
+  // compact turn into exactly one row, sharing a moving horizontal edge.
+  // At 45° each face occupies half the row, with no cropped lettering.
+  function slotTurn(direction) {
+    const pitch=trace(flip);
+    return [false,true].map(incoming=>path(pitch,a=>{
+      const angle=a*Math.PI/180,s=Math.sin(angle),c=Math.cos(angle);
+      const y=direction*(incoming?-c:s)*50/(c+s);
+      const away=incoming?c:s;
+      // The exchange already eases the shared edge. Use its projected
+      // position as time here, avoiding a second acceleration at 45°.
+      return {offset:s/(c+s),transform:'translateY('+y+'%) scaleY('+1/(c+s)+') rotateX('+
+        (-direction*(a-(incoming?90:0)))+'deg)',opacity:1,
+        filter:away<.001?'none':'brightness('+(1-.46*away*away)+')'};
+    }));
+  }
 
   // Each run shares one score-clock observer. Its glyphs keep their actual
   // advance widths. Moving the tracking mustn't distort individual letters
@@ -199,7 +234,7 @@
 
   // f1193: the hollow 1 appears before POINT, then the pearl passes
   // between the two impressions. For 10/12 the second digit fills first.
-  function pointsFace({row, layer, play}, points, start, folding=false) {
+  function pointsFace({row, layer, play, continuous=false}, points, start, folding=false) {
     const face=layer(row,'points'), light=layer(face,'pearl');
     const ring=layer(face,'point-ring'), ink=layer(face,'point-ink');
     const word=layer(face,'point-word');
@@ -213,26 +248,40 @@
     const remaining=at=>Math.max(0,Math.min(count,Math.ceil(((single?12:15)-at)/beat)));
     if(single)face.classList.add('m24v-single');
     if(folding)face.dataset.figures=String(digits.length);
-    const reflection=[[0,0],[2,3.5],[5,10],[7,19],[8,28],[9,76],[10,86],[11,92],[14,100]];
+    const reflection=continuous ? trace([[0,0],[3,5],[7,39],[10,81],[14,100]]) :
+      [[0,0],[2,3.5],[5,10],[7,19],[8,28],[9,76],[10,86],[11,92],[14,100]];
     // The pearl continues to lose light as the upper face rolls away.
     const tint=folding
       ? [[2,.95],[10,.85],[15,.71],[19,.60],[23,.48],[27,.37],[31,.26],[35,.17],[39,.09]]
       : [[2,.95],[10,.83],[14,.72],[22,.53],[27,.34],[33,.23],[39,.08]];
     const shimmer=play(light,start+2,start+39,path(tint,opacity=>({opacity})));
     const cues=[
-      play(light,start+1,start+15,path(reflection,p=>({clipPath:right(p)}))),
+      play(light,start+1,start+15,path(reflection,p=>continuous ?
+        {transform:'translateX('+(p-100)+'%)'} : {clipPath:right(p)})),
       play(ring,start-1,start+15,[
         {transform:'translateX(.58em)'},{offset:.25,transform:'translateX(0em)'},{transform:'translateX(0em)'}
       ],'linear',ms=>{
         const t=frameAt(ms)-1;
-        hollow(0,t<0?0:Math.min(1+Math.floor(t),remaining(t+3)));
+        hollow(0,t<0?0:Math.min(1+Math.floor(t),remaining(continuous?t:t+3)));
         solid(remaining(t),count);
         const n=Math.max(0,Math.min(suffix.length,1+Math.floor((t-2)*.8)));
-        print(0,n,.04*(1-clamp((t-2)/11)));
+        print(0,continuous && t>=0?suffix.length:n,.04*(1-clamp((t-2)/11)));
       })
     ];
-    if(!folding)cues.push(play(face,0,12,path(
-      [[0,0],[3,3],[6,21],[7,82],[9,94],[12,100]],p=>({clipPath:right(p)}))));
+    if(continuous){
+      // Carry whole letters into the aperture at display refresh rate.
+      // A stepped substring was especially noticeable on the short awards.
+      Array.from(word.children).forEach((letter,i)=>{
+        const at=start+1+i*1.1;
+        cues.push(play(letter,at,at+8,[{opacity:0,translate:'0 100%'},{opacity:1,translate:'0 0'}],
+          'cubic-bezier(.25,.57,.24,1)'));
+      });
+    }
+    if(!folding){
+      const opening=continuous ? trace([[0,0],[3,7],[6,44],[9,90],[12,100]]) :
+        [[0,0],[3,3],[6,21],[7,82],[9,94],[12,100]];
+      cues.push(play(face,0,12,path(opening,p=>({clipPath:right(p)}))));
+    }
     return {face,cues,shimmer};
   }
 
@@ -257,11 +306,13 @@
     }
     return 0;
   }
-  function lettering({body,layer,play},start,white=false) {
-    const name=body.querySelector('.country-name'), text=name.textContent;
+  function lettering({body,layer,play,continuous=false,name=body.querySelector('.country-name')},start,white=false) {
+    const text=name.textContent;
     const outline=layer(body,'outline');
     const ink=layer(body,'name-ink'), count=Array.from(text).length;
-    const hollow=run(outline,Array.from(text).slice(0,9).join(''),!white), solid=run(ink,text,true);
+    const visible=continuous ? count : Math.min(9,count);
+    const headline=Array.from(text).slice(0,visible).join('').replace(/\n/g,' ');
+    const hollow=run(outline,headline,!white), solid=run(ink,text,true);
     if(white)outline.classList.add('m24v-dark');
     const rise=white?2:8, crest=white?9:14, erase=white?11:17;
     // The word is complete several frames before tracking settles.
@@ -274,11 +325,11 @@
         {transform:'translate3d(0,105%,0)'},{transform:'translate3d(0,0,0)'}
       ],white?'cubic-bezier(.24,.37,.38,1)':'cubic-bezier(.32,.05,.34,1)'),
       play(name,start,start+end,fade(0,1),'steps(1,end)',ms=>{
-        const t=frameAt(ms), moving=white?(t>=22?1:tracking(whiteErase,t)/6):clamp((t-erase)/12);
-        const visible=Math.min(9,count);
+        const t=frameAt(ms), moving=white?(t>=22?1:tracking(whiteErase,t)/6):clamp((t-erase)/(continuous?9:12));
         hollow(0,t<rise?0:Math.ceil(visible*(1-moving)-1e-6),white?0:.037*(1-moving));
         if (white && t>=9 && t<22) outline.style.translate=-tracking(whiteExit,t)+'% 0';
-        else if (!white && moving>0 && moving<1) outline.style.translate=(-14*moving)+'% 0';
+        else if (!white && !continuous && moving>0 && moving<1) outline.style.translate=(-14*moving)+'% 0';
+        else outline.style.translate='';
         let n=0;
         if(t>=write&&t<end){
           if(white){while(n<count && t>=fillAt[n])n++;}
@@ -309,8 +360,8 @@
     {erase:[16,20,23],write:[20,23,27]},        // Sweden, f340–351
     {erase:[14,17,20,23],write:[17,20,23,27]}
   ];
-  function score({body,layer,play},start,{white=false,darkInk=white,overview=false}={}) {
-    const total=body.querySelector('.score-total'), text=total.textContent;
+  function score({body,layer,play,continuous=false,total=body.querySelector('.score-total')},start,{white=false,darkInk=white,overview=false}={}) {
+    const text=total.textContent;
     const digits=layer(body,'digits'), ink=layer(body,'total-ink');
     const hollow=run(digits,text),solid=run(ink,text);
     const count=text.length, beats=overview&&rankBeats[count-1];
@@ -339,7 +390,7 @@
           if(t>=eraseAt[i])outlineCount--;
           if(t>=writeAt[i])inkCount++;
         }
-        hollow(0,outlineCount);
+        hollow(0,continuous?count-inkCount:outlineCount);
         solid(count-inkCount,t>=finish?0:count);
       })
     ];
@@ -348,6 +399,9 @@
   // Ranked overview, Sweden f298–351. Reuse the score ink and the
   // cleanup path of the working rows, including if playback is reset.
   const rankSpacing=[[68,.17],[73,.159],[75,.12],[77,.037],[79,.012],[84,0]];
+  const rankOutline=path([[51,109],[53,81],[54,66],[55,37],[56,13],[57,3],[59,0]],
+    y=>({transform:'translateY('+y+'%)'}));
+  const overviewType=Object.freeze({rankOutline,rankSlide,rankBeats});
   function overviewRow(row,clock,lag,geometry) {
     return scene(row,clock,lag*frame,fx=>{
       const {body,layer,play}=fx;
@@ -358,8 +412,7 @@
       const solid=run(ink,text,true),spread=awardSpacing(text,false,true,rankSpacing[0][1]);
       return completed([
         ...geometry(fx), ...score(fx,78,{overview:true}),
-        play(outline,51,59,path([[51,109],[53,81],[54,66],[55,37],[56,13],[57,3],[59,0]],
-          y=>({transform:'translateY('+y+'%)'}))),
+        play(outline,51,59,rankOutline),
         // The outline recedes from the right. The smaller characters
         // fill from that same end: N at f314, EN at f316, SWEDEN at f325.
         play(name,0,87,fade(0,1),'steps(1,end)',ms=>{
@@ -373,9 +426,8 @@
     });
   }
 
-  function flagIn({row, layer, play}, start) {
+  function flagIn({row, layer, play, flag=row.querySelector('.flag-slot')}, start) {
     const back = layer(row,'back');
-    const flag = row.querySelector('.flag-slot');
     return [
       play(back,start,start+26,[
         {clipPath:left(0)},{offset:10/26,clipPath:flat},
@@ -405,8 +457,7 @@
     [5,9,4],[6,6,4],[7,4,4],[25,4,4],[26,4,3],[28,4,2],
     [29,2,2],[31,2,0],[32,1,0],[33,0,0],[35,0,0]]),
     (top,bottom)=>({clipPath:'inset('+top*100/68+'% 0 '+bottom*100/68+'%)'}));
-  function badge({row, layer, play}, start, points, juryTwelve=false) {
-    const tile = row.querySelector('.award-tile');
+  function badge({row, layer, play, tile=row.querySelector('.award-tile')}, start, points, juryTwelve=false) {
     const face = layer(tile,'badge');
     const ink = layer(face,'badge-ink',points);
     const flash = layer(face,'flash');
@@ -417,16 +468,22 @@
     ];
   }
 
+  // Native playback and the seekable Studio timeline share the same local
+  // frame numbers. Each caller owns the layers, the clock and its cleanup.
+  function compactFrames(fx, points) {
+    const {face,cues,shimmer} = pointsFace(fx,points,fx.continuous ? 6 : 9);
+    const [flipOut,flipIn]=compactTurn(fx.depth);
+    return [
+      shimmer, ...cues,
+      ...(fx.drum ? [fx.play(fx.drum,37,56,compactProjection)] : []),
+      fx.play(face,37,56,flipOut),
+      fx.play(fx.body,37,56,flipIn),
+      ...(fx.print ? fx.print(37) : [...lettering(fx,37), ...score(fx,72)]),
+      ...(fx.star ? fx.star(84,points) : [...flagIn(fx,72), ...badge(fx,84,points)])
+    ];
+  }
   function compact(row, points, clock, delay = 0) {
-    return scene(row,clock,delay,fx=>{
-      const {face,cues,shimmer} = pointsFace(fx,points,9);
-      return completed([
-        shimmer, ...cues,
-        fx.play(face,37,56,flipOut),
-        fx.play(fx.body,37,56,flipIn),
-        ...lettering(fx,37), ...score(fx,72), ...flagIn(fx,72), ...badge(fx,84,points)
-      ]);
-    });
+    return scene(row,clock,delay,fx=>completed(compactFrames(fx,points)));
   }
 
   // Denmark f1503–1544. A dark tab comes out of the plate, then the
@@ -453,18 +510,22 @@
     (a,w)=>({transform:'perspective(54.6875cqw) rotateX('+a+'deg) scaleX('+w+')'}));
   const incomingLight=path(trace([[0,0],[1,.4],[18,.42],[49,.42],[60,.59],[75,.87],[81,1]]),
     opacity=>({opacity}));
+  // Give dark outline letters enough backing as the white plate arrives.
+  const incomingPearl=incomingLight.map(({offset,opacity})=>({offset,opacity:1-(1-opacity)**2}));
+  function incomingFrames(fx) {
+    const {row,flag=row.querySelector('.flag-slot')}=fx;
+    const back=fx.layer(row,'back');
+    back.style.transformOrigin='left center';
+    return [
+      fx.play(fx.body,0,18,incomingTurn),
+      fx.play(row,0,81,fx.continuous ? incomingPearl : incomingLight),
+      ...(fx.print ? fx.print(0) : [...lettering(fx,0), ...score(fx,36)]),
+      fx.play(back,29,69,tabSwing),
+      fx.play(flag,44,69,flagSwing)
+    ];
+  }
   function incoming(row, clock, delay = 0) {
-    return scene(row,clock,delay,fx=>{
-      const back=fx.layer(row,'back');
-      back.style.transformOrigin='left center';
-      return completed([
-        fx.play(fx.body,0,18,incomingTurn),
-        fx.play(row,0,81,incomingLight),
-        ...lettering(fx,0), ...score(fx,36),
-        fx.play(back,29,69,tabSwing),
-        fx.play(row.querySelector('.flag-slot'),44,69,flagSwing)
-      ]);
-    });
+    return scene(row,clock,delay,fx=>completed(incomingFrames(fx)));
   }
 
   // Local fold clock, relative to each bar. Reference pixels at the
@@ -496,10 +557,11 @@
   const bodyFold = foldFrames('body'), tileFold = foldFrames('tile'), edgeFold = foldFrames('edge');
   // UK f1428–84. The flag remains upright, its last 3px still visible
   // even at peak pitch. Both the tuck and its release have a quick turn.
-  const tuck = path(trace([[0,0],[2,1],[4,3],[6,7],[7,12],[8,29],[9,33],
+  const tuckPath = trace([[0,0],[2,1],[4,3],[6,7],[7,12],[8,29],[9,33],
     [10,36],[12,38],[16,39],[24,38.5],[32,37],[36,35],[40,31],
-    [42,23],[44,11],[46,8],[48,6],[52,3],[56,0]]),
-    x=>({transform:'translate3d('+x/19.2+'cqw,0,0)'}));
+    [42,23],[44,11],[46,8],[48,6],[52,3],[56,0]]);
+  const tuck = path(tuckPath,x=>({transform:'translate3d('+x/19.2+'cqw,0,0)'}));
+  const wideTuck = path(tuckPath,x=>({transform:'translate3d('+x*100/44+'%,0,0)'}));
 
   // The row carries the translation. Its two surfaces rotate about the
   // same axis, leaving the flag upright as it tucks behind them. Travel
@@ -511,44 +573,50 @@
     [.572,.492],[.562,.448],[.563,.437],[.561,.441],[.530,.570],
     [.544,.459],[.509,.544],[.541,.472],[.555,.446]
   ].map(([a,b])=>'cubic-bezier('+a+',0,'+b+',1)');
-  function transfer(row,base,travelFrames,clock,points) {
-    const i = awardIndex(points), start = 2*i;
+  function transferFrames(fx,travelFrames,points,i=awardIndex(points)) {
+    const {row,tile=row.querySelector('.award-tile'),flag=row.querySelector('.flag-slot')}=fx;
+    const start = 2*i;
     const travel = 6.24+.99*i;
     // The opening ballot has its own multi-stop path to keep the two
     // groups separated. Only fit a curve to a direct transfer.
     if(travelFrames.length===2){
-      travelFrames=[{...travelFrames[0],easing:travelCurves[i]},travelFrames[1]];
+      travelFrames=[{...travelFrames[0],easing:travelCurves[Math.round(i)]},travelFrames[1]];
     }
+    const edge = fx.layer(row,'edge');
+    return [
+      fx.play(row,travel,72.78,travelFrames),
+      fx.play(fx.body,start,start+64,bodyFold),
+      fx.play(tile,start,start+64,fx.star ? bodyFold : tileFold),
+      fx.play(edge,start,start+64,edgeFold),
+      fx.play(flag,start,start+56,fx.star ? wideTuck : tuck)
+    ];
+  }
+  function transfer(row,base,travelFrames,clock,points) {
     row.style.transform = base;
     return scene(row,clock,0,fx=>{
-      const tile = row.querySelector('.award-tile');
-      const edge = fx.layer(row,'edge');
       row.classList.add('m24v-folding');
-      return completed([
-        fx.play(row,travel,72.78,travelFrames),
-        fx.play(fx.body,start,start+64,bodyFold),
-        fx.play(tile,start,start+64,tileFold),
-        fx.play(edge,start,start+64,edgeFold),
-        fx.play(row.querySelector('.flag-slot'),start,start+56,tuck)
-      ]).finally(()=>row.classList.remove('m24v-folding'));
+      return completed(transferFrames(fx,travelFrames,points))
+        .finally(()=>row.classList.remove('m24v-folding'));
     });
   }
 
   // f1436–60. The window rises nearly level at first. Its tilt and
   // lateral drift build as it slows, exposing the blue underside at f1448.
-  async function hostOut(host,clock) {
+  function hostFrames() {
     const bottom=[528,524,512,488,449,400,348,300,258,221,190,162,138,116,97,79,64,50,38,26,16,6,-3,-12,-26];
-    const frames=bottom.map((y,i)=>{
+    return bottom.map((y,i)=>{
       const t=i/24, turn=t*t, drift=12*t+62*turn;
       return {transform:'translate3d('+drift/19.2+'cqw,'+((y-528)/19.2)+'cqw,0) skewY('+
         (-4.5*turn)+'deg) scaleX('+(1-(drift+40*turn)/1183)+')'};
     });
+  }
+  async function hostOut(host,clock) {
     const edge=document.createElement('span');
     edge.className='m24v-host-edge';
     host.append(edge);
     try {
       return await completed([
-        clock.animate(host,frames,{duration:24*frame,delay:8*frame,easing:'linear',commitStyles:false}),
+        clock.animate(host,hostFrames(),{duration:24*frame,delay:8*frame,easing:'linear',commitStyles:false}),
         clock.animate(edge,[{transform:'scaleY(0)'},{offset:1/13,transform:'scaleY(.78)'},{transform:'scaleY(1)'}],
           {duration:13*frame,delay:19*frame,easing:'linear',commitStyles:false})
       ]);
@@ -577,64 +645,76 @@
   function publicAward(row,points,clock,commit,mobile) {
     return foldAward(row,clock,commit,points,{mobile});
   }
+  // Native playback and Studio use the same sample positions and clock.
+  // Only the axle depth depends on the physical height of the printed bar.
+  function awardTurns({jury=false,mobile=false,depth=jury?'1.5625cqw':mobile?'15.5px':'1.666667cqw'}={}) {
+    // Local frame, pitch, roll, x, face width and y. The gap against
+    // the stationary flag opens twice, even before the first turnover
+    // reaches maximum roll. Both faces ride the same lateral motion.
+    const pitch = [[0,0],[1,3,-.25,1.6,519,.5],[3,9,-.96,3.9,518,.8],
+      [5,19,-2.46,5.1,517,.35],[6,27,-3.37,5.4,516],
+      [7,37,-4.27,5,516,-.65],[9,56,-5.78,3.3,516,-1.16],
+      [10,65,-6.12,2.4,516,-1.27],[12,76,-5.48,.5,516,-.82],
+      [14,85,-3.43,0,516,-.34],[15,87,-2.27,0,516],
+      [16,88.4,-1.3,0,516],[17,89,-.66,0,515.5],[19,90,0,0,515,.5],
+      [21,90,.04,0,515,-.5],[22,90,.12,0,515,-1.5],[23,90,.22,0,515,-3.5]];
+    // f1808–1838. The points face lifts, pauses edge-on to the
+    // returning country, then both rotate around the same line.
+    const returnPitch = [
+      [0,0,.22,0,515,-3.5],[1,0,.44,0,514,-5.5],[2,11,.82,.7,514,-1],
+      [4,19,1.65,1.8,513,-1],[6,29,2.17,3,513,-1.35],[8,37,2.28,4.1,513,-1.35],
+      [10,46,2.12,5.2,514,-1.2],[12,53,1.78,5.8,514.5,-.7],[14,61,1.17,5.9,516],
+      [16,68,.62,5.6,517,.4],[18,77,.15,5,518,.7],[20,84,0,4.3,519,1],
+      [22,90,0,4,521,1],[25,90,0,3.8,523],[30,90,0,3,526]
+    ];
+    // The overview has fixed gaps. Return to the original width,
+    // without the projecting lip of the white jury highlight.
+    if(!jury)for(const pose of returnPitch){
+      const k=clamp(pose[0]/18);
+      pose[3]*=1-k;
+      pose[4]+=k*(520-pose[4]);
+    }
+    const pair=(play,outgoing,incoming,poses,at,fill)=>[false,true].map(next=>
+      play(next?incoming:outgoing,at,at+poses.at(-1)[0],turn(poses,next,depth,mobile),'linear',null,fill));
+    const fit=(play,drum,poses,at,fill)=>play(drum,at,at+poses.at(-1)[0],
+      drumProjection(poses,.06),'linear',null,fill);
+    const pause=jury?0:12;
+    const change=10+pitch.at(-1)[0]+pause;
+    return {
+      pause,change,
+      fitDrum:(play,drum)=>[fit(play,drum,pitch,10,'both'),fit(play,drum,returnPitch,change,'forwards')],
+      enter:(play,body,face)=>pair(play,body,face,pitch,10,'both'),
+      leave:(play,body,face,at=0)=>pair(play,face,body,returnPitch,at,'forwards')
+    };
+  }
+
   async function foldAward(row,clock,commit,points,{jury=false,mobile=false}) {
-    // Phones have one wide, shallow column. Keep the projected corners
-    // inside the adjacent row gaps throughout the two turns.
-    const depth=jury?'1.5625cqw':mobile?'15.5px':'1.666667cqw';
-    const pivot=(poses,next)=>turn(poses,next,depth,mobile);
+    const turns=awardTurns({jury,mobile});
     return scene(row,clock,0,async fx=>{
       // f1775–1808. The flag stays in place. Commit only while the
       // full points face hides the old total and the name.
       const {face,cues,shimmer} = pointsFace(fx,points,14,true);
       const sweep = fx.layer(fx.body,'pink');
-      // Local frame, pitch, roll, x, face width and y. The gap against
-      // the stationary flag opens twice, even before the first turnover
-      // reaches maximum roll. Both faces ride the same lateral motion.
-      const pitch = [[0,0],[1,3,-.25,1.6,519,.5],[3,9,-.96,3.9,518,.8],
-        [5,19,-2.46,5.1,517,.35],[6,27,-3.37,5.4,516],
-        [7,37,-4.27,5,516,-.65],[9,56,-5.78,3.3,516,-1.16],
-        [10,65,-6.12,2.4,516,-1.27],[12,76,-5.48,.5,516,-.82],
-        [14,85,-3.43,0,516,-.34],[15,87,-2.27,0,516],
-        [16,88.4,-1.3,0,516],[17,89,-.66,0,515.5],[19,90,0,0,515,.5],
-        [21,90,.04,0,515,-.5],[22,90,.12,0,515,-1.5],[23,90,.22,0,515,-3.5]];
       // Continue tinting through the second turn without delaying the
       // pivot or restarting the outgoing face's animation.
       const first = await completed([
         ...cues,
         fx.play(sweep,0,14,sweepWidth),
         fx.play(sweep,0,20,sweepLight),
-        fx.play(fx.body,10,33,pivot(pitch,false)),
-        fx.play(face,10,33,pivot(pitch,true))
+        ...turns.enter(fx.play,fx.body,face)
       ]);
       if (!first) return false;
       sweep.remove();
       // Keep the full public amount readable before turning it over.
-      if(!jury&&!await clock.wait(12*frame))return false;
+      if(turns.pause&&!await clock.wait(turns.pause*frame))return false;
       commit();
-      // f1808–1838. The points face lifts, pauses edge-on to the
-      // returning country, then both rotate around the same line.
-      const returnPitch = [
-        [0,0,.22,0,515,-3.5],[1,0,.44,0,514,-5.5],[2,11,.82,.7,514,-1],
-        [4,19,1.65,1.8,513,-1],[6,29,2.17,3,513,-1.35],[8,37,2.28,4.1,513,-1.35],
-        [10,46,2.12,5.2,514,-1.2],[12,53,1.78,5.8,514.5,-.7],[14,61,1.17,5.9,516],
-        [16,68,.62,5.6,517,.4],[18,77,.15,5,518,.7],[20,84,0,4.3,519,1],
-        [22,90,0,4,521,1],[25,90,0,3.8,523],[30,90,0,3,526]
-      ];
-      // The overview has fixed gaps. Return to the original width,
-      // without the projecting lip of the white jury highlight.
-      if(!jury)for(const pose of returnPitch){
-        const k=clamp(pose[0]/18);
-        pose[3]*=1-k;
-        pose[4]+=k*(520-pose[4]);
-      }
       const glints=fx.layer(fx.body,'reflections');
       glints.style.width='136%';
       // The three diagonal highlights cross the white face three
       // frames apart behind the letters, ahead of the badge glint.
       return completed([
         shimmer,
-        fx.play(face,0,30,pivot(returnPitch,false)),
-        fx.play(fx.body,0,30,pivot(returnPitch,true)),
+        ...turns.leave(fx.play,fx.body,face),
         fx.play(glints,32,55,reflections),
         // A short bloom along the opening edge (f1817) recedes before
         // the larger halo builds with the three reflections at f1846–58.
@@ -801,5 +881,6 @@
     }
   }
 
-  return Object.freeze({frame,whitePose,close,cameraFrames,labelFit,splitFrames,compactDelay,incomingDelay,compact,incoming,transfer,hostOut,twelve,publicAward,overviewRow,trace});
+  return Object.freeze({frame,whitePose,close,cameraFrames,labelFit,splitFrames,compactDelay,incomingDelay,overviewType,slotTurn,
+    awardTurns,pointsFace,compactFrames,incomingFrames,transferFrames,hostFrames,compact,incoming,transfer,hostOut,twelve,publicAward,overviewRow,trace});
 });

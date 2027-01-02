@@ -5,7 +5,7 @@
   'use strict';
   // Official 2009 final, Spain and Switzerland. See TIMING.txt.
   const timing=Object.freeze({colour:440,anticipate:200,flight:520,read:280,move:1000,
-    stagger:100,listIn:280,listRead:1400,listColour:280,launch:80,headerFlight:320,drop:220,fold:1440,foldLead:120,delivery:1120,smallRead:360,hold:520});
+    stagger:100,bandIn:80,listLead:1560,listIn:1080,listRead:1400,listColour:280,launch:80,headerFlight:320,drop:220,fold:1440,foldLead:120,delivery:1120,smallRead:360,hold:520});
   const fold=Object.freeze({sections:11,turn:640,stagger:80,easing:'cubic-bezier(.42,0,.58,1)'});
   // Shape-preserving Hermite interpolation keeps the measured 25fps landmarks
   // without a velocity corner at every source frame (or an overshoot in travel).

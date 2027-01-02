@@ -7,7 +7,9 @@
   // Crystal transfer, rolling total, then a complete-row diagonal move.
   // Re-measured from decoded broadcast frames, including the 720ms glide.
   // Original footage repeats each 25fps graphic frame in its 50fps stream.
-  const timing=Object.freeze({flight:760,fill:200,countDelay:0,count:400,read:200,
+  // Stagger the three long right-column flights by six source frames.
+  // Three frames suffice on the left. The final departure stays at 960 ms.
+  const timing=Object.freeze({insetLaunch:Object.freeze([0,240,480,600,720,840,960]),flight:760,fill:200,countDelay:0,count:400,read:200,
     move:720,neighborMove:760,settle:40,stagger:160,smallRead:560,hold:600,expand:600,
     restingOpacity:1,easing:'linear'});
   const easeIn='cubic-bezier(.333333,0,.666667,.333333)';

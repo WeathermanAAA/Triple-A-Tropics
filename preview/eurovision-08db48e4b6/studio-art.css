@@ -144,11 +144,37 @@
   margin:-.1cqw 17.5% 0 0;
 }
 @container studio-stage (aspect-ratio < 1) {
-  .ts-stage .ts-link :is(.ts-mv-map,.ts-lv-plane) { top:50%;height:56.25cqw;translate:0 -50% }
+  .ts-stage .ts-link .ts-lv-plane { top:50%;height:56.25cqw;translate:0 -50%;overflow:visible }
+  .ts-stage .ts-lv-plane .ts-lv-coast {
+    position:absolute;top:50%;translate:0 -50%;height:var(--coast-height,100%);
+  }
+  .ts-stage .ts-link-mv2 .mv2-map-face > :is(.mv2-map-plate,.mv2-map-marker) {
+    top:calc(50% - 28.125cqw);
+  }
+  .ts-stage .ts-link-mv2 .mv2-map-plate canvas {
+    height:auto;top:28.125cqw;translate:0 -50%;
+  }
+  .ts-stage .ts-link-mv2 .mv2-map-heading { height:12.5cqw;bottom:16% }
+  .ts-stage .ts-link-mv2 .mv2-map-place { scale:1.35;transform-origin:right }
+
   .ts-stage .ts-intro.ts-link-mv2 {
     background:radial-gradient(ellipse at 90% 0%,#343562,transparent 50%),linear-gradient(#141633,#1e2135 28% 72%,#111532);
   }
   .ts-stage .ts-bv-country .bv2-emblem { width:68%;height:71.4cqw }
   .ts-stage .ts-link-lv2 .lv2-country-title { top:47% }
   .ts-stage .ts-pulse { width:62%;left:64%;top:62% }
+}
+
+/* Mobile calls are pinned to the visible portion of the board. The
+   camera remains a size container when the viewport changes mid-call. */
+html[data-theme] #broadcast > .jury-link.ts-stage.v2-phone-link {
+  position:absolute;inset:var(--link-top,0px) 0 auto;height:var(--link-height,100%);
+  z-index:40;pointer-events:none;
+  container:studio-stage / size;background:transparent;
+}
+.ts-stage.v2-phone-link .ts-lv-field {
+  left:50%;width:max(100%,177.77778cqh);translate:-50% 0;
+}
+.v2-phone-link .ts-link-mv2 .mv2-lights.mv2-curtain-playing {
+  display:block;z-index:-1;
 }

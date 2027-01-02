@@ -53,7 +53,12 @@
 [data-theme="2009"] .moscow-header{display:flex;position:absolute;left:15.5%;top:9.1%;width:40.4%;height:6.2%;z-index:7;gap:2%;pointer-events:none}
 [data-theme="2009"] .moscow-header .moscow-pill{width:12.4%;height:100%;font-size:3.9cqw}
 [data-theme="2009"] .broadcast[data-moscow-view="list"] .moscow-inset{display:block}
-[data-theme="2009"] .broadcast[data-moscow-view="list"] .scoreboard{visibility:hidden}
+/* The blades keep opaque copies for the later fold. Separate the ink
+   from the silver only inside the live seven-point list. */
+[data-theme="2009"] .moscow-bands{position:absolute;inset:0;display:flex;flex-direction:column}
+[data-theme="2009"] .moscow-bands > span{flex:1;opacity:0;background:var(--moscow-silver)}
+[data-theme="2009"] .moscow-inset .moscow-list{transform:translateY(-100%);background:transparent}
+[data-theme="2009"] .moscow-inset .moscow-list-row{background:transparent}
 [data-theme="2009"] .broadcast[data-moscow-view="list"] .points-tray{visibility:hidden}
 [data-theme="2009"] .broadcast[data-moscow-view="fold"] .moscow-transition{display:block}
 /* Expose the ribbon field through the gaps between the turning faces. */
@@ -137,7 +142,7 @@
 /* Free variable lettering, fitted separately to names, totals and captions. */
 [data-theme="2009"] .row-body .country-name,[data-theme="2009"] .row-body .score-total{font-size:2.239583cqw;font-weight:385;color:var(--moscow-ink)}
 [data-theme="2009"] .row-body .country-name{letter-spacing:-.052083cqw;transform:scaleX(1.09);transform-origin:left center;right:23%}
-[data-theme="2009"] .moscow-list-name{font-size:3.697917cqw;font-weight:385;letter-spacing:-.052083cqw;color:var(--moscow-ink);transform:scaleX(.978);transform-origin:left center}
+[data-theme="2009"] .moscow-list-name{font-size:3.697917cqw;font-weight:385;letter-spacing:-.052083cqw;color:var(--moscow-ink);transform:scaleX(.958);transform-origin:left center}
 /* Traced broadcast numerals keep the badge glyphs independent of font fallback.
    The underlying numbers remain real DOM text for accessibility. */
 .moscow-pill[data-moscow-points], [data-theme="2009"] .point-chip:nth-child(n+8),
@@ -168,7 +173,7 @@
 
 [data-theme="2009"] .moscow-transition{transform-style:preserve-3d}
 [data-theme="2009"] .broadcast-progress{z-index:8}
-[data-theme="2009"] .country-caption{padding-left:14.1%;font-size:2.864583cqw;font-weight:680;letter-spacing:.010417cqw}
+[data-theme="2009"] .country-caption{padding-left:13.45%;font-size:2.864583cqw;font-weight:620;letter-spacing:.025cqw}
 [data-theme="2009"] .row-body .score-total{font-size:2.395833cqw;font-weight:405;letter-spacing:-.026042cqw;transform:scaleX(1);transform-origin:right center}
 [data-theme="2009"] .broadcast-progress{font-size:1.979167cqw;font-weight:650;letter-spacing:.026042cqw}
 [data-theme="2009"] .moscow-slat,.flying-tile.moscow-flying{will-change:transform}
@@ -178,7 +183,7 @@
 @media(max-width:650px){
  [data-theme="2009"] .row-body .country-name{right:45px;transform:none;letter-spacing:-.5px}
  [data-theme="2009"] .row-body .score-total{font-size:22px;letter-spacing:-.25px}
- [data-theme="2009"] .country-caption{padding-left:55px;font-size:26px;letter-spacing:.2px}
+ [data-theme="2009"] .country-caption{padding-left:40px;font-size:26px;letter-spacing:.2px}
  [data-theme="2009"] .broadcast .broadcast-progress{font-size:17px;letter-spacing:.2px}
 }
 

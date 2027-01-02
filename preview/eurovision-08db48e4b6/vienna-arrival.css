@@ -16,16 +16,32 @@
     text-shadow:0 .05cqw .2cqw #04000b,0 0 .45cqw #0b031b;
   }
   [data-theme="2015"] .vienna-arriving .broadcast-bottom{z-index:7}
-  [data-theme="2015"] .vienna-arriving .vienna-hosts{transform-origin:50% 0}
+  /* 336 of the 480 source lines stay visible in the compact insert.
+     Only the shutter moves. The studio stays at the same magnification. */
+  [data-theme="2015"] .vienna-hosts{height:98.857143%;clip-path:inset(0 0 30% 0)}
+  [data-theme="2015"] .vienna-arriving .vienna-hosts{clip-path:none}
   [data-theme="2015"] .vienna-arriving .vienna-glass{
     position:absolute;left:9.84375%;top:13.75%;width:53.4375%;height:67.777778%;
     transform-origin:50% 0;pointer-events:none;z-index:3;opacity:0;
     border-radius:2.1cqw 0 0 2.1cqw;
     backdrop-filter:blur(.17cqw);
-    background:linear-gradient(105deg,#03133aa1,#08042ac2 72%,#07021b99);
-    box-shadow:inset 0 .18cqw .07cqw -.04cqw #e6f2ffaf,
+    background:linear-gradient(105deg,#03133a98,#08042ab4 72%,#07021b89),
+      linear-gradient(#a1c9ff1a,transparent 17%);
+    box-shadow:inset 0 .18cqw .07cqw -.04cqw #e6f2ffdc,
       inset .08cqw 0 .04cqw #d6f4ff87,inset 0 0 0 .05cqw #ecdeff76,
       0 -.11cqw .5cqw #e1f1ff78;
+  }
+}
+
+/* The studio reserves the space between the window and the counter.
+   Give the longest delegation names two balanced lines in that gap. */
+[data-theme="2015"] .on-air .country-caption{
+  font-size:clamp(1.25cqw,calc(35cqw / var(--jury-letters,1)),1.98cqw);
+  white-space:normal;text-wrap:balance;line-height:1.08;
+}
+@media(max-width:650px){
+  [data-theme="2015"] .on-air .country-caption{
+    font-size:clamp(14px,calc(117cqw / var(--jury-letters,1)),17px);
   }
 }
 

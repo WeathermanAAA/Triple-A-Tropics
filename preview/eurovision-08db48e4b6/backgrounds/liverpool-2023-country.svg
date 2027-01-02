@@ -1,1 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none"><defs><linearGradient id="depth" x2="1" y2="1"><stop stop-color="#030044"/><stop offset="1" stop-color="#0b00b0"/></linearGradient><linearGradient id="fold"><stop stop-color="#02003a"/><stop offset="1" stop-color="#07006b"/></linearGradient></defs><path fill="url(#depth)" d="M0 0h1920v1080H0z"/><g fill="url(#fold)"><path d="M20-80C120 500 0 650-240 960L-150 1150C330 830 440 330 235-80Z"/><path d="M465-80C705 410 540 850 240 1120H485C1010 690 1000 195 805-80Z"/><path d="M1140-80C1500 420 1260 850 980 1150H1285C1790 690 1810 240 1650-80Z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+  <!-- Liverpool jury call. The darker returns on the left are narrower
+       than the two electric blue folds under the right-hand flag. -->
+  <defs>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#020052"/><stop offset=".23" stop-color="#020069"/>
+      <stop offset=".39" stop-color="#02008c"/><stop offset=".62" stop-color="#0200bf"/>
+      <stop offset=".84" stop-color="#0100ce"/><stop offset="1" stop-color="#0300b2"/>
+    </linearGradient>
+    <linearGradient id="crest" x2="0" y2="1">
+      <stop stop-color="#050076"/><stop offset=".35" stop-color="#0400ab"/>
+      <stop offset=".62" stop-color="#0300bf"/><stop offset="1" stop-color="#02009e"/>
+    </linearGradient>
+    <linearGradient id="mid" x2="0" y2="1">
+      <stop stop-color="#03005e"/><stop offset=".36" stop-color="#02007e"/>
+      <stop offset="1" stop-color="#0300bb"/>
+    </linearGradient>
+    <linearGradient id="hem" x2="0" y2="1">
+      <stop stop-color="#01004a"/><stop offset=".57" stop-color="#010054"/>
+      <stop offset="1" stop-color="#020079"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="319" y1="240" x2="564" y2="333">
+      <stop stop-color="#020043"/><stop offset=".48" stop-color="#030059"/><stop offset="1" stop-color="#04006b"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".4">
+      <stop stop-color="#01004a"/><stop offset=".35" stop-color="#030059"/><stop offset=".7" stop-color="#04006b"/>
+      <stop offset="1" stop-color="#02004d"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#back)" d="M0 0H1920V1080H0Z"/>
+  <path fill="url(#crest)" d="M0 0H1357C1351 433 1179 775 863 1080H0Z"/>
+  <path fill="url(#mid)" d="M0 0H1004C1111 381 958 735 588 1080H0Z"/>
+  <path fill="url(#hem)" d="M0 0H776C892 388 726 785 308 1080H0Z"/>
+  <path fill="url(#fold)" d="M0 0H548C678 379 492 807 110 1080H0Z"/>
+  <path fill="url(#edge)" d="M0 0H282C337 293 231 605 0 855Z"/>
+</svg>

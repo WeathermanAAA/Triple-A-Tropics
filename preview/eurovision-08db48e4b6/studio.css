@@ -5,11 +5,11 @@
   font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px
 }
 #studioLive{display:none}
-html[data-theme="studio"] #broadcast:not([data-phase="setup"]){
+html:is([data-theme="studio"],[data-theme="asc"]) #broadcast:not([data-phase="setup"]){
   aspect-ratio:16/9;padding:0;min-height:0;height:auto;background:#041127;
 }
-html[data-theme="studio"] #broadcast:not([data-phase="setup"])>:not(#studioLive){display:none!important}
-html[data-theme="studio"] #broadcast:not([data-phase="setup"])>#studioLive{display:block;position:absolute;inset:0}
+html:is([data-theme="studio"],[data-theme="asc"]) #broadcast:not([data-phase="setup"])>:not(#studioLive){display:none!important}
+html:is([data-theme="studio"],[data-theme="asc"]) #broadcast:not([data-phase="setup"])>#studioLive{display:block;position:absolute;inset:0}
 .theme-picker #theme{min-width:0;max-width:235px;text-overflow:ellipsis}
 @media(min-width:651px) and (max-width:1120px){
   .toolbar .identity>span{display:none}
@@ -331,7 +331,7 @@ body:has(#studio[open]){overflow:hidden}
   #studio .ts-inspector{height:92dvh;min-height:360px}
 }
 @media(max-width:650px) and (orientation:portrait){
-  html[data-theme="studio"] #broadcast:not([data-phase="setup"]){aspect-ratio:4/5}
+  html:is([data-theme="studio"],[data-theme="asc"]) #broadcast:not([data-phase="setup"]){aspect-ratio:4/5}
 }
 
 #studio #tsLineupOption {cursor:pointer;color:#d8e6f5;gap:6px}

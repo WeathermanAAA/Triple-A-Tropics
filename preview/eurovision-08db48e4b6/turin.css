@@ -40,12 +40,23 @@
 [data-theme="2022"] .broadcast:is([data-broadcast-view="compact"],[data-broadcast-view="expanding"]) .broadcast-inset{display:block}
 [data-theme="2022"] .broadcast[data-broadcast-view="compact"] .scoreboard{visibility:hidden}
 [data-theme="2022"] .turin-host-window{display:block;position:absolute;inset:0 0 auto;height:61.079219%;overflow:hidden}
-[data-theme="2022"] .turin-host-window video{display:block;width:100%;height:100%;object-fit:fill}
+[data-theme="2022"] .turin-host-window video.turin-host-source{display:none}
+[data-theme="2022"] .turin-host-window :is(video,.turin-host-frame){display:block;width:100%;height:100%;object-fit:fill}
 [data-theme="2022"] .broadcast-small{position:absolute;left:0;top:61.538462%;width:100%;height:38.461538%}
 [data-theme="2022"] .broadcast-small-row{position:absolute;width:49.183673%;height:17.910448%;color:#f6f2f7;overflow:visible}
 [data-theme="2022"] .broadcast-small-flag{position:absolute;left:1.244813%;top:10%;width:14.937759%;height:80%;display:block;z-index:3}
 [data-theme="2022"] .broadcast-small-flag img{width:100%;height:100%;object-fit:fill}
 [data-theme="2022"] .broadcast-small-name{position:absolute;left:17.8%;right:27.6%;top:0;bottom:0;display:flex;align-items:center;justify-content:flex-start;white-space:nowrap;overflow:hidden;font-size:1.510417cqw;font-weight:400;line-height:1;letter-spacing:.008333cqw;z-index:5}
+/* The first wire crosses a bare field. The dark plate fills in behind
+   the second wave, leaving the actual flag and name above the light. */
+@property --turin-fill{syntax:"<percentage>";inherits:true;initial-value:-30%}
+[data-theme="2022"] .broadcast-small-row.turin-entering{background:none}
+[data-theme="2022"] .broadcast-small-row.turin-entering::before{
+  content:"";position:absolute;inset:0;background:var(--turin-bar-surface);
+  mask-image:linear-gradient(90deg,#000 var(--turin-fill),transparent calc(var(--turin-fill) + 30%))
+}
+[data-theme="2022"] .broadcast-small-row .turin-wave-canvas{filter:brightness(1.32) saturate(1.25)}
+[data-theme="2022"] .turin-list-score{position:absolute;inset:0;z-index:6;transform:translateX(27.385892%)}
 [data-theme="2022"] .broadcast-small-total{position:absolute;inset:0 1.9% 0 auto;display:flex;align-items:center;justify-content:flex-end;width:13.452697%;font-size:1.40625cqw;padding-bottom:.104167cqw;font-weight:500;line-height:1;z-index:5}
 [data-theme="2022"] .broadcast-small-badge{position:absolute;inset:0 auto 0 72.614108%;width:12.448133%;display:flex;align-items:center;justify-content:center;background:var(--turin-point-surface);font-size:1.40625cqw;font-weight:500;line-height:1;z-index:6}
 [data-theme="2022"] .turin-wave-window{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7;mix-blend-mode:screen}
@@ -59,15 +70,40 @@
 [data-theme="2022"] .broadcast-small-row{will-change:transform,clip-path}
 [data-theme="2022"] .turin-public-face{position:absolute;inset:0;background:#cd3900;opacity:0;pointer-events:none;z-index:1}
 [data-theme="2022"] .turin-country-link{position:absolute;inset:0;isolation:isolate;container-type:inline-size;z-index:40;pointer-events:none;overflow:hidden}
-[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;background:#140b2a;opacity:0}
-[data-theme="2022"] .turin-country-ring{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;box-sizing:border-box;border:.075cqw solid #e8dfff;border-radius:50%;opacity:0}
+[data-theme="2022"] .turin-country-transition{display:block;position:absolute;inset:0;background:#140b2a;opacity:0;
+  mask-image:radial-gradient(closest-side,#000 61%,#000b 78%,transparent);
+  mask-position:center;mask-repeat:no-repeat}
+@property --turin-iris{syntax:"<number>";inherits:false;initial-value:0}
+@property --turin-readable{syntax:"<number>";inherits:false;initial-value:1}
+@supports(mask-composite:subtract){
+  [data-theme="2022"] .turin-country-transition{
+    mask-image:radial-gradient(closest-side,#000 61%,#000b 78%,transparent),
+      radial-gradient(closest-side,rgb(0 0 0 / var(--turin-iris,1)) 72%,transparent);
+    mask-composite:subtract}
+}
+[data-theme="2022"] .turin-country-ring{position:absolute;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;background:#e8dfff;opacity:0}
 @media(max-width:650px){
+ /* The phone iris opens directly onto live rows, without a host image. */
+ [data-theme="2022"] .turin-country-disc{mask-image:linear-gradient(rgb(0 0 0 / var(--turin-readable,1)) 0 100%)}
  [data-theme="2022"] .broadcast .turin-country-link{position:fixed;inset:85px 0 auto;height:56.25vw}
 }
-[data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;isolation:isolate}
+/* The first half-second is light, before the plate's solid medallion
+   comes into view. Keep the wire footage intact around its centre. */
+@property --turin-haze{syntax:"<number>";inherits:true;initial-value:0}
+[data-theme="2022"] .turin-country-mesh{position:absolute;inset:0;width:100%;height:100%;isolation:isolate;
+  mask-image:linear-gradient(transparent,#000 6% 94%,transparent)}
+[data-theme="2022"] .turin-country-mesh:after{content:"";position:absolute;inset:0;opacity:var(--turin-haze,0);
+  background:radial-gradient(circle at 54% 52%,#ded6ef77,transparent 16%),
+    radial-gradient(circle at 42% 57%,color-mix(in srgb,var(--turin-west,#aaa2ce) 48%,transparent),transparent 24%),
+    radial-gradient(circle at 58% 42%,color-mix(in srgb,var(--turin-east,#aaa2ce) 36%,transparent),transparent 25%),#140b2a;
+  mask-image:radial-gradient(circle closest-side,#000 54%,transparent 80%)}
 [data-theme="2022"] .turin-country-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 [data-theme="2022"] .turin-country-colour{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 [data-theme="2022"] .turin-country-disc{position:absolute;white-space:nowrap;opacity:0;left:32.291667%;top:18.518519%;width:35.416667%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;border-radius:0;box-shadow:none;color:#fff;font:400 3.75cqw/1.12 TurinSerif,Georgia,serif;padding:2cqw;font-optical-sizing:auto}
+[data-theme="2022"] .turin-title-grains{position:absolute;left:0;top:35%;width:100%;height:30%;pointer-events:none}
+[data-theme="2022"] .turin-country-disc.turin-country-wrap{
+  white-space:normal;text-wrap:balance;padding-inline:calc(.04 * var(--wire-width,100cqw));
+}
 [data-theme="2022"] .turin-reaction{display:none;position:absolute;inset:auto 0 0;height:38%;background:#100b1d;overflow:hidden}
 [data-theme="2022"] .turin-reaction img{width:100%;height:100%;object-fit:cover}
 [data-theme="2022"] .broadcast[data-turin-reaction="true"] .turin-reaction{display:block}

@@ -4,14 +4,33 @@
   'use strict';
   // RAI/EBU final VhyLh5sGRRI, source10945s + local times in TIMING.txt.
   // Rows keep their flags. A narrow green award plate arrives beside the total.
-  const timing=Object.freeze({stingIn:900,stingRead:2040,stingOut:640,stingList:400,intro:200,
-    listIn:1100,listStagger:100,listRead:700,hostOut:330,boardDelay:730,
+  const timing=Object.freeze({stingIn:900,stingRead:2040,stingOut:640,stingList:60,intro:200,
+    listIn:1600,listStagger:40,listScores:2010,listSlide:320,listRead:700,hostOut:330,boardDelay:730,
     boardIn:1400,boardStagger:65,read:600,move:400,hold:500,
     twelve:1600,badge:360,badgeDelay:160,scoreDelay:520,twelveRead:300,
     twelveMove:400,retire:400,easing:'cubic-bezier(.3,0,.2,1)'});
   const publicTiming=Object.freeze({read:600,reveal:1600,awardRead:700,move:400,hold:600,retire:430});
   function entryFrames(){return [{offset:0,clipPath:'inset(0 100% 0 0)',opacity:1},{offset:.43,clipPath:'inset(0)',opacity:1},{offset:1,clipPath:'inset(0)',opacity:1}];}
   function entryInkFrames(name){return [{offset:0,opacity:0},{offset:name?.45:.7,opacity:0},{offset:name?.65:.87,opacity:1},{offset:1,opacity:1}];}
+  // The nine compact wires run down the left column and then the right.
+  // Uncover the flag with the first filament. The name follows the pinch
+  // of the second wave, while the two sets of digits travel as one plate.
+  function listRowFrames(){
+    return wireTrack([[0,0,-30],[80,122,-24],[120,222,-20],[160,313,-16],[200,398,-12],
+      [245,482,-8],[680,482,14],[1040,482,64],[1280,482,100],[timing.listIn,482,100]],
+      timing.listIn,(_,x,fill)=>({clipPath:'inset(0 '+(482-x)/4.82+'% 0 0)',opacity:1,'--turin-fill':fill+'%'}));
+  }
+  function listNameFrames(){
+    return wireTrack([[0,0],[680,0],[730,20],[800,52],[900,76],[1020,100],[timing.listIn,100]],
+      timing.listIn,(_,x)=>({clipPath:'inset(0 '+(100-x)+'% 0 0)',opacity:1}));
+  }
+  function listScoreFrames(){
+    // The 30 Hz capture repeats poses around 5100 and 5300 ms.
+    // Interpolate the unique leading-edge samples on the native clock.
+    return wireTrack([[0,482],[23,468],[68,440],[118,414],[158,392],[192,374],
+      [225,361],[259,354],[timing.listSlide,350]],timing.listSlide,
+      (_,x)=>({transform:'translateX('+(x-350)/4.82+'%)'}));
+  }
   function hostFrames(){return [{clipPath:'inset(0)'},{clipPath:'inset(0 0 100% 0)'}];}
   // Even-odd aperture reveals the actual next jury, without a duplicate UI or
   // raster screenshot. Every vertex interpolates on the shared native clock.
@@ -25,42 +44,96 @@
       for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(`${(50+Math.cos(a)*r/19.2).toFixed(4)}% ${(50+Math.sin(a)*r/10.8).toFixed(4)}%`);}
       const next=radii[index+1],scale=next?(next[0]-offset)/(3*(next[1]-r)):0;
       const easing=next?`cubic-bezier(.333333,${speeds[index]*scale},.666667,${1-speeds[index+1]*scale})`:'linear';
-      return {offset,opacity:[1,.94,.7,.18,0][index],clipPath:`polygon(evenodd,${pts.join(',')})`,easing};
+      // Feather only outside the open iris. Its live centre must remain
+      // fully transparent as the incoming camera and score bars appear.
+      const edge=r+(index===0?0:132);
+      return {offset,opacity:[1,.94,.7,.18,0][index],clipPath:`polygon(evenodd,${pts.join(',')})`,
+        maskSize:'181.25% 322.2222%, '+edge/9.6+'% '+edge/5.4+'%',easing};
     });
   }
-  // Netherlands 6.47–10.05. The mesh is already moving in the source
-  // plate. A travelling, slightly scalloped edge reveals it over the picture.
-  // The type comes into focus later and stays above the outgoing aperture.
+  // Keep a common velocity at either side of a measured pose. The harmonic
+  // mean also brings the mesh to rest where the direction changes.
+  function wireTrack(samples, duration, pose) {
+    const slopes = samples.slice(1).map(([t,x],i)=>(x-samples[i][1])/(t-samples[i][0]));
+    const speed = samples.map((_,i)=>{
+      const a=slopes[i-1], b=slopes[i];
+      if(i===0)return b;
+      if(i===slopes.length)return a;
+      return a*b>0 ? 2*a*b/(a+b) : 0;
+    });
+    return samples.map(([ms,x,...coords],i)=>{
+      const d=slopes[i]*3;
+      const easing=d?`cubic-bezier(.333333,${speed[i]/d},.666667,${1-speed[i+1]/d})`:'linear';
+      return {offset:ms/duration,easing,...pose(ms,x,...coords)};
+    });
+  }
+
+  // The RAI plate begins after the first wave. Its leading silver filament
+  // is separate from the opening matte, then runs ahead of the exit iris.
+  // Keep its stroke thin as it expands, even when the whole circle is larger
+  // than the viewport. All poses use matching vertices and a sharp centre.
+  function wireEdge(ms,r,opacity,amplitude) {
+    const outer=[],inner=[],scale=r/315,phase=ms*.009;
+    const thickness=Math.min(9,(2.5+amplitude*3.4)/scale);
+    for(let i=0;i<=168;i++){
+      const a=i*Math.PI/84;
+      const ripple=.044*Math.sin(12*a+phase)+.018*Math.cos(24*a-phase)+.009*Math.cos(34*a+phase)+.006*Math.sin(65*a-phase);
+      const b=315*(1+amplitude*ripple);
+      const point=d=>(50+Math.cos(a)*d/6.8).toFixed(3)+'% '+(50+Math.sin(a)*d/6.8).toFixed(3)+'%';
+      outer.push(point(b));inner.push(point(b-thickness));
+    }
+    return {transform:'scale('+scale+')',opacity,
+      clipPath:'polygon(evenodd,'+outer.join(',')+','+inner.reverse().join(',')+')'};
+  }
+
+  // Netherlands 6.47–10.05. The incoming light spreads much further than
+  // the solid centre. The source retains its own, slower disc enlargement.
+  let wireFrames;
   function countryFrames(){
+    if(wireFrames)return wireFrames;
     const {stingIn,stingRead,stingOut}=timing;
     const hold=stingIn+stingRead,duration=hold+stingOut;
-    function rim(radius,angle){
-      const points=[];
-      for(let i=0;i<144;i++){
-        const a=i*Math.PI/72;
-        const r=radius*(1+.033*Math.sin(a*12+angle)+.018*Math.cos(a*24-angle));
-        points.push((50+r*Math.cos(a)/19.2).toFixed(3)+'% '+(50+r*Math.sin(a)/10.8).toFixed(3)+'%');
-      }
-      return 'polygon('+points.join(',')+')';
-    }
-    const enter=[[0,0,0],[130,240,.42],[230,420,.67],[330,545,.79],[470,653,.93],
-      [570,726,1],[660,823,1],[780,979,1],[900,1180,1]]
-      .map(([ms,r,opacity])=>({offset:ms/stingIn,clipPath:rim(r,ms*.009),opacity}));
-    // The existing wire footage already contains the last part of the
-    // zoom. Its wings clear the top of the frame at about 400ms.
-    const mesh=[[0,.23],[130,.51],[230,.7],[380,.9],[540,.968],[700,.99],[900,1],
-      [hold,1],[hold+150,1.05],[hold+320,1.24],[duration,1.78]]
-      .map(([ms,s])=>({offset:ms/duration,transform:'scale('+s+')'}));
-    // Netherlands spans 42, 51, 59 and 64 pixels on the 272-wide study.
-    // The lettering outruns the disc just as the next presenter appears.
-    const title=[[0,0,.4],[150,0,.43],[210,.28,.5],[300,.58,.56],[400,.86,.63],
-      [500,1,.68],[620,1,.74],[800,1,.79],[1100,1,.83],[1520,1,.855],[hold,1,.855],
-      [hold+60,1,.93],[hold+160,.8,1],[hold+260,.53,1.23],[hold+360,.15,1.52],[hold+425,0,1.67],[duration,0,1.67]]
-      .map(([ms,opacity,s])=>({offset:ms/duration,opacity,transform:'scale('+s+')'}));
-    // The outer silver ring leads the dissolving mesh by about 120ms.
-    const ring=[[0,.98,0],[60,1.51,.36],[160,2.07,.54],[260,2.58,.48],[360,3.13,.28],[465,3.75,0],[640,4.6,0]]
-      .map(([ms,s,opacity])=>({offset:ms/stingOut,opacity,transform:'scale('+s+')'}));
-    return {enter,mesh,title,ring,duration};
+    const enter=wireTrack([[0,40,0],[130,483,.76],[230,722,.97],[330,902,1],
+      [470,981,1],[570,1110,1],[660,1275,1],[780,1480,1],[900,1740,1]],
+      stingIn,(_,r,opacity)=>({maskSize:r/9.6+'% '+r/5.4+'%, 0% 0%',opacity}));
+    // The filmed plate starts at 7.40s, with a 600ms head. Correct the extra
+    // 330ms of disc growth without seeking the video or changing its speed.
+    const mesh=wireTrack([[0,.28,1,1.32],[130,.66,1,1.44],[230,.99,1,1.4],[330,1.29,1,1.27],
+      [420,1.34,1,1.12],[540,1.18,.94],[660,.958,.57],[810,.879,.1],[945,.882,0],
+      [1130,.919,0],[1330,.943,0],[1530,.967,0],[1730,.99,0],[1930,1,0],
+      [hold,1,0],[hold+150,1.05,0],[hold+320,1.24,0],[duration,1.78,0]],
+      duration,(_,s,glow,light=1)=>({transform:'scale('+s+')','--turin-haze':String(glow),
+        filter:light===1?'none':'brightness('+light+')'}));
+    // The title resolves out of the soft central light at about 470ms.
+    const title=wireTrack([[0,.4,0,.28],[120,.43,0,.25],[210,.5,.5,.185],[300,.56,.78,.145],
+      [400,.63,.86,.1],[500,.68,1,0],[620,.74,1,0],[800,.79,1,0],[1100,.83,1,0],
+      [1520,.855,1,0],[hold,.855,1,0],[hold+60,.93,1,0],[hold+160,1,.8,.016],
+      [hold+260,1.23,.69,.05],[hold+360,1.52,.22,.1],[hold+425,1.67,0,.12],[duration,1.67,0,.12]],
+      duration,(ms,s,opacity,b)=>({opacity,transform:'scale('+s+')',filter:'blur('+b+'cqw)',
+        '--turin-readable':ms<=hold+60?'1':ms<=hold+160?'.08':'0'}));
+    const ring=wireTrack([[0,1,0,0],[65,14,.21,0],[100,40,.45,0],[130,78,.47,0],
+      [200,173,.37,.87],[300,273,.38,1],[400,395,.32,1],[500,536,.37,1],
+      [630,779,.39,.84],[730,921,.32,.81],[880,1150,0,.73],[881,329,0,0],
+      [hold,330,0,0],[hold+60,512,.36,0],[hold+160,702,.54,0],
+      [hold+260,877,.48,0],[hold+360,1064,.28,0],[hold+465,1275,0,0],[duration,1564,0,0]],
+      duration,wireEdge);
+    // A second corrugated edge trails the smooth guide as the next
+    // picture breaks through. It is visible only during the opening.
+    const echo=wireTrack([[0,325,0,0],[hold+120,348,0,0],[hold+185,493,.26,.48],
+      [hold+267,737,.38,.68],[hold+360,895,.36,.63],[hold+490,1160,0,.3],[duration,1280,0,0]],
+      duration,wireEdge);
+    const clearTitle=title.map(({filter,...pose})=>pose);
+    // The incoming host picture is already faintly visible inside the
+    // medallion before the opening cuts through it. Ease in that light
+    // without displacing the measured hard edge of the iris.
+    const open=apertureFrames().map((pose,i)=>({...pose,
+      offset:(120+pose.offset*(stingOut-120))/stingOut,'--turin-iris':i?'1':'.48'
+    }));
+    open[0].maskSize='181.25% 322.2222%, 34.375% 61.1111%';
+    const closed={...open[0],offset:0,'--turin-iris':'0',easing:'linear'};
+    open.unshift(closed,{...closed,offset:65/stingOut,easing:'ease-in'});
+    wireFrames={enter,open,mesh,title,clearTitle,ring,echo,duration};
+    return wireFrames;
   }
   function badgeFrames(){
     // Greece 57.13–57.60. The leading edge clears the counter at x434,
@@ -155,5 +228,5 @@
     ctx.restore();
   }
   function flagLightFrames(bright=true){return [{offset:0,filter:'brightness(1)'},{offset:.18,filter:'brightness(1)'},{offset:.38,filter:`brightness(${bright?2.1:1.12})`},{offset:.7,filter:`brightness(${bright?1.15:1.04})`},{offset:1,filter:'brightness(1)'}];}
-  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,hostFrames,apertureFrames,countryFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
+  return Object.freeze({timing,publicTiming,entryFrames,entryInkFrames,listRowFrames,listNameFrames,listScoreFrames,hostFrames,apertureFrames,countryFrames,badgeFrames,rankFrames,prepareWave,drawWave,waveSize,flagLightFrames});
 });

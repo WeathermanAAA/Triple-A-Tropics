@@ -13,8 +13,7 @@
   const slots=[];
   for(let j=-1;j<14;j++)for(let i=-1;i<22;i++){
     const x=38+i*pitch,y=-15+j*pitch;
-    slots.push({x,y,i,j,r:Math.hypot(x-960,y-540)/pitch,
-      phase:Math.sin(i*.51+j*.28)*1.1+j*.45-i*.6});
+    slots.push({x,y,i,j,r:Math.hypot(x-960,y-540)/pitch});
   }
   const silhouette=typeof Path2D==='function'?
     new Path2D('M45 21C31 0 0 13 0 46C0 84 39 89 46 105C51 87 100 66 100 30C100 11 90 0 78 0C62 0 51 12 45 21Z'):null;
@@ -114,20 +113,51 @@
     'qpie9dihjlj qhecadhhjlj pjbcdfgijli la7cgggilld eaadihegrd8 ag7jlnkjgc8',
     'olgdaga7fcb ojfeegechga omgghgeeggb kgchkfbdgfc ib8grc6bjfb gd4ehfcdigc',
   ].map(key=>Array.from(key.replaceAll(' ',''),digit=>parseInt(digit,36)*2.25));
-  function pulseSamples(i,j){
+  function pulseSamples(i,j,keys=pulseKeys){
     const x=clamp(i/20)*10,y=clamp((j-1)/10)*5;
     const left=Math.min(9,Math.floor(x)),top=Math.min(4,Math.floor(y));
     const s=x-left,t=y-top,n=top*11+left;
-    return pulseKeys.map(k=>(1-t)*(k[n]*(1-s)+k[n+1]*s)+t*(k[n+11]*(1-s)+k[n+12]*s));
+    return keys.map(k=>(1-t)*(k[n]*(1-s)+k[n+1]*s)+t*(k[n+11]*(1-s)+k[n+12]*s));
   }
   // A continuous derivative through the loop keeps the smallest hearts
   // from blinking as a crest passes them, including on a 120 Hz screen.
-  function pulseSize(samples,frameNumber){
-    const n=samples.length,time=frameNumber/8,i=Math.floor(time),t=time-i,k=i%n;
-    const a=samples[(k+n-1)%n],b=samples[k],c=samples[(k+1)%n],d=samples[(k+2)%n];
+  function pulseSize(samples,frameNumber,loop=true){
+    const n=samples.length,time=loop?frameNumber/8:Math.min(n-1,frameNumber/8);
+    const i=Math.floor(time),t=time-i,k=i%n;
+    const a=samples[loop?(k+n-1)%n:Math.max(0,k-1)],b=samples[k];
+    const c=samples[loop?(k+1)%n:Math.min(n-1,k+1)],d=samples[loop?(k+2)%n:Math.min(n-1,k+2)];
     return Math.max(0,b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))));
   }
-  for(const p of slots)p.pulse=pulseSamples(p.i,p.j);
+  // The country card has its own one-way movement, unlike the looping
+  // board. Switzerland f1264–1392, every 8 frames on the same 11 × 6 grid.
+  // Pairs of base-36 digits give outer width (2 px) and the difference in
+  // width between rim and ink (2/3 px). Interpolate behind the large heart.
+  const titleKeys=[
+    '0000000000000000000000 0000000000000000000000 0000000000000000000000 0000000000000000000000 0000000000000000000000 0000000000000000000000',
+    '00000000000000e0000000 0000003010202030000000 0000205020212212110000 000000102021347g7g0100 0000000050402125000000 0000000000000000000000',
+    '000032a0000000b0g00000 0000g07010203040000000 0010a0a040314232411000 002090506051539d9i1200 00000020a0704144000000 00000000h0600000000000',
+    '000020c0000000doa0a000 00h0l090201032434a0000 0090d0c061415242522000 0060c274717183cbbg2200 00300041c09081b3800000 00000062g3c00090000000',
+    '000020f0000000aqexa600 60i8m0a030103447000040 0090d1d171525444533140 a070c172829294eacg62c0 00c00041c5b2a1b3c0a000 k04060c0gai030a0a00000',
+    '000020g0000000498l8800 60g6l3b250102223000043 0095e8d483635443533130 c0a2d27396a6a7ecdg62c0 00h00043dgc6a6cbc07000 d0c0c0e0een040c0c2a000',
+    '000024g200000000006300 80f4mob581212111002030 0097dgda9564544455524a d0c3d87598979aehck76c0 00i00044aib79abgba8k40 hsj0h0e0c8p030c0c0e000',
+    '005000gc0000o0a0008080 90e4ixc8h2b1e1d1000040 0096bfd7c5c3b4b4877300 f0d4cb7594a5a9ejcl67c3 40i2004291c48a9daq6e50 bgm0i0e3a0q04ac4c3g200',
+    '00e000s0m0k080l0s0a0c0 80d6e0l1l0e0f1j0q00060 0093g1i1i1g1f3i3h29200 i0d4f2f1f1f2c5eibj55c3 50ic00h1f0h1b1786g0040 80l0h3e8q0w000bcc4e200',
+    '00k0s0m0a090ewrrk0k0e2 86i0i0jbljitjonno0d080 00d3i8lijeigiglij7e200 k0g5i3g6iahaf8h9ea53a3 60gec0h3jmiac4c4000049 c0lciep0m0p2i0amb2gi00',
+    '00x0o0qukzlz68k6qzu0k0 8ep0qzkrjmbgefifo9k0h0 d0p2kkjmijghgeiekej200 j0o2lfifhfhhffhihb73a4 70s086hbegioeoe6a00039 g0k0q0m0ofuz00c0e0ds00',
+    'n0y0o2ke8a8i82i0isuiv0 m0soglege975c6g7m6qrq0 i0o4gefcfbdafag9ido9m0 t0m3ibe9fcefegglhgg394 s0q0aofabddkaicf60a000 i0q0k0o9kcmzgz30n28l00',
+    'c0zmo2g2g0e0t0x0cmsus0 g0nfbcn2o1m1p2q2m0jfm0 c2nbj6n3m3l4m5o5l7mfc0 m4nej9m5k5i5f9fjhjf5q0 o0q24ak4j2h384behzm000 u0n0nrm8k0m200izt02400',
+    'mywxo0u0j0m0s0q0s0mxu8 kkkcq0m1n1j4o7qcs0geog gsndn3n2m3l4m6o5n5mlkm qzlcn3m3k4i5f6gbhijml0 rks0o0m2h7f5929860k0k0 q0o9iut0m0ema000v0k000',
+    'c4qiw0s0pwd3s3uzo0s0s6 e4u0m0pjpjjiokquuzr0k8 alo5phphngmgnhpipllbg0 hzo4n7nglfjficj9k7e8pg nmy0d0mdhjgjdfh3g0o0b8 sum8o0m0rzcx90f0t0e0f0',
+    'j0q0wctfhlecs4mzqcm0x0 v0q0oelilognklkqpzm0w0 r0q5mflikijijhmimmn6n0 q0s2nelijhhggdicibi5k8 k4y0gumdhjgjdfh3m0o0kz nyu0c0rzjz4aiun0ulk6m0',
+    'u0tquuqmdmcfracxn6quw0 w0sqk9hjhqckghehgzorv0 l0rjjgjlijhihgjiijmcw0 i0sblbkhjhhggdhbjnl6m0 k4y0gumdhjgjdfh3m0o0kz nyu0c0rzjz4aiun0ulk6m0',
+  ].map(key=>key.replaceAll(' ',''));
+  const outer=titleKeys.map(key=>key.match(/../g).map(pair=>parseInt(pair[0],36)*2));
+  const rims=titleKeys.map(key=>key.match(/../g).map(pair=>parseInt(pair[1],36)*2/3));
+  for(const p of slots){
+    p.pulse=pulseSamples(p.i,p.j);
+    p.outer=pulseSamples(p.i,p.j,outer);
+    p.rims=pulseSamples(p.i,p.j,rims);
+  }
   function ripples(sheet,time,colour,mix){
     sheet.start();
     if(!silhouette)return;
@@ -220,17 +250,13 @@
     if(f<1264)return;
     const age=f-1264;
     for(const p of slots){
-      const t=age-p.r*.86;
-      const rise=smooth(t/11);
-      if(!rise)continue;
-      const drift=p.i*.51+p.j*.29-age*.075;
-      const phase=Math.sin(drift)+.82*Math.sin(p.phase+age*.039);
-      const size=rise*(16+24*smooth(t/94)+12*phase+9*Math.cos(2*drift-p.j));
-      const rim=clamp(.32+.92*Math.sin(p.phase*.4+drift-age*.042))*smooth(t/34);
-      // Antialiased edges used to blink as the second, white stamp
-      // switched on. Bring its opacity up with the width of the rim.
-      if(rim>0)sheet.dot(p,size,'#ffe8ef',.78*smooth(rim/.56));
-      sheet.dot(p,size*(1-.34*rim),'#1b191f');
+      const size=pulseSize(p.outer,age,false);
+      if(size<1)continue;
+      const rim=Math.min(size,pulseSize(p.rims,age,false));
+      // Fade the pale edge through subpixel widths. Its centre stays
+      // registered with the ink as the two diameters move independently.
+      if(rim>0)sheet.dot(p,size,'#ffe8ef',.9*smooth(rim/3));
+      sheet.dot(p,size-rim,'#1b191f');
     }
   }
   // Width of each heart on the 92.5px lattice. The two wipes have

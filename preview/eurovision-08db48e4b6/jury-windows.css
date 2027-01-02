@@ -132,7 +132,7 @@
 #lisbonJuryBackground {display:none}
 [data-theme="2018"] .jury-panorama::after {
   content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,transparent 60%,#043d8433 74%,#043579c9 100%);
+  background:linear-gradient(180deg,transparent 56%,#043d847a 74%,var(--lisbon-blue) 92%);
 }
 /* Keep the light field continuous behind both flags. The second feed
    becomes opaque before it reaches the outgoing caption and ticker. */
@@ -141,7 +141,7 @@
   --jury-art:linear-gradient(180deg,transparent,#063469 36%,var(--lisbon-blue));
 }
 [data-theme="2018"] .country-caption {
-  font-size:clamp(1.16cqw,calc(38cqw / var(--jury-letters,1)),2.6cqw);
+  font-size:clamp(1.16cqw,calc(38cqw / var(--jury-letters,1)),2.69cqw);
   overflow-wrap:anywhere;
 }
 @media (min-width:651px) and (prefers-reduced-motion:no-preference) {

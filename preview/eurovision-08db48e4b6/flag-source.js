@@ -9,6 +9,10 @@
   };
 
   function source(folder, id) {
+    if(id==='gb-eng'||id==='gb-wls')return 'flags/subdivisions/'+id+'.svg';
+    // State codes are scoped so Georgia, California and Maine can never
+    // resolve to the national artwork for Georgia, Canada or Montenegro.
+    if (/^us-[a-z]{2}$/.test(id)) return 'flags-asc/' + id + '.svg';
     const revision = revisions[folder];
     return folder + '/' + id + '.svg' + (revision ? '?v=' + revision : '');
   }
@@ -22,5 +26,31 @@
       ? 'flags-2014' : 'flags-native';
   }
 
-  root.ESCFlags = Object.freeze({source, folder, board: (theme, id) => source(folder(theme, id), id)});
+  // The four Atlantic City windows use one 5:3 cut. Extend a plain
+  // field around the actual device rather than widening a seal. Kentucky,
+  // New York and the Marianas have spare field at both ends to trim.
+  const fields = {
+    'us-ak':'#0f204b','us-ar':'#bf0a30','us-ct':'#0c2d83','us-de':'#669ca4',
+    'us-id':'#003776','us-in':'#000f5d','us-la':'#01447b','us-me':'#002664',
+    'us-mi':'#00287e','us-mt':'#002a86','us-nv':'#0033ab','us-nh':'#002a86',
+    'us-nm':'#ffc400','us-nd':'#003a70','us-ok':'#0073cf','us-or':'#01017f',
+    'us-pa':'#0a3161','us-ri':'#ffffff','us-sc':'#041e42','us-sd':'#0074a8',
+    'us-va':'#00297b','us-wi':'#002986',vi:'#ffffff'
+  };
+  const wideFields = new Set(['us-ky','us-ny','mp']);
+  function frameASC(img,id) {
+    if(fields[id]){
+      img.style.backgroundColor=fields[id];
+      img.style.objectFit='contain';
+      if(id==='us-nv'||id==='us-sc')img.style.objectPosition='left center';
+    }else img.style.objectFit=wideFields.has(id)?'cover':'fill';
+  }
+  function board(theme,id) {
+    const url=source(folder(theme,id),id);
+    if(theme!=='asc'||fields[id]||wideFields.has(id))return url;
+    // A root SVG viewBox can letterbox even with object-fit:fill. Ask
+    // for the full painted field without changing the underlying SVG.
+    return url+(url.includes('?')?'':'?v=asc-53')+'#svgView(preserveAspectRatio(none))';
+  }
+  root.ESCFlags = Object.freeze({source,folder,board,frameASC});
 })(window);

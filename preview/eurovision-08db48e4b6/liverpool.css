@@ -162,8 +162,8 @@
 .liverpool-country-transition{display:none}
 [data-theme="2023"] .liverpool-country-transition{display:block;position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden;isolation:isolate;--country-title-size:11.5cqw}
 .liverpool-country-transition :is(.liverpool-country-front,.liverpool-country-aperture,.liverpool-country-field,.liverpool-country-exit-wave,.liverpool-country-tail,.liverpool-country-ribbon){position:absolute;inset:0;will-change:clip-path}
-.liverpool-country-field{background:#05005b url('backgrounds/liverpool-2023-country.svg') center/100% 100% no-repeat}
-.liverpool-country-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;color:#fff;font:700 var(--country-title-size)/1 LiverpoolType,'Arial Narrow',sans-serif;letter-spacing:-.025em;transform-origin:center;will-change:transform,opacity}
+.liverpool-country-field{background:#05005b url('backgrounds/liverpool-2023-country.svg?v=jury-cues-1') center/100% 100% no-repeat}
+.liverpool-country-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;color:#fff;font:700 var(--country-title-size)/1 LiverpoolType,'Arial Narrow',sans-serif;letter-spacing:-.025em;-webkit-text-stroke:.011em currentColor;transform-origin:center;will-change:transform,opacity}
 .country-name-primary{color:var(--country-0)}
 .country-name-secondary{color:var(--country-2)}
 .liverpool-country-ribbon{background:var(--country-0);will-change:auto!important}

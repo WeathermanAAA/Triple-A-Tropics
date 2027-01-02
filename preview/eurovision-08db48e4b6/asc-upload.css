@@ -1,0 +1,32 @@
+#ascUpload{--file-green:#9ce9d8;font-size:13px;color:#aabecf;line-height:1.55}
+#ascUpload p,#ascUpload h3,#ascUpload h4{margin:0}
+#ascDrop{display:flex;justify-content:space-between;align-items:center;gap:20px;background:linear-gradient(95deg,#051839 4%,#051839e8 35%,#02103718 80%),url(backgrounds/asc-tide.webp) center 55%/cover;border:1px solid #365178;border-radius:10px;padding:28px 32px;color:white}
+#ascDrop.dragging{outline:2px dashed var(--file-green);outline-offset:-7px}
+#ascDrop h3{font-size:24px;letter-spacing:-.65px;line-height:1.2}
+#ascDrop p{max-width:445px;margin:7px 0 17px;color:#d6e7ff}
+.asc-file-formats{font-size:11px;font-weight:700;letter-spacing:1px;margin-left:15px;color:#def1ff}
+.asc-file-brand{width:19%;margin-right:6%;filter:drop-shadow(0 3px 12px #091a3b)}
+#ascUpload #ascFileError{border-left:3px solid #ff947e;color:#ffbfae;background:#30212a;margin:14px 0;padding:10px 12px;overflow-wrap:anywhere}
+.asc-file-rounds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.asc-file-rounds>div{border:1px solid #314050;border-radius:8px;background:#172331;display:flex;align-items:center;gap:14px;padding:13px 16px}
+.asc-file-rounds strong{color:#f3f7fa;font-size:14px}
+.asc-file-rounds span{overflow-wrap:anywhere}
+.asc-file-rounds [data-loaded=true]{color:var(--file-green);font-variant-numeric:tabular-nums}
+.asc-file-info{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:20px 0}
+.asc-file-info button{flex-shrink:0}
+.asc-file-info h4{font-size:15px;color:white;margin-bottom:4px}
+#ascUpload details{border-top:1px solid #2a3949;padding:11px 0}
+#ascUpload summary{cursor:pointer;color:#d7e6f1;font-size:13px;font-weight:600}
+#ascUpload details p{margin:9px 0 0;max-width:92ch}
+#ascDelegations{display:flex;gap:9px 23px;flex-wrap:wrap;margin:12px 0 3px}
+#ascDelegations label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#ascDelegations input{margin:0;accent-color:var(--file-green)}
+#ascDelegations label:has(:checked){color:white}
+@media(max-width:760px){
+  #ascDrop{padding:20px}
+  .asc-file-brand{display:none}
+  .asc-file-rounds{grid-template-columns:1fr}
+  .asc-file-info{flex-wrap:wrap}
+  #settingsDialog .setup-mode-row .mode-switch label{flex:1 1 auto}
+  #settingsDialog .setup-mode-row .mode-switch span{padding:8px 7px;text-align:center;font-size:11px}
+}

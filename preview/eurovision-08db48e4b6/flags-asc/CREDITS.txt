@@ -1,0 +1,14 @@
+American Song Contest flags
+
+The 50 state flags are public-domain SVGs from Flagpedia, based on
+Wikimedia Commons artwork. The original filenames have a us- prefix here.
+https://flagpedia.net/us-states/download
+https://flagcdn.com/us-svg.zip
+
+The District of Columbia flag (us-dc.svg) is by -xfi- and contributors
+on Wikimedia Commons, released under CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Flag_of_Washington,_D.C.svg
+https://creativecommons.org/publicdomain/zero/1.0/
+
+All flags load locally. The five U.S. territory flags use the existing
+artwork credited in ../flags-native/CREDITS.txt.

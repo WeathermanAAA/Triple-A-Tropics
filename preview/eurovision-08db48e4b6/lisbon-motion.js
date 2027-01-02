@@ -7,7 +7,9 @@
   // 10449.48–10449.96: the ten rises slowly at first and crosses 124px
   // in its fastest frame. 10516.20–10516.80: Albania's complete bar crosses
   // 516px. Match its symmetric travel within the simulator's 560ms rank cue.
-  const timing=Object.freeze({intro:480,rise:480,riseEase:'cubic-bezier(.641,.115,0,1)',tileRead:160,listIn:520,listStagger:120,countStagger:40,
+  const timing=Object.freeze({intro:480,rise:480,riseEase:'cubic-bezier(.641,.115,0,1)',listStagger:120,
+    // The studio rise above is a separate, single-axis animation.
+    linkedIntro:800,trayStagger:80,trayRise:600,listIn:1280,countDelay:360,countStagger:40,
     count:400,fill:360,listRead:960,out:440,hostOut:280,hostDelay:200,boardDelay:80,boardIn:640,boardStagger:40,
     badgeIn:200,badgeStagger:40,read:720,flight:560,twelveFill:320,twelveCountDelay:800,twelveCount:560,twelveRead:160,
     // RTP Albania: lower feed 134.72–135.24, rank 136.20–136.80.
@@ -18,11 +20,23 @@
   // 1026px across the tray, ten 100px boxes and nine equal seams.
   // The four right-hand rows are already 516px from the tray origin.
   function trayOffset(i){return (i+1)*926/9-(i>=5?516:0);}
-  function riseFrames(x,y=300,fromTray=false){return [
-    {opacity:fromTray?1:0,transform:`translate3d(${x}%,${y}%,0)`,offset:0},
-    {opacity:1,offset:.16},
-    {opacity:1,transform:`translate3d(${x}%,0,0)`,offset:1}
-  ];}
+  // RTP 117.92–118.52. The same travel curve repeats sideways, with
+  // the steepest part between frames 7 and 8 on each axis.
+  const remaining=[1,.9975,.9905,.975,.9495,.907,.826,.614,.247,.136,.078,.043,.021,.009,.002,0];
+  function riseFrames(x,y=300,fromTray=false){
+    if(fromTray){
+      const frames=remaining.map((r,i)=>({
+        opacity:1,transform:`translate3d(${x}%,${r*y}%,0)`,offset:i/(remaining.length-1)
+      }));
+      smoothTrack(frames,remaining);
+      return frames;
+    }
+    return [
+      {opacity:0,transform:`translate3d(${x}%,${y}%,0)`,offset:0},
+      {opacity:1,offset:.16},
+      {opacity:1,transform:`translate3d(${x}%,0,0)`,offset:1}
+    ];
+  }
   // Leave two CSS pixels beyond a closed edge. Coincident transformed
   // overflow edges can otherwise expose a subpixel hairline in WebKit.
   function clippedTransform(percent,axis='x',overscan=percent/50){
@@ -48,19 +62,31 @@
     }
     return curves;
   }
-  // First ten-point box: 10450.04–10450.56, sampled every 40ms.
+  // Start the turn on the exact frame the point reaches its row.
+  // One native animation avoids an extra paint between the two axes.
+  function trayFrames(x,y,slide){
+    const turn=timing.trayRise/(timing.trayRise+timing.listIn);
+    return [
+      ...riseFrames(x,y,true).slice(0,-1).map(f=>({...f,offset:f.offset*turn})),
+      ...slide.map(f=>({...f,opacity:1,offset:turn+f.offset*(1-turn)}))
+    ];
+  }
+  // RTP 118.52–119.80, sampled every 40ms.
   // Keep the moving box, mint wipe and extending bar on the same clock.
   function listFrames(x){
-    const remaining=[1,.98,.95,.91,.82,.62,.25,.135,.077,.048,.019,.01,0,0];
-    const mint=[0,.04,.12,.27,.54,.71,.81,.88,.92,.94,.97,.98,1,1];
-    const opening=[0,0,0,0,0,0,.16,.51,.74,.86,.93,.97,.995,1];
+    // Widths and text lag in source pixels. The label continues after
+    // the plate has opened. Keep the number and its background together.
+    const mint=[0,0,1,5,12,27,54,71,81,88,92,95,96,98,99,99];
+    const opening=[0,0,0,0,0,0,0,0,66,212,303,353,383,400,409,412,412];
+    const ink=[100,100,100,100,100,100,96,78,63,54,47,40,36,31,28,24,21,18,16,14,12,10,8,7,6,5,4,3,2,2,1,1,0];
     const frames={badge:[],face:[],mask:[],surface:[],mintMask:[],mintInk:[]},values={badge:[],face:[],mask:[],surface:[],mintMask:[],mintInk:[]};
-    remaining.forEach((r,i)=>{
-      const offset=i/(remaining.length-1),position=x*r,open=Math.min(opening[i],Math.max(0,1-position/410));
+    ink.forEach((drift,i)=>{
+      const offset=i/(ink.length-1),position=x*(remaining[i]??0),tint=(mint[i]??99)/99;
+      const open=Math.min((opening[i]??412)/412,Math.max(0,1-position/410));
       const add=(key,value,overscan=0)=>{values[key].push(value);frames[key].push({offset,transform:overscan?clippedTransform(value,'x',overscan):`translate3d(${Number(value.toFixed(6))}%,0,0)`});};
       add('badge',position);add('face',position/4.1);
-      add('mask',-(1-open)*100,-(1-open)*2);add('surface',(1-open)*162,(1-open)*2);
-      add('mintMask',-(1-mint[i])*100,-(1-mint[i])*2);add('mintInk',(1-mint[i])*100,(1-mint[i])*2);
+      add('mask',-(1-open)*100,-(1-open)*2);add('surface',(1-open)*100+drift*100/412,(1-open)*2);
+      add('mintMask',-(1-tint)*100,-(1-tint)*2);add('mintInk',(1-tint)*100,(1-tint)*2);
     });
     for(const key of Object.keys(frames))smoothTrack(frames[key],values[key]);
     return frames;
@@ -117,5 +143,5 @@
     {transform:`translate3d(${(start.left-end.left)/end.width*100}%,${(start.top-end.top)/end.height*100}%,0) scale(${start.width/end.width},${start.height/end.height})`},
     {transform:'translate3d(0,0,0) scale(1,1)'}
   ];}
-  return Object.freeze({timing,publicTiming,clippedTransform,trayOffset,riseFrames,listFrames,sweepFrames,badgeFrames,rowFrames,flightFrames});
+  return Object.freeze({timing,publicTiming,clippedTransform,trayOffset,riseFrames,trayFrames,listFrames,sweepFrames,badgeFrames,rowFrames,flightFrames});
 });

@@ -9,6 +9,9 @@
 [data-theme="2017"] .broadcast-content{inset:0;display:block}
 [data-theme="2017"] .scoreboard{position:absolute;left:9.791667%;top:11.666667%;width:53.4375%;height:66.203704%;background:none;border:0;overflow:visible}
 [data-theme="2017"] .score-row{border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;will-change:transform;contain:layout style}
+/* Keep parked rows on the same pixel grid as the outgoing clip.
+   The native transform animation promotes a moving row on its own. */
+[data-theme="2017"] .broadcast[data-phase="jury"] .score-row{will-change:auto}
 [data-theme="2017"] .row-body{inset:0;background:#000130;border:0;border-radius:0;box-shadow:none}
 [data-theme="2017"] .flag-slot{width:19.607843%;height:100%;background:transparent;box-shadow:none}
 [data-theme="2017"] .flag-slot .flag-image{width:56%;height:61.538462%;object-fit:fill;border:0;border-radius:0;box-shadow:none}
@@ -26,8 +29,19 @@
 [data-theme="2017"] .broadcast-bottom{inset:0;display:block;pointer-events:none}
 [data-theme="2017"] .broadcast-progress{position:absolute;left:63.4375%;top:72.777778%;width:26.666667%;height:4.814815%;padding:0 1.35cqw;display:flex;align-items:center;background:#cb1041;color:#fff;font-size:1.197917cqw;font-weight:400;text-transform:uppercase;line-height:1;white-space:nowrap}
 [data-theme="2017"] .points-tray{position:absolute;left:9.791667%;top:82.962963%;width:53.4375%;height:4.814815%;display:block}
-[data-theme="2017"] .point-chip{position:absolute;top:0;width:9.55%;height:100%;padding:0;margin:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#0c1a7e;color:#fff;font-size:1.5625cqw;font-weight:500;line-height:1;box-shadow:inset 0 .15cqw #ffffff12,inset 0 -.15cqw #0002;transition:none}
-[data-theme="2017"] .point-chip:nth-child(1){left:89.473684%}[data-theme="2017"] .point-chip:nth-child(2){left:79.532164%}[data-theme="2017"] .point-chip:nth-child(3){left:69.590644%}[data-theme="2017"] .point-chip:nth-child(4){left:59.649123%}[data-theme="2017"] .point-chip:nth-child(5){left:49.707602%}[data-theme="2017"] .point-chip:nth-child(6){left:39.766082%}[data-theme="2017"] .point-chip:nth-child(7){left:29.824561%}[data-theme="2017"] .point-chip:nth-child(8){left:19.883041%}[data-theme="2017"] .point-chip:nth-child(9){left:9.94152%}
+[data-theme="2017"] .point-chip{position:absolute;top:0;width:9.551657%;height:100%;padding:0;margin:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#0c1a7e;color:#fff;font-size:1.5625cqw;font-weight:500;line-height:1;box-shadow:inset 0 .15cqw #ffffff12,inset 0 -.15cqw #0002;transition:none}
+/* A 98px face and a 5px gutter at source size. Keep every departure
+   directly above the corresponding numeral, including the final one. */
+[data-theme="2017"] .point-chip{left:calc(var(--slot,0) * 10.038986%)}
+[data-theme="2017"] .point-chip:nth-child(1){--slot:9}
+[data-theme="2017"] .point-chip:nth-child(2){--slot:8}
+[data-theme="2017"] .point-chip:nth-child(3){--slot:7}
+[data-theme="2017"] .point-chip:nth-child(4){--slot:6}
+[data-theme="2017"] .point-chip:nth-child(5){--slot:5}
+[data-theme="2017"] .point-chip:nth-child(6){--slot:4}
+[data-theme="2017"] .point-chip:nth-child(7){--slot:3}
+[data-theme="2017"] .point-chip:nth-child(8){--slot:2}
+[data-theme="2017"] .point-chip:nth-child(9){--slot:1}
 [data-theme="2017"] .point-chip:last-child{left:0;background:#cb1041}
 [data-theme="2017"] .point-chip.used{opacity:0}
 .kyiv-flying{position:absolute;z-index:30;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#0c1a7e;color:#fff;font:500 1.5625cqw/1 KyivGotham,LisbonMontserrat,Arial,sans-serif;box-shadow:inset 0 .1cqw #ffffff12;will-change:transform;transform-origin:0 0}
@@ -60,6 +74,9 @@
 [data-theme="2017"] .winner-banner :is(span,strong){color:inherit}
 [data-theme="2017"] .award-tile[data-point-digits="4"]{font-size:1.35cqw}
 @media(max-width:650px){
+ /* A long outgoing caption can wrap the live status. Reserve its second
+    line so a reader scrolled to the foot of the board keeps the same shot. */
+ [data-theme="2017"] #status{min-height:3.2em}
  [data-theme="2017"] .broadcast{padding:24px 14px 70px;background-size:auto 100%}
  [data-theme="2017"] :is(.kyiv-background,.broadcast-inset,.points-tray,.public-hosts){display:none!important}
  [data-theme="2017"] .broadcast .broadcast-content,[data-theme="2017"] .broadcast:is([data-phase="public"],[data-phase="final"]) .broadcast-content{position:relative;inset:auto;display:block}
@@ -78,6 +95,11 @@
  [data-theme="2017"] .broadcast .broadcast-progress{inset:auto 14px 18px;width:auto;height:32px;padding:0 6px;justify-content:center;font-size:12px}
 }
 @media(min-width:651px){
+ /* The Azerbaijan lettering sits low in both panels. Keep the tray's
+    optical centre on the travelling number, including its first frame. */
+ [data-theme="2017"] .country-caption{left:5.36%;padding-bottom:.0875cqw;letter-spacing:.016667cqw}
+ [data-theme="2017"] .broadcast-progress{padding:.364583cqw 1.458333cqw 0;letter-spacing:.011719cqw}
+ [data-theme="2017"] :is(.point-chip,.broadcast-small-badge,.kyiv-flying){padding:.15625cqw 0 0 .208333cqw}
  [data-theme="2017"] .broadcast.roster-scroll .scoreboard{overflow:auto}
  [data-theme="2017"] .broadcast.roster-scroll .score-row{width:calc(100% - 24px);height:31px}
  [data-theme="2017"] .broadcast.roster-scroll .flag-slot{width:49px}

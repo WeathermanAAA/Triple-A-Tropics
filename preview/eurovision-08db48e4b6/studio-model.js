@@ -26,14 +26,14 @@
   const defaults = (slot = 'A') => ({...(slot === 'B' ? second : first)});
 
   const choices = {
-    flight: ['oslo', 'lisbon', 'telaviv'],
-    rank: ['vienna', 'lisbon', 'telaviv', 'rotterdam', 'turin'],
-    lift: ['yes', 'no'], badge: ['lisbon', 'turin', 'rotterdam'],
-    bg: ['lisbon', 'stockholm', 'rotterdam', 'turin', 'oslo', 'vienna', 'liverpool', 'custom'],
+    flight: ['oslo', 'lisbon', 'telaviv', 'asc'],
+    rank: ['vienna', 'lisbon', 'telaviv', 'rotterdam', 'turin', 'asc'],
+    lift: ['yes', 'no'], badge: ['lisbon', 'turin', 'rotterdam', 'asc'],
+    bg: ['lisbon', 'stockholm', 'rotterdam', 'turin', 'oslo', 'vienna', 'liverpool', 'asc', 'custom'],
     font: ['montserrat', 'source', 'barlow', 'basel'], flags: ['wide', 'square'],
     layout: ['wide', 'left', 'right'], rail: ['top', 'bottom'], progress: ['left', 'right'],
-    shape: ['square', 'round', 'diamond'], bars: ['classic', 'liverpool', 'glass'],
-    reaction: ['none', 'bv2'], intro: ['ribbon', 'iris', 'fade', 'none'], batch: ['rise', 'slide', 'roll']
+    shape: ['square', 'round', 'diamond', 'star'], bars: ['classic', 'liverpool', 'glass', 'asc'],
+    reaction: ['none', 'bv2', 'asc'], intro: ['ribbon', 'iris', 'fade', 'none', 'asc'], batch: ['rise', 'slide', 'roll', 'asc']
   };
   // Presets share the import format. They only hold appearance and cue choices.
   const concepts = {
@@ -53,6 +53,12 @@
     }
     templates.set(id,mix);
   }
+  templates.set('asc',{
+    ...first,name:'ASC · Atlantic City',inset:3,bg:'asc',bars:'asc',intro:'asc',reaction:'asc',shape:'star',
+    font:'basel',batch:'mv2',rank:'mv2',flight:'mv2',badge:'mv2',lift:'no',
+    bar:'#fafbff',done:'#0752e4',lo:'#ffffff',hi:'#ed0032',
+    gradient:'#0048da',blend:10,opacity:100,glow:18,particles:0,hold:1200
+  });
   templates.set('lisbon',first);
   templates.set('oslo',second);
   const presets = Object.freeze([...templates.keys()]);

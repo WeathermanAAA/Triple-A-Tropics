@@ -14,18 +14,18 @@
   #scoreboard[data-track="phone"] .score-row{transform:var(--alternate-pose)!important}
 }
 @media(max-width:650px){
-  html[data-theme$="-v2"] body{min-width:320px}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) body{min-width:320px}
   html[data-theme$="-v2"] .toolbar{padding-bottom:14px}
-  html[data-theme$="-v2"] .theme-picker select{min-width:0}
-  html[data-theme$="-v2"] .playback-options{flex-wrap:wrap}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .theme-picker select{min-width:0}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .playback-options{flex-wrap:wrap}
   #conceptPreview:not(:empty){
     display:block;position:relative;height:324px;width:100%;pointer-events:auto;
   }
   #conceptPreview:not(:empty) + #scoreboard{display:none}
 }
 @media(max-width:365px){
-  html[data-theme$="-v2"] .playback-options label{display:none}
-  html[data-theme$="-v2"] .playback-options select{padding-right:24px}
-  html[data-theme$="-v2"] .playback :is(.primary,.secondary){padding:9px 6px}
-  html[data-theme$="-v2"] .playback-options .quiet{padding-inline:1px}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .playback-options label{display:none}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .playback-options select{padding-right:24px}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .playback :is(.primary,.secondary){padding:9px 6px}
+  html:is([data-theme$="-v2"],[data-theme="2010"],[data-theme="2014"],[data-theme="2015"],[data-theme="2016"],[data-theme="2017"],[data-theme="2018"],[data-theme="2019"],[data-theme="2021"]) .playback-options .quiet{padding-inline:1px}
 }

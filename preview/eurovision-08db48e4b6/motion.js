@@ -118,7 +118,7 @@
     // native delays. Register the later effects across the quiet lead-in
     // instead of asking the browser to parse them all on the cut. Callers
     // set each waiting face's first pose before enqueuing it.
-    entranceBatch(span = 350) {
+    entranceBatch(span = 350, immediate = 450) {
       if (this.reduced) return this;
       const jobs = [];
       let next = 0, open = true;
@@ -142,10 +142,11 @@
         jobs.length = 0;
       };
       return {reduced: false, animate: (element, frames, timing) => {
-        if (!open || !(timing?.delay >= 450)) return this.animate(element, frames, timing);
+        if (!open || !(timing?.delay >= immediate)) return this.animate(element, frames, timing);
         // This empty effect only supplies elapsed time. It shares the
         // pause, cancellation and speed controls with every other cue.
         if (!jobs.length) this.animate(element, [], {
+          ...(timing.id ? {id:timing.id} : {}),
           duration: span, commitStyles: false, onFrame: prepare
         }).then(() => close(), close);
         return new Promise((resolve, reject) => jobs.push({element, frames, timing, resolve, reject}));

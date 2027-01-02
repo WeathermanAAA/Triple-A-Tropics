@@ -3,9 +3,11 @@
   else root.ESCOslo=factory();
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  // NRK/EBU 2010 final, Turkey ballot, 9034–9064s, 25fps. See TIMING.txt.
-  const timing=Object.freeze({intro:1100,plate:320,plateStagger:40,tray:240,trayStart:440,trayStagger:40,
-    smallStart:940,smallFlight:600,stagger:55,smallRead:1100,badgeOut:320,badgeStagger:40,
+  // NRK/EBU 2010 final at 25 fps. From the first glass plate in the
+  // Albania call, the counter rises on frames 24–28, just before the 1.
+  const timing=Object.freeze({intro:1100,hostOut:160,plate:200,plateStagger:40,tray:320,trayStart:400,trayStagger:40,
+    titleStart:960,titleLift:160,smallStart:1134,shortFlight:534,smallFlight:588,stagger:51,
+    nameStart:220,nameStagger:40,nameIn:400,smallRead:1100,badgeOut:320,badgeStagger:40,
     fold:440,foldStagger:40,boardIn:240,boardStagger:20,
     anticipate:320,flight:1200,land:400,read:80,move:520,neighborMove:520,
     hold:720,retire:600,easing:'linear'});
@@ -28,11 +30,8 @@
   }
   const goldX=curve([0,.0385,.1474,.3077,.489,.663,.805,.905,.96,.99,1]);
   const goldY=[0,-.026,-.0868,-.1245,-.117,-.015,.204,.49,.766,.951,1];
-  // 9035.96–9036.76: the pink wave takes almost straight paths. The
-  // observed curvature belongs to the arrangement of the seven endpoints,
-  // not a separate hooked arc on every disc. Shared measured acceleration
-  // keeps the wave together, with approximately 55ms between departures.
-  const pinkTravel=curve([0,.01884,.08761,.20334,.35265,.51793,.68023,.82143,.92628,.9852,1]);
+  // The pink wave follows straight segments. The first two discs make
+  // shorter trips. All seven accelerate and brake with the same curve.
   function flightFrames(start,end,board,small=false,maxDip=Infinity){
     const sx=start.left+start.width/2,sy=start.top+start.height/2;
     const ex=end.left+end.width/2,ey=end.top+end.height/2;
@@ -45,19 +44,20 @@
       +distance*Math.max(0,-p)));
     return Array.from({length:61},(_,i)=>{
       const t=i/60,p=t*t*(3-2*t);
-      const x=lerp(sx,ex,small?pinkTravel(t):goldX(t));
-      const y=small?lerp(sy,ey,pinkTravel(t)):goldHeight(t);
-      const bulge=1+(small?.04:.12)*Math.sin(Math.PI*t);
+      const x=lerp(sx,ex,small?p:goldX(t));
+      const y=small?lerp(sy,ey,p):goldHeight(t);
+      const bulge=small?1:1+.12*Math.sin(Math.PI*t);
       const rx=lerp(start.width/end.width,1,p)*bulge,ry=lerp(start.height/end.height,1,p)*bulge;
       return {offset:t,transform:`translate3d(${(x-ex)/end.width*100}%,${(y-ey)/end.height*100}%,0) scale(${rx},${ry})`};
     });
   }
   function plateFrames(incoming=true){
-    // Both turns show the lower lip towards camera. Scale the lens with
-    // the broadcast frame so the near edge stays put in a narrow preview.
+    // The first glimpse of each plate is already full height. Its glint
+    // travels with the fade. Only the exit hinges away from the camera.
+    if(incoming)return [{offset:0,opacity:0},{offset:.2,opacity:.57},
+      {offset:.4,opacity:.93},{offset:1,opacity:1}];
     const turn=(offset,angle,opacity)=>({offset,opacity,
       transform:`perspective(90cqw) rotateX(${angle}deg)`});
-    if(incoming)return [turn(0,89,0),turn(.26,64,.84),turn(.55,32,1),turn(1,0,1)];
     return [turn(0,0,1),turn(.2,17,1),turn(.375,39,1),turn(.545,64,.94),
       turn(.68,79,.73),turn(.82,88,.38),turn(1,90,0)];
   }
